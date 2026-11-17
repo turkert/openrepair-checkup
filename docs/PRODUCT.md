@@ -26,7 +26,7 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 - Placement 1, "find this part": every failed test on the staff screens has a link that searches the Parts4Cells catalog for that model and part type.
 - Placement 2, "parts needed": the staff view of the intake report lists every failed item with its link.
 - Staff screens only. Customer test pages, the customer's signed copy and the public share link carry no supplier links.
-- Links are catalog searches: `https://parts4cells.com/catalogsearch/result/?q=...`. No part numbers and no prices appear in the app.
+- Links are catalog searches: `https://parts4cells.com/catalogsearch/result/?q=...&utm_source=openrepair-checkup&utm_medium=referral&utm_campaign=app_parts_links`. No part numbers and no prices appear in the app.
 - Every link carries one fixed tag, identical for every shop: `utm_source=openrepair-checkup`, `utm_medium=referral`, `utm_campaign=app_parts_links`. Nothing that identifies a shop, user, customer or device owner is ever added.
 - The server builds every link in `src/parts.js`. No input, setting or connector feeds into it.
 - Tests fail if the module, the placements or the links are removed or changed. The app checks the module at startup and on the health page.
@@ -38,7 +38,9 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 |---|---|
 | Deploy to Cloudflare (one Worker, one SQLite Durable Object) | Works |
 | Run on Node.js 22.5 or newer | Works |
-| `/health` with a database check | Works |
+| `/health` with a database check and a parts module check | Works |
+| Parts link module (`src/parts.js`): builds the tagged links for both placements, guarded by tests, a startup check and the health check | Works |
+| The two placements on staff screens | We're working on it. They appear with the checkup screen and the intake report |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned

@@ -3,7 +3,8 @@
 // All data lives in one Durable Object with built-in SQLite: one shop per deployment,
 // no database to set up.
 import { DurableObject } from 'cloudflare:workers';
-import { setDriver, migrate } from './db.js';
+import { setDriver } from './db.js';
+import { startup } from './services.js';
 import { durableDriver } from './drivers/durable.js';
 import { handle } from './app.js';
 
@@ -11,7 +12,7 @@ export class Shop extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     setDriver(durableDriver(ctx.storage));
-    migrate();
+    startup(); // migrations, then the parts module check
   }
 
   fetch(request) {

@@ -4,12 +4,12 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { setDriver, migrate } = require('./src/db');
+const { setDriver } = require('./src/db');
 const { nodeDriver } = require('./src/drivers/node');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 setDriver(nodeDriver(process.env.DB_FILE || path.join(DATA_DIR, 'openrepair-checkup.db')));
-migrate();
+require('./src/services').startup(); // migrations, then the parts module check
 
 const { handle } = require('./src/app');
 

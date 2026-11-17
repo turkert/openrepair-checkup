@@ -10,7 +10,12 @@ const add = (method, path, access, fn) => {
   routes.push({ method, re, keys, access, fn });
 };
 
-add('GET', '/status', 'public', () => ({ name: 'OpenRepair Checkup', version: S.health().version }));
+add('GET', '/status', 'public', () => ({ name: 'OpenRepair Checkup', version: S.version }));
+
+// Parts links. Staff only once logins exist. The server builds the link from the model and
+// a category key; no other parameter is read.
+add('GET', '/parts/categories', 'public', () => S.partCategories());
+add('GET', '/parts/link', 'public', ({ query }) => S.partLink(query.get('model'), query.get('category')));
 
 const json = (body, status = 200) => Response.json(body, { status });
 
@@ -29,7 +34,7 @@ async function handleApi(request, path) {
       if (!['GET', 'HEAD'].includes(request.method)) {
         try { body = await request.json(); } catch { throw new S.AppError('The request body must be JSON'); }
       }
-      return json(await r.fn({ params, body, request }));
+      return json(await r.fn({ params, body, request, query: new URL(request.url).searchParams }));
     }
     throw pathFound ? new S.AppError('Method not allowed', 405) : new S.AppError('Not found', 404);
   } catch (e) {

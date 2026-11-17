@@ -17,7 +17,12 @@ async function handle(request, serveAsset) {
 
   let res;
   if (path === '/health') {
-    const h = S.health();
+    let partsScript = '';
+    try {
+      const asset = await serveAsset('/parts.js', request);
+      if (asset.ok) partsScript = await asset.text();
+    } catch { /* reported by the health check as missing */ }
+    const h = S.health(partsScript);
     res = Response.json(h, { status: h.ok ? 200 : 503 });
   } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4));
   else res = await serveAsset(path === '/' ? '/index.html' : path, request);

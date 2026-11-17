@@ -28,6 +28,7 @@ test('health reports a working database and gives nothing else away', async () =
   assert.deepEqual(Object.keys(h).sort(), ['checks', 'ok', 'version']);
   assert.equal(h.ok, true);
   assert.equal(h.checks.database, 'ok');
+  assert.deepEqual(Object.keys(h.checks).sort(), ['database', 'parts']);
   assert.equal(h.version, require('../package.json').version);
 });
 
@@ -83,14 +84,19 @@ test('no telemetry: source files contain no outside addresses', () => {
   for (const f of files) {
     const text = fs.readFileSync(f, 'utf8');
     const hosts = (text.match(/\b(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}/gi) || []);
-    assert.deepEqual(hosts, [], `${path.relative(ROOT, f)} names an outside address`);
+    // The one exception is the built-in parts supplier, and only inside src/parts.js.
+    // Those are links for staff to click; the app itself never calls them.
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    const allowed = rel === 'src/parts.js' ? hosts.filter((h) => h !== 'https://parts4cells.com') : hosts;
+    assert.deepEqual(allowed, [], `${rel} names an outside address`);
+    assert.doesNotMatch(rel === 'src/parts.js' ? text : '', /fetch\(|require\(|process\.|import /, 'src/parts.js must not call out, load other code or read the environment');
     assert.doesNotMatch(text, /sendBeacon|WebSocket|EventSource|XMLHttpRequest/, path.relative(ROOT, f));
   }
 });
 
 // Public text rules: plain English, no long dashes, no emojis.
 test('public text has no em or en dashes and no emojis', () => {
-  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js']
+  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/parts.js']
     .map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
   assert.ok(files.length >= 3);
   for (const f of files) {
