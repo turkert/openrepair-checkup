@@ -1,0 +1,33 @@
+{
+  "name": "openrepair-checkup",
+  "version": "0.0.1",
+  "description": "Free, open source pre-repair and post-repair device checkup for phone repair shops. One click deploy to Cloudflare.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js",
+    "test": "node --no-warnings --test test/*.test.js",
+    "cf:dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "author": "OpenRepair Checkup",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "keywords": [
+    "repair shop software",
+    "device diagnostics",
+    "cell phone repair",
+    "pre repair checklist",
+    "open source",
+    "cloudflare"
+  ],
+  "devDependencies": {
+    "wrangler": "^4.156.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/turkert/openrepair-checkup.git"
+  }
+}

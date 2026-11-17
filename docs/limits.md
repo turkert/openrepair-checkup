@@ -1,0 +1,49 @@
+# What OpenRepair Checkup can and cannot test
+
+OpenRepair Checkup runs its on-device tests in the phone's web browser. That is why there is nothing to install. It also means some things cannot be tested automatically, because browsers do not let a web page reach them. This page says plainly which is which.
+
+When a test cannot run on a phone, the app records "not supported on this phone" and the item moves to the technician's manual checklist. The app never records a pass for something it did not test.
+
+Browser behaviour changes over time. This page was last checked in November 2026 against iOS Safari 26 and 27, Chrome for Android 157, Samsung Internet 29 to 31 and Firefox for Android 160. Every browser on an iPhone uses the same engine as Safari, so the iPhone column applies to all of them.
+
+The tests listed here describe the plan. See the README for what is built today.
+
+## Tests that run on the phone
+
+| Test | iPhone | Android (Chrome, Samsung Internet) | Good to know |
+|---|---|---|---|
+| Touch grid and multitouch | Yes | Yes | iPhone browsers cannot go fully fullscreen, so thin strips at the top and bottom of the screen sit under the browser bars. The technician checks those strips by hand. |
+| Display colours and dead pixels | Yes | Yes | The phone shows solid colour screens. A person looks and confirms. The app cannot see the screen. |
+| Loudspeaker | Yes | Yes | The phone plays a tone after a tap. A person confirms they heard it. |
+| Microphone | Yes | Yes | The page measures the sound level. It cannot choose between the top, bottom and rear microphones. |
+| Front and back camera | Yes | Yes | The page shows a live preview and keeps one still. It cannot reliably pick each individual lens on a phone with several rear lenses. |
+| Motion sensors (accelerometer, gyroscope) | Yes | Yes | The phone asks for permission first. |
+| Vibration | No | Yes | Not available in iPhone browsers or Firefox. A person confirms they felt it. |
+| Battery level and charging state | No | Yes | Level and "charging or not" only. See battery health below. |
+| Location | Yes | Yes | Proves the phone can find its location. It does not prove the GPS chip works on its own, because phones also use Wi-Fi and cell towers. |
+| Network | Yes | Yes | A timed download. It shows the connection works, not signal strength. |
+
+## Checked by the technician
+
+These cannot be tested from a web page on any phone. They are items in the manual checklist, with pass, fail or not tested and a note.
+
+- Battery health and cycle count. The technician reads them from the phone's settings and types them in.
+- Volume, power, mute and Action buttons.
+- Earpiece speaker.
+- Proximity sensor and ambient light sensor.
+- Face ID and fingerprint.
+- Wired and wireless charging.
+- Bluetooth and NFC.
+- SIM, calls and signal.
+- True Tone, LiDAR, stylus and fold hinge.
+
+## Not possible in this app
+
+- **IMEI or serial number read from the phone.** A browser cannot read either. Staff types it or scans it.
+- **Genuine or replaced parts detection.** The technician can note what the phone's own settings say about parts and service history.
+- **iCloud lock, MDM, FRP and carrier lock detection.** These are manual checklist items.
+- **IMEI blacklist checks.** These rely on paid lookup services.
+- **Storage health.**
+- **Certified data erasure.** This app does not erase devices and issues no erasure certificate.
+
+If you need those, a desktop diagnostic tool with a cable is the right tool. OpenRepair Checkup is for documenting a device's working condition at the counter, before and after a repair.

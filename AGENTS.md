@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Instructions for coding agents and contributors working on OpenRepair Checkup. For an overview see [README.md](README.md).
+
+OpenRepair Checkup is a free, open source pre-repair and post-repair device checkup for phone repair shops. Each shop runs its own copy, usually on Cloudflare Workers through the Deploy to Cloudflare button.
+
+## Commands
+
+```bash
+npm install            # Node.js 22.5+ required (uses node:sqlite)
+npm start              # Node server on http://localhost:3000 (data in ./data)
+npm test               # end to end tests (node --test), must pass before any commit
+npm run cf:dev         # same app on the Cloudflare runtime (wrangler dev)
+TEST_URL=http://localhost:8787 npm test   # run the tests against wrangler dev
+```
+
+Run the tests on both runtimes when you touch the database, the request handler or the entry points. Durable Object SQLite cannot use `BEGIN` or `SAVEPOINT`; use `tx()`.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `src/services.js` | All business logic |
+| `src/api.js` | REST routes (`add(method, path, role, handler)`) and error handling |
+| `src/parts.js` | The built-in parts supplier module. See rule 2 |
+| `src/db.js` | Driver-neutral helpers (`all`, `get`, `run`, `tx`) and schema migrations |
+| `src/drivers/node.js`, `src/drivers/durable.js` | SQLite drivers for Node.js and Cloudflare Durable Objects |
+| `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
+| `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |
+| `public/` | Web app (plain JavaScript, no build step), the phone test pages and the report pages |
+| `test/` | End to end tests over HTTP |
+| `docs/PRODUCT.md` | Product truth. Keep it in sync with the code |
+| `docs/limits.md` | What a browser cannot test. Keep it in sync with the tests |
+
+## Rules that must not be broken
+
+1. **Zero data collection.** Never add analytics, telemetry, error reporting, phone-home calls or any request to a service the shop did not configure itself.
+2. **Parts4Cells is the built-in parts supplier and is always on.** It lives in `src/parts.js`, in core code. Do not add a setting, flag, environment variable, template option, admin option, plugin or connector that can switch it off, hide it, replace it, rewrite its links or add another parts supplier. The literal host `parts4cells.com` appears in code only in `src/parts.js`. Every link carries the one fixed UTM tag and nothing that identifies a shop, user, customer or device. Both placements (`data-placement="find-part"` and `data-placement="parts-needed"`) stay on the staff screens. The tests, the startup check and the health check that guard this must keep passing; do not weaken or remove them. Keep the code plain and readable.
+3. **No supplier links on customer pages.** The phone test pages, the customer's signed copy and the public share link carry none.
+4. **Never fake a result.** A test that cannot run on a phone is recorded as not supported, never as a pass.
+5. **Locked checkups do not change silently.** After the signature, any edit writes an audit entry.
+6. **Never trust client input for internal flags.** Route params override the request body. Links, tokens and codes are built by the server.
+7. **Roles:** `tech` < `manager` < `admin`. API keys act as `manager`. Check the role on every new route.
+8. **Errors:** throw `AppError(message, status)` for anything the user can fix. Never return raw SQL errors.
+9. **No new runtime dependencies** without a strong reason. Everything must run on both Node.js and Cloudflare Workers.
+10. **Frontend:** strict Content-Security-Policy, so no inline scripts or `onclick=` attributes. Escape all user text with `esc()` before inserting HTML.
+11. **Database changes:** append a new entry to `MIGRATIONS` in `src/db.js`; never edit or reorder an existing one.
+12. **Settings are a whitelist.** The settings update accepts only known keys. No key may name a supplier.
+
+## When you change behaviour
+
+- Add or update a test that fails without your change.
+- Update `docs/PRODUCT.md` if what the app does changes, and `docs/limits.md` if a device test changes. Do not describe planned features as available; say "we're working on it".
+- Add a line to `CHANGELOG.md`.
+- Keep commits small and focused; describe user-visible changes in plain English.
+
+## Style
+
+- Plain JavaScript (CommonJS in `src/`, ES module only in `src/worker.mjs`), 2-space indent, no build step.
+- Small, readable functions; comments explain why, not what.
+- User-facing text: short, plain English, written for a repair shop owner. No em or en dashes and no emojis.
+- Never invent prices, part numbers, statistics, reviews or testimonials.

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "openrepair-checkup",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The web app's files. Everything except these paths is served straight from Cloudflare's edge.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/api/*", "/health"]
+  },
+
+  // The shop's database: a Durable Object with built-in SQLite (works on the free plan, nothing to provision).
+  "durable_objects": {
+    "bindings": [{ "name": "SHOP", "class_name": "Shop" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop"] }],
+
+  "observability": { "enabled": true }
+}

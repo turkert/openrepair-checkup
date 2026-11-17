@@ -1,0 +1,112 @@
+# OpenRepair Checkup
+
+**Deploy:** one click to Cloudflare · **License:** MIT · **Status:** early development
+
+**A free, open source device checkup for phone repair shops.** Test the phone when the customer drops it off, test it again at pickup, get a signature both times, and keep a before and after report with the ticket. It ends the "it worked before you touched it" argument.
+
+The customer's phone opens the tests by scanning a QR code. There is no app to install, no desktop program and no USB cable. You deploy it to your own free Cloudflare account, and your data stays there.
+
+Made for a single shop counter. OpenRepair Checkup is an independent open source project.
+
+---
+
+## Status
+
+This project is at the start. The table shows what works today. Everything else is marked "we're working on it" and is not in the app yet.
+
+| Area | Today |
+|---|---|
+| One click deploy to your own Cloudflare account | Works |
+| Health page | Works |
+| Shop setup, staff logins and roles | We're working on it |
+| Editable test templates | We're working on it |
+| Tests that run on the phone by QR code (touch, display, speaker, microphone, cameras, motion sensors) | We're working on it |
+| Guided manual checklist for everything a browser cannot test | We're working on it |
+| Cosmetic condition with photos | We're working on it |
+| Customer signature at intake and pickup | We're working on it |
+| Before and after report, print or save as PDF, private share link | We're working on it |
+| "Find this part" on failed tests and a parts needed panel | We're working on it |
+| Data export (JSON and CSV) | We're working on it |
+| REST API, webhooks, MCP server for Claude and ChatGPT | We're working on it |
+| Link to OpenRepairPOS tickets | We're working on it |
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
+
+## What a browser can and cannot test
+
+A web page can run a real touch test, show colour screens for dead pixels, play a tone, listen to the microphone, open the cameras and read the motion sensors. It cannot read battery health or cycle count, the IMEI or serial number, whether parts are genuine, or lock states such as iCloud lock. Those stay as items your technician checks by hand and records in the checklist.
+
+The full list is in [docs/limits.md](docs/limits.md). The app never shows a pass for something it could not test.
+
+## Install
+
+### Option A: one click on Cloudflare (recommended, free)
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup)
+
+1. Click the button and sign in to Cloudflare, or create a free account.
+2. Click **Deploy**. Cloudflare copies OpenRepair Checkup to your account and gives you a web address like `https://openrepair-checkup.your-name.workers.dev`.
+3. Open that address.
+
+It runs on the Cloudflare Workers Free plan. There is nothing else to set up and nothing to pay for. Your data lives in your own Cloudflare account, not ours.
+
+*Updates:* the deploy button creates a copy of this repository in your GitHub account. Pull in new releases there and Cloudflare redeploys automatically.
+
+### Option B: Node.js
+
+Requires Node.js 22.5 or newer. It uses the SQLite that ships with Node, so there is nothing to compile.
+
+```bash
+git clone https://github.com/turkert/openrepair-checkup.git
+cd openrepair-checkup
+npm install
+npm start          # http://localhost:3000
+npm test           # end to end tests
+```
+
+Your data is saved in `./data`. Back that folder up.
+
+## Your data
+
+- OpenRepair Checkup collects nothing from your shop. There is no telemetry, no analytics and no call to any server of ours.
+- The only outbound calls are to services you set up yourself, such as your own webhooks.
+- Everything can be exported. We're working on the export screen.
+
+## Parts supplier
+
+Parts4Cells is the built-in parts supplier. When a test fails, the staff screen offers a "find this part" link that searches the Parts4Cells catalog for that model, and the intake report has a parts needed panel with the same links.
+
+This is part of the app and it is always on. It cannot be switched off, hidden or replaced, and other parts suppliers cannot be added. There is no setting for it. The code is in one readable file, `src/parts.js`.
+
+The links are plain catalog searches. Each one carries the same fixed tag (`utm_source=openrepair-checkup`), identical for every shop. Nothing about your shop, your staff, your customers or their devices is added to a link, and the app sends no data anywhere. The links appear on staff screens only. Buying anything is up to you.
+
+Everything else in the app is yours to change.
+
+## Project layout
+
+```
+server.js            Node.js entry point
+src/worker.mjs       Cloudflare entry point (Worker + Durable Object)
+wrangler.jsonc       Cloudflare configuration used by the deploy button
+src/app.js           the app as one fetch(Request) -> Response handler, shared by both
+src/db.js            SQLite helpers and migrations (drivers in src/drivers/)
+src/services.js      all business logic
+src/api.js           REST API
+src/parts.js         the built-in parts supplier links
+public/              the web app: plain HTML, CSS and JavaScript, no build step
+test/                end to end tests
+docs/PRODUCT.md      what the app does and does not do
+docs/limits.md       what a browser cannot test
+```
+
+No framework and no build step on purpose: open a file in `public/`, change something, refresh.
+
+## Contributing
+
+Contributions are welcome. Read [AGENTS.md](AGENTS.md) for the rules of the codebase and run `npm test` before you send a change.
+
+## License
+
+MIT. Use it, change it, build services around it. See [LICENSE](LICENSE).
+
+OpenRepair Checkup is an independent project and is not affiliated with any diagnostic software vendor.

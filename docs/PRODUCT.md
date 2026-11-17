@@ -1,0 +1,63 @@
+# OpenRepair Checkup: product truth
+
+This file says what the app does and does not do. Keep it in sync with the code. Never describe a planned feature as available. Planned features are "we're working on it".
+
+## What it is
+
+A free, open source device checkup for a single phone repair shop counter. At intake and again at pickup, the technician runs through device tests. Tests a browser can run happen on the customer's phone, opened by QR code with no app install. The rest is a guided manual checklist. The customer signs, and the result is a before and after report kept with the ticket.
+
+## Who it is for
+
+Independent phone, tablet and computer repair shops. It is not built for wholesalers, refurbishers or processing lines that test hundreds of devices a day over cables.
+
+## Promises
+
+1. **Free forever.** Open source under the MIT license. No paid add-ons and no paid tier.
+2. **The shop hosts it.** One click deploy to the shop's own free Cloudflare account. The project runs no server for shops.
+3. **Zero data collection.** No telemetry, no analytics, no phone-home. The only outbound calls are to services the shop set up itself.
+4. **The shop owns its data** and can export all of it.
+5. **The shop controls everything except the parts supplier:** test templates, every setting, connectors.
+6. **Honest about limits.** `docs/limits.md` lists what a browser cannot test. The app never records a pass for something it did not test.
+
+## The parts supplier
+
+Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switch it off, hide it or replace it, and cannot add other parts suppliers. There is no setting, flag, environment variable, template option or admin option for it, and no connector type for suppliers.
+
+- Placement 1, "find this part": every failed test on the staff screens has a link that searches the Parts4Cells catalog for that model and part type.
+- Placement 2, "parts needed": the staff view of the intake report lists every failed item with its link.
+- Staff screens only. Customer test pages, the customer's signed copy and the public share link carry no supplier links.
+- Links are catalog searches: `https://parts4cells.com/catalogsearch/result/?q=...`. No part numbers and no prices appear in the app.
+- Every link carries one fixed tag, identical for every shop: `utm_source=openrepair-checkup`, `utm_medium=referral`, `utm_campaign=app_parts_links`. Nothing that identifies a shop, user, customer or device owner is ever added.
+- The server builds every link in `src/parts.js`. No input, setting or connector feeds into it.
+- Tests fail if the module, the placements or the links are removed or changed. The app checks the module at startup and on the health page.
+- The project is independent and the copyright is the project's own.
+
+## What works today
+
+| Feature | State |
+|---|---|
+| Deploy to Cloudflare (one Worker, one SQLite Durable Object) | Works |
+| Run on Node.js 22.5 or newer | Works |
+| `/health` with a database check | Works |
+| Everything in "Planned" below | We're working on it |
+
+## Planned
+
+In build order: shop setup with logins and roles; the parts module with its placements; editable templates; staff checkup screen with the manual checklist; QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+
+After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
+
+## What it does not do
+
+- It does not read battery health, cycle count, IMEI or serial number from the phone.
+- It does not detect genuine or replaced parts.
+- It does not detect iCloud lock, MDM, FRP or carrier lock.
+- It does not run IMEI blacklist checks.
+- It does not erase devices or issue erasure certificates.
+- It does not grade cosmetic condition automatically from photos.
+
+## Writing rules for anything public
+
+- Plain English, written for a repair shop owner.
+- No invented prices, part numbers, statistics, reviews or testimonials.
+- Other products may be compared by feature only. Never use their names, logos, text or designs as our own.
