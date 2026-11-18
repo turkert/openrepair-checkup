@@ -18,7 +18,9 @@ This project is at the start. The table shows what works today. Everything else 
 |---|---|
 | One click deploy to your own Cloudflare account | Works |
 | Health page | Works |
-| Shop setup, staff logins and roles | We're working on it |
+| Shop setup, staff logins and roles (tech, manager, admin) | Works |
+| Shop settings | Works |
+| API keys for the REST API | Works |
 | Editable test templates | We're working on it |
 | Tests that run on the phone by QR code (touch, display, speaker, microphone, cameras, motion sensors) | We're working on it |
 | Guided manual checklist for everything a browser cannot test | We're working on it |
@@ -46,7 +48,7 @@ The full list is in [docs/limits.md](docs/limits.md). The app never shows a pass
 
 1. Click the button and sign in to Cloudflare, or create a free account.
 2. Click **Deploy**. Cloudflare copies OpenRepair Checkup to your account and gives you a web address like `https://openrepair-checkup.your-name.workers.dev`.
-3. Open that address.
+3. Open that address and create the owner account. The first person to open a new copy becomes its admin. To make sure that is you, add a `SETUP_CODE` secret in the Cloudflare dashboard before you open it; setup then asks for that code.
 
 It runs on the Cloudflare Workers Free plan. There is nothing else to set up and nothing to pay for. Your data lives in your own Cloudflare account, not ours.
 
@@ -64,7 +66,7 @@ npm start          # http://localhost:3000
 npm test           # end to end tests
 ```
 
-Your data is saved in `./data`. Back that folder up.
+Your data is saved in `./data`. Back that folder up. Set the `SETUP_CODE` environment variable if the server is reachable by others before you create the owner account.
 
 ## Your data
 
@@ -92,6 +94,7 @@ src/app.js           the app as one fetch(Request) -> Response handler, shared b
 src/db.js            SQLite helpers and migrations (drivers in src/drivers/)
 src/services.js      all business logic
 src/api.js           REST API
+src/auth.js          staff logins, sessions and API keys
 src/parts.js         the built-in parts supplier links
 public/              the web app: plain HTML, CSS and JavaScript, no build step
 test/                end to end tests

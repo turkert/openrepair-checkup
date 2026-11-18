@@ -19,5 +19,12 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop"] }],
 
+  "vars": {
+    // Password hashing strength (PBKDF2-SHA256).
+    "PASSWORD_ITERATIONS": "100000"
+  },
+
+  // Optional: add SETUP_CODE as a secret in the Cloudflare dashboard so only you can create the first account.
+
   "observability": { "enabled": true }
 }

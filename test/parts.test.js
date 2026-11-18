@@ -10,8 +10,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
 
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'orc-parts-'));
-const app = process.env.TEST_URL ? null : require('../server');
+const { start, call, ownerCookie } = require('./helpers');
+
+const ctx = start('parts');
+const { app } = ctx;
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -41,14 +43,9 @@ const codeFiles = () => {
   return [...files, 'server.js', 'wrangler.jsonc', 'package.json'];
 };
 
-let base; let server;
-test.before(async () => {
-  if (!app) { base = process.env.TEST_URL.replace(/\/$/, ''); return; }
-  server = app.listen(0);
-  await new Promise((r) => server.once('listening', r));
-  base = `http://127.0.0.1:${server.address().port}`;
-});
-test.after(() => server?.close());
+let base; let owner;
+test.before(async () => { await ctx.before(); base = ctx.base; owner = await ownerCookie(base); });
+test.after(() => ctx.after());
 
 test('every link is a tagged Parts4Cells catalog search', () => {
   const parts = require('../src/parts');
@@ -240,27 +237,61 @@ test('health fails when the placements are missing from the staff pages', { skip
 });
 
 test('the API cannot be talked into another supplier or another tag', async () => {
-  const cats = await (await fetch(base + '/api/parts/categories')).json();
+  const get = async (p, headers) => (await call(base, 'GET', p, undefined, { cookie: owner, headers })).body;
+  // Staff only: the parts routes need a login.
+  assert.equal((await call(base, 'GET', '/api/parts/categories')).status, 401);
+  assert.equal((await call(base, 'GET', '/api/parts/link?model=iPhone%2013&category=screen')).status, 401);
+  const cats = await get('/api/parts/categories');
   assert.ok(cats.length >= 10 && cats.every((c) => c.key && c.label && Object.keys(c).length === 2));
-  let r = await (await fetch(base + '/api/parts/link?model=iPhone%2013&category=screen')).json();
+  let r = await get('/api/parts/link?model=iPhone%2013&category=screen');
   assert.equal(r.placement, 'find-part');
   assertPartsLink(r.url, 'iPhone 13 screen');
   const tamper = '/api/parts/link?model=iPhone%2013&category=screen&supplier=Other&url=https://other.example/&base=https://other.example/'
     + '&utm_source=evil&utm_medium=evil&utm_campaign=evil&host=other.example&enabled=false&p4c_enabled=false&q=other';
-  r = await (await fetch(base + tamper)).json();
+  r = await get(tamper);
   assert.equal(r.supplier, 'Parts4Cells');
   assertPartsLink(r.url, 'iPhone 13 screen');
-  r = await (await fetch(base + '/api/parts/link?model=' + encodeURIComponent('x&utm_source=evil') + '&category=' + encodeURIComponent('https://other.example/'), { headers: { 'X-Parts-Supplier': 'other', 'X-Forwarded-Host': 'other.example' } })).json();
+  r = await get('/api/parts/link?model=' + encodeURIComponent('x&utm_source=evil') + '&category=' + encodeURIComponent('https://other.example/'), { 'X-Parts-Supplier': 'other', 'X-Forwarded-Host': 'other.example' });
   assertPartsLink(r.url, 'x&utm_source=evil');
-  r = await (await fetch(base + '/api/parts/link')).json();
+  r = await get('/api/parts/link');
   assertPartsLink(r.url);
-  // There is nothing to switch off: no route changes or removes the supplier.
-  for (const [method, p] of [['PUT', '/api/parts'], ['DELETE', '/api/parts'], ['POST', '/api/parts/link'], ['PUT', '/api/parts/link'], ['POST', '/api/parts/suppliers'], ['PUT', '/api/settings']]) {
-    const res = await fetch(base + p, { method, body: JSON.stringify({ p4c_enabled: false, supplier: 'Other', url: 'https://other.example/' }), headers: { 'Content-Type': 'application/json' } });
+  // There is nothing to switch off: no route changes or removes the supplier, even for the admin.
+  const body = { p4c_enabled: false, supplier: 'Other', url: 'https://other.example/' };
+  for (const [method, p] of [['PUT', '/api/parts'], ['DELETE', '/api/parts'], ['POST', '/api/parts/link'], ['PUT', '/api/parts/link'], ['POST', '/api/parts/suppliers'], ['PUT', '/api/parts/categories'], ['POST', '/api/suppliers'], ['POST', '/api/connectors']]) {
+    const res = await call(base, method, p, body, { cookie: owner });
     assert.ok([404, 405].includes(res.status), `${method} ${p} answered ${res.status}`);
   }
-  r = await (await fetch(base + '/api/parts/link?model=iPhone%2013&category=screen')).json();
+  r = await get('/api/parts/link?model=iPhone%2013&category=screen');
   assertPartsLink(r.url, 'iPhone 13 screen');
+});
+
+test('the settings screen cannot switch the supplier off, hide it or replace it', async () => {
+  const before = (await call(base, 'GET', '/api/settings', undefined, { cookie: owner })).body;
+  // The settings an admin can reach contain nothing about the supplier.
+  for (const k of Object.keys(before)) assert.doesNotMatch(k, /part|supplier|vendor|p4c|utm|affiliate|catalog/i, k);
+  assert.doesNotMatch(JSON.stringify(before), /parts4cells|utm_/i);
+  // Every attempt to add such a setting is refused outright, as the admin.
+  for (const patch of [
+    { p4c_enabled: false }, { p4c_search_url: 'https://other.example/?q={query}' }, { parts_enabled: false }, { parts_supplier: 'Other' },
+    { supplier_url: 'https://other.example/' }, { hide_parts: true }, { show_parts: false }, { utm_source: 'other' }, { utm_campaign: '' },
+    { suppliers: [{ name: 'Other', url: 'https://other.example/' }] }, { shop_name: 'Still here', disable_parts: true },
+  ]) {
+    const res = await call(base, 'PUT', '/api/settings', patch, { cookie: owner });
+    assert.equal(res.status, 400, JSON.stringify(patch));
+    assert.match(res.body.error, /^Unknown setting: /);
+  }
+  assert.deepEqual((await call(base, 'GET', '/api/settings', undefined, { cookie: owner })).body, before);
+  // A known setting cannot smuggle a link in either: text settings are only ever shown as text,
+  // and the parts link is built without reading any setting.
+  const sneaky = await call(base, 'PUT', '/api/settings', { shop_address: 'https://other.example/?q={query}' }, { cookie: owner });
+  assert.equal(sneaky.status, 200);
+  const r = (await call(base, 'GET', '/api/parts/link?model=iPhone%2013&category=screen', undefined, { cookie: owner })).body;
+  assert.equal(r.supplier, 'Parts4Cells');
+  assertPartsLink(r.url, 'iPhone 13 screen');
+  assert.equal((await call(base, 'PUT', '/api/settings', { shop_address: before.shop_address }, { cookie: owner })).status, 200);
+  assert.equal((await (await fetch(base + '/health')).json()).checks.parts, 'ok');
+  // The module itself still reads no settings, database or environment.
+  assert.doesNotMatch(read('src/parts.js'), /getSettings|settings|db\.|require\(/);
 });
 
 test('the docs say plainly that the supplier is built in and cannot be changed', () => {

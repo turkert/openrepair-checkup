@@ -16,7 +16,7 @@ export class Shop extends DurableObject {
   }
 
   fetch(request) {
-    return handle(request, (pathname) => this.env.ASSETS.fetch(new URL(pathname, request.url)));
+    return handle(request, (pathname) => this.env.ASSETS.fetch(new URL(pathname, request.url)), request.headers.get('cf-connecting-ip') || '');
   }
 }
 

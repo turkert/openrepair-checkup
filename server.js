@@ -55,7 +55,8 @@ const server = http.createServer(async (req, res) => {
     const body = chunks.length && !['GET', 'HEAD'].includes(req.method) ? Buffer.concat(chunks) : undefined;
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
-    const response = await handle(new Request(url, { method: req.method, headers, body }), serveAsset);
+    const ip = (TRUST_PROXY && first('x-forwarded-for')) || req.socket.remoteAddress || '';
+    const response = await handle(new Request(url, { method: req.method, headers, body }), serveAsset, ip);
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (e) {

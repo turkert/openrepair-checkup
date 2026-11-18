@@ -41,11 +41,16 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | `/health` with a database check and a parts module check | Works |
 | Parts link module (`src/parts.js`): builds the tagged links for both placements, guarded by tests, a startup check and the health check | Works |
 | The two placements on staff screens | We're working on it. They appear with the checkup screen and the intake report |
+| First run setup: the first visitor creates the admin account. An optional `SETUP_CODE` variable restricts that to whoever knows the code | Works |
+| Staff logins with three roles. A tech runs checkups, a manager also sees the staff list, an admin also changes settings, staff and API keys | Works |
+| Sign in protection: hashed passwords, signed HttpOnly session cookie, sign out everywhere on password or role change, slowed down after 10 wrong passwords, cross-site writes blocked | Works |
+| Shop settings (name, phone, email, address, time zone, public address, text above the signature, photo retention). A fixed list: unknown keys are refused, and there is no setting for the parts supplier | Works |
+| API keys (`orc_...`), shown once and stored hashed. A key acts as a manager through `Authorization: Bearer` | Works |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned
 
-In build order: shop setup with logins and roles; the parts module with its placements; editable templates; staff checkup screen with the manual checklist; QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+In build order: editable templates; staff checkup screen with the manual checklist; QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
 
 After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
 

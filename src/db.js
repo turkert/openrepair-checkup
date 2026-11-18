@@ -18,6 +18,18 @@ const MIGRATIONS = [
   `
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
   `,
+  // Staff logins and API keys. kv holds values the app keeps for itself (for example the
+  // session secret); it is not reachable through the settings screen or the API.
+  `
+  CREATE TABLE users (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'tech', active INTEGER NOT NULL DEFAULT 1,
+    session_version INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE api_keys (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, prefix TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_used_at TEXT);
+  CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT);
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.
@@ -36,6 +48,10 @@ function migrate() {
   return version;
 }
 
+// Small private store for values the app keeps for itself.
+const kvGet = (key) => get('SELECT value FROM kv WHERE key = ?', key)?.value ?? null;
+const kvSet = (key, value) => run('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, String(value));
+
 const schemaVersion = () => Number(get('SELECT version FROM schema_version WHERE id = 1').version);
 
-module.exports = { setDriver, all, get, run, tx, migrate, schemaVersion, MIGRATIONS };
+module.exports = { setDriver, all, get, run, tx, migrate, schemaVersion, kvGet, kvSet, MIGRATIONS };

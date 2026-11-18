@@ -12,7 +12,8 @@ const SECURITY_HEADERS = {
 };
 
 // serveAsset(pathname, request) returns a Response for a file in public/.
-async function handle(request, serveAsset) {
+// ip is the caller's network address, used only to slow down password guessing.
+async function handle(request, serveAsset, ip = '') {
   const path = new URL(request.url).pathname;
 
   let res;
@@ -24,7 +25,7 @@ async function handle(request, serveAsset) {
     } catch { /* reported by the health check as missing */ }
     const h = S.health(partsScript);
     res = Response.json(h, { status: h.ok ? 200 : 503 });
-  } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4));
+  } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4), ip);
   else res = await serveAsset(path === '/' ? '/index.html' : path, request);
 
   const out = new Response(res.body, res);

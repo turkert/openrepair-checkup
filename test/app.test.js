@@ -2,23 +2,16 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
-// Runs against a fresh Node server by default, or against a running copy with TEST_URL
-// (for example `npx wrangler dev`, then `TEST_URL=http://localhost:8787 npm test`).
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'orc-test-'));
-const app = process.env.TEST_URL ? null : require('../server');
-const ROOT = path.join(__dirname, '..');
+const { start } = require('./helpers');
 
-let base; let server;
-test.before(async () => {
-  if (!app) { base = process.env.TEST_URL.replace(/\/$/, ''); return; }
-  server = app.listen(0);
-  await new Promise((r) => server.once('listening', r));
-  base = `http://127.0.0.1:${server.address().port}`;
-});
-test.after(() => server?.close());
+const ctx = start('app');
+const { app } = ctx;
+const ROOT = path.join(__dirname, '..');
+let base;
+test.before(async () => { await ctx.before(); base = ctx.base; });
+test.after(() => ctx.after());
 
 test('health reports a working database and gives nothing else away', async () => {
   const r = await fetch(base + '/health');
@@ -96,7 +89,7 @@ test('no telemetry: source files contain no outside addresses', () => {
 
 // Public text rules: plain English, no long dashes, no emojis.
 test('public text has no em or en dashes and no emojis', () => {
-  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/parts.js']
+  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/app.css', 'public/parts.js', 'wrangler.jsonc']
     .map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
   assert.ok(files.length >= 3);
   for (const f of files) {

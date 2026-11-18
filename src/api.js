@@ -1,46 +1,125 @@
-// REST API used by the web app. Framework free: takes a standard Request and returns a
+// REST API used by the web app (cookie session) and by integrations
+// (Authorization: Bearer orc_...). Framework free: takes a standard Request and returns a
 // standard Response, so it runs on Node.js and on Cloudflare.
 const S = require('./services');
+const A = require('./auth');
 
+const COOKIE = 'orc_session';
+const rank = { tech: 1, manager: 2, admin: 3 };
 const routes = [];
-// access: 'public' for now. Roles (tech, manager, admin) arrive with logins.
+// access: 'public' | 'tech' | 'manager' | 'admin'
 const add = (method, path, access, fn) => {
   const keys = [];
   const re = new RegExp('^' + path.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   routes.push({ method, re, keys, access, fn });
 };
 
-add('GET', '/status', 'public', () => ({ name: 'OpenRepair Checkup', version: S.version }));
+// ---- public (no login)
+add('GET', '/status', 'public', () => {
+  const setup = A.needsSetup();
+  return { name: 'OpenRepair Checkup', version: S.version, setup_required: setup, setup_code_required: setup && !!process.env.SETUP_CODE, shop_name: S.getSettings().shop_name };
+});
+// The first person to open a new copy creates the admin account. Set SETUP_CODE in the
+// environment to make sure that person is you.
+add('POST', '/setup', 'public', (c) => {
+  if (!A.needsSetup()) throw new S.AppError('This copy is already set up', 403);
+  if (process.env.SETUP_CODE && String(c.body.setup_code || '') !== process.env.SETUP_CODE) throw new S.AppError('Wrong setup code', 403);
+  const patch = {};
+  if (c.body.shop_name) patch.shop_name = c.body.shop_name;
+  if (c.body.timezone) patch.timezone = c.body.timezone;
+  // The address used for setup becomes the public address for QR codes and report links.
+  if (c.origin && !/^https?:\/\/(localhost|127\.|\[::1\])/.test(c.origin)) patch.public_url = c.origin;
+  const u = S.setup(() => A.saveUser({ name: c.body.name, email: c.body.email, password: c.body.password, role: 'admin' }), patch);
+  c.login(u.id);
+  return u;
+});
+add('POST', '/login', 'public', (c) => { const u = A.login(c.body.email, c.body.password, c.ip); c.login(u.id); return u; });
 
-// Parts links. Staff only once logins exist. The server builds the link from the model and
-// a category key; no other parameter is read.
-add('GET', '/parts/categories', 'public', () => S.partCategories());
-add('GET', '/parts/link', 'public', ({ query }) => S.partLink(query.get('model'), query.get('category')));
+// ---- signed in
+add('POST', '/logout', 'tech', (c) => { if (c.user.id) A.endSessions(c.user.id); c.logout(); return { ok: true }; });
+add('GET', '/me', 'tech', (c) => c.user);
+add('PUT', '/me/password', 'tech', (c) => {
+  if (!c.user.id) throw new S.AppError('An API key has no password', 400);
+  const u = A.changeOwnPassword(c.user.id, c.body.current_password, c.body.new_password);
+  c.login(u.id); // every other session of this user is now signed out
+  return u;
+});
 
-const json = (body, status = 200) => Response.json(body, { status });
+add('GET', '/settings', 'tech', () => S.getSettings());
+add('PUT', '/settings', 'admin', (c) => S.updateSettings(c.body));
 
-async function handleApi(request, path) {
+add('GET', '/users', 'manager', () => A.listUsers());
+add('POST', '/users', 'admin', (c) => A.saveUser(c.body));
+add('PUT', '/users/:id', 'admin', (c) => { const u = A.saveUser(c.body, c.id); if (c.user.id === c.id) c.login(c.id); return u; });
+add('GET', '/api-keys', 'admin', () => A.listApiKeys());
+add('POST', '/api-keys', 'admin', (c) => A.createApiKey(c.body.name));
+add('DELETE', '/api-keys/:id', 'admin', (c) => A.deleteApiKey(c.id));
+
+// Parts links, for staff. The server builds the link from the model and a category key;
+// no other parameter is read.
+add('GET', '/parts/categories', 'tech', () => S.partCategories());
+add('GET', '/parts/link', 'tech', (c) => S.partLink(c.query.get('model'), c.query.get('category')));
+
+// ---- dispatcher
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data ?? { ok: true }), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+
+// Browsers send Origin on every POST, PUT and DELETE. Older ones send Sec-Fetch-Site.
+function sameOrigin(request, url) {
+  const origin = request.headers.get('origin');
+  if (origin) { try { return new URL(origin).host === url.host; } catch { return false; } }
+  const site = request.headers.get('sec-fetch-site');
+  return !site || site === 'same-origin' || site === 'none';
+}
+const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(name + '='))?.slice(name.length + 1);
+const MAX_BODY = 5e6;
+
+async function handleApi(request, path, ip = '') {
+  const url = new URL(request.url);
+  const route = routes.find((r) => r.method === request.method && r.re.test(path));
+  if (!route) {
+    await request.arrayBuffer().catch(() => {});
+    return routes.some((r) => r.re.test(path)) ? json({ error: 'Method not allowed' }, 405) : json({ error: 'Not found' }, 404);
+  }
+
+  const headers = {};
+  const secure = url.protocol === 'https:' ? '; Secure' : '';
+  let params;
+  try { params = Object.fromEntries(route.keys.map((k, i) => [k, decodeURIComponent(path.match(route.re)[i + 1])])); } catch { return json({ error: 'Bad request' }, 400); }
+  const c = {
+    params,
+    query: url.searchParams,
+    body: {},
+    origin: url.origin,
+    ip,
+    login: (id) => { headers['Set-Cookie'] = `${COOKIE}=${encodeURIComponent(A.makeSession(id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${14 * 86400}${secure}`; },
+    logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`; },
+  };
+  c.id = Number(params.id);
+
   try {
-    let pathFound = false;
-    for (const r of routes) {
-      const m = r.re.exec(path);
-      if (!m) continue;
-      pathFound = true;
-      if (r.method !== request.method) continue;
-      if (r.access !== 'public') throw new S.AppError('Sign in first', 401);
-      const params = {};
-      r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
-      let body = {};
-      if (!['GET', 'HEAD'].includes(request.method)) {
-        try { body = await request.json(); } catch { throw new S.AppError('The request body must be JSON'); }
+    if (!['GET', 'HEAD'].includes(request.method)) {
+      const raw = await request.text();
+      if (raw.length > MAX_BODY) throw new S.AppError('Request too large', 413);
+      if (raw) {
+        try { c.body = JSON.parse(raw); } catch { throw new S.AppError('The request body must be JSON'); }
+        if (!c.body || typeof c.body !== 'object' || Array.isArray(c.body)) throw new S.AppError('The request body must be a JSON object');
       }
-      return json(await r.fn({ params, body, request, query: new URL(request.url).searchParams }));
     }
-    throw pathFound ? new S.AppError('Method not allowed', 405) : new S.AppError('Not found', 404);
+    if (route.access !== 'public') {
+      const auth = request.headers.get('authorization') || '';
+      const bearer = auth.startsWith('Bearer ');
+      let cookie = ''; try { cookie = decodeURIComponent(cookieOf(request, COOKIE) || ''); } catch { /* treated as signed out */ }
+      c.user = bearer ? A.checkApiKey(auth.slice(7).trim()) : A.readSession(cookie);
+      if (!c.user) return json({ error: 'Sign in first' }, 401);
+      if (rank[c.user.role] < rank[route.access]) return json({ error: `This needs the ${route.access} role` }, 403);
+      // Writes made with the cookie must come from our own pages.
+      if (!bearer && request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
+    } else if (request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
+    return json(await route.fn(c), 200, headers);
   } catch (e) {
-    if (e instanceof S.AppError) return json({ error: e.message }, e.status);
-    console.error(e);
-    return json({ error: 'Something went wrong' }, 500); // never leak SQL or stack traces
+    const f = S.friendlyError(e);
+    if (!f) { console.error(e); return json({ error: 'Something went wrong' }, 500); } // never leak SQL or stack traces
+    return json({ error: f.message }, f.status || 400);
   }
 }
 

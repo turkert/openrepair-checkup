@@ -22,6 +22,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 |---|---|
 | `src/services.js` | All business logic |
 | `src/api.js` | REST routes (`add(method, path, role, handler)`) and error handling |
+| `src/auth.js` | Staff logins, signed session cookies, API keys |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
 | `src/db.js` | Driver-neutral helpers (`all`, `get`, `run`, `tx`) and schema migrations |
 | `src/drivers/node.js`, `src/drivers/durable.js` | SQLite drivers for Node.js and Cloudflare Durable Objects |
@@ -45,7 +46,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 9. **No new runtime dependencies** without a strong reason. Everything must run on both Node.js and Cloudflare Workers.
 10. **Frontend:** strict Content-Security-Policy, so no inline scripts or `onclick=` attributes. Escape all user text with `esc()` before inserting HTML.
 11. **Database changes:** append a new entry to `MIGRATIONS` in `src/db.js`; never edit or reorder an existing one.
-12. **Settings are a whitelist.** The settings update accepts only known keys. No key may name a supplier.
+12. **Settings are a whitelist.** `SETTINGS` in `src/services.js` lists every key a shop can change; the update refuses any other key. No key may name, switch, hide or replace the parts supplier, and `src/parts.js` reads no settings.
 
 ## When you change behaviour
 
