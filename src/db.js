@@ -30,6 +30,18 @@ const MIGRATIONS = [
     created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_used_at TEXT);
   CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT);
   `,
+  // Test templates. Each save of the items is a new row in template_versions; old rows are
+  // never changed, so a checkup can point at the exact list it ran.
+  `
+  CREATE TABLE templates (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, device_type TEXT NOT NULL DEFAULT 'phone',
+    active INTEGER NOT NULL DEFAULT 1, version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE template_versions (
+    id INTEGER PRIMARY KEY, template_id INTEGER NOT NULL REFERENCES templates(id),
+    version INTEGER NOT NULL, items TEXT NOT NULL, created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (template_id, version));
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

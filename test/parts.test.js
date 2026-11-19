@@ -214,7 +214,7 @@ test('the app refuses to start when the parts module is broken', { skip: !app },
   // Both entry points go through the same startup.
   assert.match(read('server.js'), /require\('\.\/src\/services'\)\.startup\(\)/);
   assert.match(read('src/worker.mjs'), /^\s*startup\(\);/m);
-  assert.match(read('src/services.js'), /function startup\(\) \{\s*db\.migrate\(\);\s*parts\.selfCheck\(\);\s*\}/);
+  assert.match(read('src/services.js'), /function startup\(\) \{\s*db\.migrate\(\);\s*parts\.selfCheck\(\);/);
 });
 
 test('health reports the parts module and the placements on the staff pages', async () => {

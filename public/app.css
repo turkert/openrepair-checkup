@@ -29,4 +29,11 @@ th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(-
 .msg.good { color: var(--good); }
 .key { font-family: ui-monospace, monospace; word-break: break-all; }
 .muted { opacity: .75; }
+form.wide { max-width: 40rem; }
+fieldset.item { display: grid; gap: .6rem; border: 1px solid var(--line); border-radius: .5rem; padding: .75rem 1rem 1rem; margin: 0; }
+fieldset.item legend { font-weight: 600; padding: 0 .3rem; }
+label.check { display: flex; gap: .5rem; align-items: center; }
+label.check input { width: auto; }
+p.row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }

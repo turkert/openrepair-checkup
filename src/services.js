@@ -24,6 +24,7 @@ function friendlyError(e) {
 function startup() {
   db.migrate();
   parts.selfCheck();
+  require('./templates').ensureDefault(); // loaded here because templates.js uses AppError from this file
 }
 
 // Used by /health and, later, by the admin health page. Each check is "ok" or a short reason.

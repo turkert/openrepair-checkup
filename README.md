@@ -21,7 +21,7 @@ This project is at the start. The table shows what works today. Everything else 
 | Shop setup, staff logins and roles (tech, manager, admin) | Works |
 | Shop settings | Works |
 | API keys for the REST API | Works |
-| Editable test templates | We're working on it |
+| Editable test templates with versions (a default phone template is included) | Works |
 | Tests that run on the phone by QR code (touch, display, speaker, microphone, cameras, motion sensors) | We're working on it |
 | Guided manual checklist for everything a browser cannot test | We're working on it |
 | Cosmetic condition with photos | We're working on it |
@@ -95,6 +95,7 @@ src/db.js            SQLite helpers and migrations (drivers in src/drivers/)
 src/services.js      all business logic
 src/api.js           REST API
 src/auth.js          staff logins, sessions and API keys
+src/templates.js     test templates and their versions
 src/parts.js         the built-in parts supplier links
 public/              the web app: plain HTML, CSS and JavaScript, no build step
 test/                end to end tests

@@ -77,7 +77,7 @@
   }
 
   // ---- signed in
-  const PAGES = [['home', 'Home', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
+  const PAGES = [['home', 'Home', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
     root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
@@ -97,7 +97,7 @@
     shell(`<h1>Home</h1>
       <p id="health" role="status">${esc(health)}</p>
       <p>Checkups, the phone tests and reports are not in this version yet. We're working on it.</p>
-      <p>What you can do today: set your shop details, add staff accounts and create API keys.</p>`);
+      <p>What you can do today: set your shop details, edit your test templates, add staff accounts and create API keys.</p>`);
   }
 
   async function settingsView() {
@@ -196,6 +196,143 @@
     }
   }
 
+  // ---- templates
+  // The list of templates, and an editor for one. A tech can read them; a manager edits.
+  // Saving new items makes a new version on the server; old versions can be opened read only.
+  let tpl = null; // { id, name, device_type, active, version, current_version, items, readOnly }
+  let catalog = null;
+  const KIND_LABEL = { web: 'Phone test', manual: 'Checked by hand', value: 'Number read off the device' };
+
+  async function templatesView() {
+    if (!catalog) catalog = await api('GET', '/templates/catalog');
+    if (tpl) return templateEditor();
+    const list = await api('GET', '/templates');
+    shell(`<h1>Templates</h1>
+      <p class="hint">A template is the list of tests and checks a checkup runs through. Every change you save is kept as a new version, so old checkups still show the list they used.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Device</th><th>Items</th><th>Version</th><th>State</th><th>Open</th></tr></thead>
+        <tbody>${list.length ? list.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.device_type)}</td><td>${esc(t.item_count)}</td><td>${esc(t.version)}</td><td>${t.active ? 'In use' : 'Switched off'}</td><td><button type="button" class="plain" data-open="${esc(t.id)}">Open</button></td></tr>`).join('') : '<tr><td colspan="6">No templates yet.</td></tr>'}</tbody>
+      </table></div>
+      ${can('manager') ? '<p><button type="button" class="primary" data-action="new-template">New template</button></p>' : ''}`);
+    for (const b of root.querySelectorAll('[data-open]')) b.addEventListener('click', async () => { await openTemplate(Number(b.dataset.open)); });
+    const add = root.querySelector('[data-action="new-template"]');
+    if (add) add.addEventListener('click', () => { tpl = { id: null, name: '', device_type: 'phone', active: true, version: 0, current_version: 0, items: [{ kind: 'manual', label: '', part_category: null, required: true, help: '', unit: '', web_test: null }], readOnly: false }; render(); });
+  }
+
+  async function openTemplate(id, version) {
+    try {
+      const t = await api('GET', `/templates/${id}${version ? `?version=${encodeURIComponent(version)}` : ''}`);
+      tpl = { ...t, readOnly: !can('manager') || t.version !== t.current_version };
+    } catch (err) { notice(err.message, 'bad'); }
+    render();
+  }
+
+  const options = (list, value, none) => (none ? `<option value=""${value ? '' : ' selected'}>${esc(none)}</option>` : '')
+    + list.map(([v, label]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(label)}</option>`).join('');
+
+  function itemHtml(item, i, count, off) {
+    const kinds = catalog.kinds.map((k) => [k, KIND_LABEL[k] || k]);
+    const tests = catalog.web_tests.map((w) => [w.key, w.label]);
+    const cats = catalog.part_categories.map((c) => [c.key, c.label]);
+    return `<fieldset class="item" data-i="${i}">
+      <legend>Item ${i + 1}</legend>
+      <label>Name <input data-f="label" maxlength="${catalog.limits.label}" value="${esc(item.label)}"${off}></label>
+      <label>Type <select data-f="kind"${off}>${options(kinds, item.kind)}</select></label>
+      ${item.kind === 'web' ? `<label>Phone test <select data-f="web_test"${off}>${options(tests, item.web_test, 'Pick a test')}</select></label>` : ''}
+      ${item.kind === 'value' ? `<label>Unit <small>For example % or cycles.</small><input data-f="unit" maxlength="${catalog.limits.unit}" value="${esc(item.unit)}"${off}></label>` : ''}
+      <label>Part if it fails <small>Used for the "find this part" link on a failed item.</small><select data-f="part_category"${off}>${options(cats, item.part_category, 'None')}</select></label>
+      <label class="check"><input type="checkbox" data-f="required"${item.required ? ' checked' : ''}${off}> Required</label>
+      <label>Help for the technician <textarea data-f="help" maxlength="${catalog.limits.help}"${off}>${esc(item.help)}</textarea></label>
+      ${off ? '' : `<p class="row">
+        <button type="button" class="plain" data-move="up"${i === 0 ? ' disabled' : ''}>Move up</button>
+        <button type="button" class="plain" data-move="down"${i === count - 1 ? ' disabled' : ''}>Move down</button>
+        <button type="button" class="plain" data-move="remove"${count === 1 ? ' disabled' : ''}>Remove</button>
+      </p>`}
+    </fieldset>`;
+  }
+
+  // Copies what is typed in the editor back into tpl, so moving items keeps the edits.
+  function readItems() {
+    for (const fs of root.querySelectorAll('fieldset.item')) {
+      const item = tpl.items[Number(fs.dataset.i)];
+      for (const el of fs.querySelectorAll('[data-f]')) {
+        const f = el.dataset.f;
+        item[f] = el.type === 'checkbox' ? el.checked : (f === 'part_category' || f === 'web_test') ? (el.value || null) : el.value;
+      }
+    }
+    const form = root.querySelector('#template-form');
+    if (form) { tpl.name = form.elements.name.value; tpl.device_type = form.elements.device_type.value; tpl.active = form.elements.active.value === '1'; }
+  }
+
+  async function templateEditor() {
+    const off = tpl.readOnly ? ' disabled' : '';
+    const versions = tpl.id ? await api('GET', `/templates/${tpl.id}/versions`) : [];
+    const types = catalog.device_types.map((d) => [d, d]);
+    shell(`<p><button type="button" class="plain" data-action="back">Back to templates</button></p>
+      <h1>${tpl.id ? esc(tpl.name) : 'New template'}</h1>
+      ${tpl.id && tpl.version !== tpl.current_version ? `<p class="msg" role="status">You are looking at version ${esc(tpl.version)}. It is read only. The current version is ${esc(tpl.current_version)}.</p>` : ''}
+      ${tpl.readOnly && tpl.version === tpl.current_version ? '<p class="hint">Only a manager or admin can change templates.</p>' : ''}
+      <form id="template-form" class="wide">
+        <label>Template name <input name="name" required maxlength="${catalog.limits.name}" value="${esc(tpl.name)}"${off}></label>
+        <label>Device type <select name="device_type"${off}>${options(types, tpl.device_type)}</select></label>
+        <label>State <select name="active"${off}><option value="1"${tpl.active ? ' selected' : ''}>In use</option><option value="0"${tpl.active ? '' : ' selected'}>Switched off</option></select></label>
+        <h2>Items</h2>
+        <p class="hint">Phone tests run on the customer's phone by QR code. Everything a browser cannot test is checked by hand. See the list of limits in the docs.</p>
+        ${tpl.items.map((it, i) => itemHtml(it, i, tpl.items.length, off)).join('')}
+        ${off ? '' : `<p class="row"><button type="button" class="plain" data-action="add-item">Add an item</button></p>
+        <button type="submit">${tpl.id ? 'Save as a new version' : 'Create template'}</button>`}
+      </form>
+      ${tpl.id && can('manager') ? '<p><button type="button" class="plain" data-action="copy-template">Make a copy</button></p>' : ''}
+      ${versions.length ? `<h2>Versions</h2><div class="table-wrap"><table>
+        <thead><tr><th>Version</th><th>Items</th><th>Saved by</th><th>Saved</th><th>Open</th></tr></thead>
+        <tbody>${versions.map((v) => `<tr><td>${esc(v.version)}${v.version === tpl.current_version ? ' (current)' : ''}</td><td>${esc(v.item_count)}</td><td>${esc(v.created_by)}</td><td>${esc(v.created_at)}</td><td><button type="button" class="plain" data-version="${esc(v.version)}"${v.version === tpl.version ? ' disabled' : ''}>Open</button></td></tr>`).join('')}</tbody>
+      </table></div>` : ''}`);
+
+    root.querySelector('[data-action="back"]').addEventListener('click', () => { tpl = null; render(); });
+    for (const b of root.querySelectorAll('[data-version]')) b.addEventListener('click', () => openTemplate(tpl.id, Number(b.dataset.version)));
+    const copyBtn = root.querySelector('[data-action="copy-template"]');
+    if (copyBtn) copyBtn.addEventListener('click', async () => {
+      try { const c = await api('POST', `/templates/${tpl.id}/copy`, {}); tpl = { ...c, readOnly: false }; notice('Copy made. You are now editing the copy.'); } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
+    if (tpl.readOnly) return;
+    // Changing an item's type redraws it with the right fields.
+    for (const el of root.querySelectorAll('[data-f="kind"]')) el.addEventListener('change', () => { readItems(); render(); });
+    for (const b of root.querySelectorAll('[data-move]')) {
+      b.addEventListener('click', () => {
+        readItems();
+        const i = Number(b.closest('fieldset').dataset.i);
+        const move = b.dataset.move;
+        if (move === 'remove') tpl.items.splice(i, 1);
+        else {
+          const j = move === 'up' ? i - 1 : i + 1;
+          [tpl.items[i], tpl.items[j]] = [tpl.items[j], tpl.items[i]];
+        }
+        render();
+      });
+    }
+    root.querySelector('[data-action="add-item"]').addEventListener('click', () => {
+      readItems();
+      tpl.items.push({ kind: 'manual', label: '', part_category: null, required: true, help: '', unit: '', web_test: null });
+      render();
+    });
+    onSubmit('#template-form', async () => {
+      readItems();
+      const items = tpl.items.map((it) => {
+        const out = { label: it.label, kind: it.kind, part_category: it.part_category || null, required: !!it.required, help: it.help || '' };
+        if (it.key) out.key = it.key;
+        if (it.kind === 'web') out.web_test = it.web_test || null;
+        if (it.kind === 'value') out.unit = it.unit || '';
+        return out;
+      });
+      const body = { name: tpl.name, device_type: tpl.device_type, active: tpl.active, items };
+      const saved = tpl.id ? await api('PUT', `/templates/${tpl.id}`, body) : await api('POST', '/templates', body);
+      tpl = { ...saved, readOnly: false };
+      notice(`Saved. This is version ${saved.version}.`);
+      render();
+    });
+  }
+
   function accountView() {
     shell(`<h1>My account</h1>
       <p>${esc(state.user.name)}, ${esc(state.user.email)}, role ${esc(state.user.role)}.</p>
@@ -208,7 +345,7 @@
     onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
   }
 
-  const VIEWS = { home: homeView, settings: settingsView, staff: staffView, keys: keysView, account: accountView };
+  const VIEWS = { home: homeView, templates: templatesView, settings: settingsView, staff: staffView, keys: keysView, account: accountView };
 
   async function render() {
     try {

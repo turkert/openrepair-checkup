@@ -3,6 +3,7 @@
 // standard Response, so it runs on Node.js and on Cloudflare.
 const S = require('./services');
 const A = require('./auth');
+const T = require('./templates');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -54,6 +55,17 @@ add('PUT', '/users/:id', 'admin', (c) => { const u = A.saveUser(c.body, c.id); i
 add('GET', '/api-keys', 'admin', () => A.listApiKeys());
 add('POST', '/api-keys', 'admin', (c) => A.createApiKey(c.body.name));
 add('DELETE', '/api-keys/:id', 'admin', (c) => A.deleteApiKey(c.id));
+
+// Test templates. Everyone signed in can read them; a manager or an API key can change
+// them. Saving new items makes a new version; old versions stay readable.
+const who = (c) => c.user.name || '';
+add('GET', '/templates/catalog', 'tech', () => T.catalog());
+add('GET', '/templates', 'tech', (c) => T.list({ includeInactive: c.query.get('active') !== '1' }));
+add('POST', '/templates', 'manager', (c) => T.create(c.body, who(c)));
+add('GET', '/templates/:id', 'tech', (c) => T.get(c.id, c.query.get('version')));
+add('PUT', '/templates/:id', 'manager', (c) => T.update(c.id, c.body, who(c)));
+add('GET', '/templates/:id/versions', 'tech', (c) => T.versions(c.id));
+add('POST', '/templates/:id/copy', 'manager', (c) => T.copy(c.id, who(c)));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
 // no other parameter is read.

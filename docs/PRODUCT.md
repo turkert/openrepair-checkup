@@ -46,11 +46,12 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | Sign in protection: hashed passwords, signed HttpOnly session cookie, sign out everywhere on password or role change, slowed down after 10 wrong passwords, cross-site writes blocked | Works |
 | Shop settings (name, phone, email, address, time zone, public address, text above the signature, photo retention). A fixed list: unknown keys are refused, and there is no setting for the parts supplier | Works |
 | API keys (`orc_...`), shown once and stored hashed. A key acts as a manager through `Authorization: Bearer` | Works |
+| Test templates: a default phone template; add, reorder, change, remove, copy and switch off; every items change kept as a version, old versions readable. Items are a phone test, a check by hand or a number read off the device, with an optional part category from the fixed list. Items cannot hold a link | Works |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned
 
-In build order: editable templates; staff checkup screen with the manual checklist; QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+In build order: staff checkup screen with the manual checklist; QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
 
 After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
 

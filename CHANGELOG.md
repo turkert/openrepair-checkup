@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Test templates: a default phone template comes with every new copy. Managers can add, reorder, change and remove items, copy a template and switch one off. Each save of the items is kept as a new version, and old versions can be opened read only.
+- Template items are a phone test, a check by hand, or a number read off the device (for example battery health). An item can point at a part category from the fixed list, which is what its "find this part" link uses. Items hold text only and cannot hold a link.
 - First run setup: the first visitor creates the admin account. Set `SETUP_CODE` to restrict that to yourself.
 - Staff logins with three roles (tech, manager, admin), a staff screen, and a page to change your own password.
 - Shop settings screen. Settings are a fixed list; unknown keys are refused and there is no setting for the parts supplier.
