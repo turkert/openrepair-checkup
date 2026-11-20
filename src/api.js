@@ -4,6 +4,7 @@
 const S = require('./services');
 const A = require('./auth');
 const T = require('./templates');
+const C = require('./checkups');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -66,6 +67,17 @@ add('GET', '/templates/:id', 'tech', (c) => T.get(c.id, c.query.get('version')))
 add('PUT', '/templates/:id', 'manager', (c) => T.update(c.id, c.body, who(c)));
 add('GET', '/templates/:id/versions', 'tech', (c) => T.versions(c.id));
 add('POST', '/templates/:id/copy', 'manager', (c) => T.copy(c.id, who(c)));
+
+// Checkups. Every signed in staff member can run them. The item key and the checkup id
+// come from the route, never from the body.
+add('GET', '/checkups', 'tech', (c) => C.list({ q: c.query.get('q') || '', status: c.query.get('status') || '', limit: c.query.get('limit') }));
+add('POST', '/checkups', 'tech', (c) => C.start(c.body, who(c)));
+add('GET', '/checkups/:id', 'tech', (c) => C.get(c.id));
+add('PUT', '/checkups/:id', 'tech', (c) => C.updateDevice(c.id, c.body));
+add('PUT', '/checkups/:id/results/:key', 'tech', (c) => C.setResult(c.id, c.params.key, c.body, who(c), 'staff'));
+add('POST', '/checkups/:id/complete', 'tech', (c) => C.complete(c.id));
+add('POST', '/checkups/:id/reopen', 'tech', (c) => C.reopen(c.id));
+add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
 // no other parameter is read.

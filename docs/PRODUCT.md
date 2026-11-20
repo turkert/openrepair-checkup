@@ -40,18 +40,21 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | Run on Node.js 22.5 or newer | Works |
 | `/health` with a database check and a parts module check | Works |
 | Parts link module (`src/parts.js`): builds the tagged links for both placements, guarded by tests, a startup check and the health check | Works |
-| The two placements on staff screens | We're working on it. They appear with the checkup screen and the intake report |
+| Placement 1, "find this part", on every failed item of the staff checkup screen and in the checkup API | Works |
+| Placement 2, the parts needed panel on the intake report | We're working on it. The list is in the API today (`GET /api/checkups/:id/parts-needed`) |
 | First run setup: the first visitor creates the admin account. An optional `SETUP_CODE` variable restricts that to whoever knows the code | Works |
 | Staff logins with three roles. A tech runs checkups, a manager also sees the staff list, an admin also changes settings, staff and API keys | Works |
 | Sign in protection: hashed passwords, signed HttpOnly session cookie, sign out everywhere on password or role change, slowed down after 10 wrong passwords, cross-site writes blocked | Works |
 | Shop settings (name, phone, email, address, time zone, public address, text above the signature, photo retention). A fixed list: unknown keys are refused, and there is no setting for the parts supplier | Works |
 | API keys (`orc_...`), shown once and stored hashed. A key acts as a manager through `Authorization: Bearer` | Works |
 | Test templates: a default phone template; add, reorder, change, remove, copy and switch off; every items change kept as a version, old versions readable. Items are a phone test, a check by hand or a number read off the device, with an optional part category from the fixed list. Items cannot hold a link | Works |
+| Checkups at intake on the staff screen: pick a template, enter brand, model, IMEI or serial (a 15 digit IMEI must pass its check digit), ticket number and optional customer details. Every item gets pass, fail, not tested or not supported and a note; number items also take the value, and the technician still decides pass or fail. Nothing is pre-filled. A checkup keeps the exact template version it started with. It completes once every required item has an answer and can be reopened until signing exists. Search by model, IMEI or serial, ticket, customer or number | Works |
+| Phone test items recorded by hand by the technician, until the phone tests by QR code exist | Works |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned
 
-In build order: staff checkup screen with the manual checklist; QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+In build order: QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
 
 After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
 

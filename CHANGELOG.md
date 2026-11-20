@@ -4,6 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Checkups at intake: start one from a template, record pass, fail, not tested or not supported with a note for every item, and numbers such as battery health. Nothing is filled in for you. A checkup keeps the template version it started with, completes once every required item has an answer, and can be reopened to correct it. Search checkups by model, IMEI or serial, ticket, customer or number.
+- Every failed item shows a "find this part" link for that model and part. Phone tests use the matching part (for example touch uses screen); an item with no part searches for the model. The parts needed list for a checkup is in the API.
+- A 15 digit IMEI must pass its check digit, which catches most typing mistakes.
 - Test templates: a default phone template comes with every new copy. Managers can add, reorder, change and remove items, copy a template and switch one off. Each save of the items is kept as a new version, and old versions can be opened read only.
 - Template items are a phone test, a check by hand, or a number read off the device (for example battery health). An item can point at a part category from the fixed list, which is what its "find this part" link uses. Items hold text only and cannot hold a link.
 - First run setup: the first visitor creates the admin account. Set `SETUP_CODE` to restrict that to yourself.

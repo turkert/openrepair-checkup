@@ -37,3 +37,19 @@ label.check input { width: auto; }
 p.row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
 button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
+form.inline { max-width: 40rem; grid-template-columns: 1fr auto; align-items: end; }
+@media (max-width: 30rem) { form.inline { grid-template-columns: 1fr; } }
+.results { display: grid; gap: .75rem; }
+fieldset.result .choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+label.choice { display: inline-flex; gap: .35rem; align-items: center; font-weight: 400; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: .4rem; cursor: pointer; }
+label.choice input { width: auto; margin: 0; }
+label.choice:has(input:checked) { border-color: var(--accent); font-weight: 600; background: var(--soft); }
+fieldset.result.is-fail { border-color: var(--bad); }
+fieldset.result.is-pass { border-color: var(--good); }
+fieldset.result p { margin: 0; }
+p.saved { font-size: .9rem; opacity: .85; min-height: 1.2em; }
+p.saved.bad { color: var(--bad); opacity: 1; }
+a.parts-link { font-weight: 600; }
+details { margin: 1rem 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details form { margin-top: .75rem; }

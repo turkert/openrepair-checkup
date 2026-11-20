@@ -24,6 +24,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/api.js` | REST routes (`add(method, path, role, handler)`) and error handling |
 | `src/auth.js` | Staff logins, signed session cookies, API keys |
 | `src/templates.js` | Test templates, versions and the default phone template |
+| `src/checkups.js` | Checkups and results; failed items get their parts link here |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
 | `src/db.js` | Driver-neutral helpers (`all`, `get`, `run`, `tx`) and schema migrations |
 | `src/drivers/node.js`, `src/drivers/durable.js` | SQLite drivers for Node.js and Cloudflare Durable Objects |

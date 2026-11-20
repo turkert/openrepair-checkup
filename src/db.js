@@ -42,6 +42,26 @@ const MIGRATIONS = [
     version INTEGER NOT NULL, items TEXT NOT NULL, created_by TEXT NOT NULL DEFAULT '',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (template_id, version));
   `,
+  // Checkups and their results. A checkup points at the template version it ran, which
+  // never changes. One result row per item; no row means "no answer yet".
+  `
+  CREATE TABLE checkups (
+    id INTEGER PRIMARY KEY, stage TEXT NOT NULL DEFAULT 'intake' CHECK (stage IN ('intake', 'pickup')),
+    pair_id INTEGER REFERENCES checkups(id),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'completed')),
+    template_id INTEGER NOT NULL REFERENCES templates(id), template_version INTEGER NOT NULL,
+    brand TEXT NOT NULL DEFAULT '', model TEXT NOT NULL, imei_serial TEXT NOT NULL DEFAULT '',
+    ticket_ref TEXT NOT NULL DEFAULT '', customer_name TEXT NOT NULL DEFAULT '', customer_phone TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP, completed_at TEXT);
+  CREATE INDEX checkups_imei ON checkups(imei_serial);
+  CREATE TABLE results (
+    checkup_id INTEGER NOT NULL REFERENCES checkups(id), item_key TEXT NOT NULL,
+    outcome TEXT CHECK (outcome IS NULL OR outcome IN ('pass', 'fail', 'not_tested', 'not_supported')),
+    value REAL, note TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'staff' CHECK (source IN ('staff', 'device')),
+    updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (checkup_id, item_key));
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

@@ -1,0 +1,225 @@
+// Checkups: one run through a template for one device, at intake (and later at pickup).
+//
+// A checkup points at the exact template version it was started with. Template versions
+// are never changed, so the list a checkup shows never moves under it, even if the shop
+// edits the template later.
+//
+// Each item gets one result: pass, fail, not tested or not supported, an optional note,
+// and for value items the number read off the device. Nothing is ever filled in for the
+// technician: an item with no result shows as "no answer yet", never as a pass.
+//
+// Every failed item carries its "find this part" link, built by src/parts.js from the
+// device model and the item's part category. Nothing a caller sends can change that link.
+const db = require('./db');
+const parts = require('./parts');
+const T = require('./templates');
+const { AppError } = require('./services');
+
+const STAGES = Object.freeze(['intake', 'pickup']);
+const OUTCOMES = Object.freeze(['pass', 'fail', 'not_tested', 'not_supported']);
+const SOURCES = Object.freeze(['staff', 'device']);
+const LIMITS = Object.freeze({ brand: 60, model: 80, imei_serial: 40, ticket_ref: 40, customer_name: 100, customer_phone: 40, note: 1000 });
+const DEVICE_FIELDS = Object.freeze(['brand', 'model', 'imei_serial', 'ticket_ref', 'customer_name', 'customer_phone']);
+const START_FIELDS = Object.freeze(['template_id', 'stage', ...DEVICE_FIELDS]);
+
+const tidy = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// A 15 digit number is treated as an IMEI and must pass its check digit (Luhn), which
+// catches most typing mistakes. Anything else is kept as a serial number.
+function luhnOk(digits) {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+function cleanImeiSerial(v) {
+  const s = tidy(v, LIMITS.imei_serial).replace(/\s+/g, '');
+  if (!s) return '';
+  if (!/^[A-Za-z0-9-]+$/.test(s)) throw new AppError('IMEI or serial number may use only letters, digits and -');
+  if (/^\d{15}$/.test(s) && !luhnOk(s)) throw new AppError('That IMEI does not pass its check digit. Please check it again.');
+  return s.toUpperCase();
+}
+
+function checkFields(input, allowed, what) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new AppError(`Send the ${what} as a JSON object`);
+  for (const f of Object.keys(input)) if (!allowed.includes(f)) throw new AppError(`Unknown ${what} field: ${String(f).slice(0, 40)}`);
+  for (const f of allowed) {
+    const v = input[f];
+    if (v !== undefined && v !== null && typeof v === 'object') throw new AppError(`${f} must be text`);
+  }
+}
+
+function cleanDevice(input) {
+  const out = {};
+  for (const f of DEVICE_FIELDS) {
+    if (input[f] === undefined) continue;
+    out[f] = f === 'imei_serial' ? cleanImeiSerial(input[f]) : tidy(input[f], LIMITS[f]);
+  }
+  return out;
+}
+
+const row = (id) => db.get('SELECT * FROM checkups WHERE id = ?', id);
+const need = (id) => { const c = row(id); if (!c) throw new AppError('Checkup not found', 404); return c; };
+
+// The part category used for an item's link: the item's own, else the default for its
+// phone test, else none (the link then searches for the model alone).
+function partCategoryOf(item) {
+  if (item.part_category) return item.part_category;
+  if (item.kind === 'web') return T.WEB_TESTS.find((w) => w.key === item.web_test)?.part || null;
+  return null;
+}
+
+// The full checkup: device details, the items of its template version, and each item's
+// result. Failed items carry parts_link (placement find-part).
+function get(id) {
+  const c = need(id);
+  const tpl = T.get(c.template_id, c.template_version);
+  const results = new Map(db.all('SELECT * FROM results WHERE checkup_id = ?', id).map((r) => [r.item_key, r]));
+  const items = tpl.items.map((it) => {
+    const r = results.get(it.key);
+    const out = {
+      key: it.key, label: it.label, kind: it.kind, web_test: it.web_test, required: it.required, help: it.help, unit: it.unit,
+      part_category: partCategoryOf(it),
+      outcome: r ? r.outcome : null,
+      value: r && r.value !== null && r.value !== undefined ? Number(r.value) : null,
+      note: r ? r.note : '',
+      source: r ? r.source : null,
+      updated_by: r ? r.updated_by : null,
+      updated_at: r ? r.updated_at : null,
+    };
+    if (out.outcome === 'fail') out.parts_link = parts.findPart(c.model, out.part_category);
+    return out;
+  });
+  const count = (o) => items.filter((i) => i.outcome === o).length;
+  const missing = items.filter((i) => i.required && !i.outcome).map((i) => i.key);
+  return {
+    id: c.id, stage: c.stage, status: c.status,
+    brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref,
+    customer_name: c.customer_name, customer_phone: c.customer_phone,
+    template: { id: tpl.id, name: tpl.name, version: tpl.version },
+    created_by: c.created_by, created_at: c.created_at, updated_at: c.updated_at, completed_at: c.completed_at,
+    summary: { items: items.length, pass: count('pass'), fail: count('fail'), not_tested: count('not_tested'), not_supported: count('not_supported'), no_answer: items.filter((i) => !i.outcome).length, required_missing: missing },
+    items,
+  };
+}
+
+function list({ q = '', status = '', limit = 50 } = {}) {
+  const where = []; const vals = [];
+  if (status) {
+    if (!['open', 'completed'].includes(status)) throw new AppError('status must be open or completed');
+    where.push('status = ?'); vals.push(status);
+  }
+  const term = tidy(q, 60);
+  if (term) {
+    const like = `%${term.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+    where.push("(brand LIKE ? ESCAPE '\\' OR model LIKE ? ESCAPE '\\' OR imei_serial LIKE ? ESCAPE '\\' OR ticket_ref LIKE ? ESCAPE '\\' OR customer_name LIKE ? ESCAPE '\\' OR customer_phone LIKE ? ESCAPE '\\' OR CAST(id AS TEXT) = ?)");
+    vals.push(like, like, like, like, like, like, term.replace(/^#/, ''));
+  }
+  const n = Math.min(Math.max(Number(limit) || 50, 1), 200);
+  return db.all(`SELECT c.*, (SELECT COUNT(*) FROM results r WHERE r.checkup_id = c.id AND r.outcome = 'fail') AS failed
+    FROM checkups c ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY c.id DESC LIMIT ${n}`, ...vals)
+    .map((c) => ({ id: c.id, stage: c.stage, status: c.status, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: Number(c.failed), created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at }));
+}
+
+// Starts a checkup from the current version of an active template.
+function start(input, by = '') {
+  checkFields(input, START_FIELDS, 'checkup');
+  const stage = input.stage === undefined ? 'intake' : String(input.stage);
+  if (!STAGES.includes(stage)) throw new AppError(`stage must be one of ${STAGES.join(', ')}`);
+  // A pickup checkup starts from its intake checkup. We're working on it (roadmap 3.13).
+  if (stage !== 'intake') throw new AppError('Pickup checkups are not in this version yet');
+  const tid = Number(input.template_id);
+  if (!Number.isInteger(tid) || tid < 1) throw new AppError('Pick a template');
+  const tpl = T.get(tid);
+  if (!tpl.active) throw new AppError('That template is switched off. Pick another one.');
+  const dev = cleanDevice(input);
+  if (!dev.model) throw new AppError('Enter the device model');
+  const r = db.run(`INSERT INTO checkups (stage, status, template_id, template_version, brand, model, imei_serial, ticket_ref, customer_name, customer_phone, created_by)
+    VALUES (?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?)`, stage, tid, tpl.version, dev.brand || '', dev.model, dev.imei_serial || '', dev.ticket_ref || '', dev.customer_name || '', dev.customer_phone || '', tidy(by, 100));
+  return get(r.lastInsertRowid);
+}
+
+// Device and customer details can be corrected while the checkup is open.
+function updateDevice(id, input) {
+  checkFields(input, DEVICE_FIELDS, 'checkup');
+  const c = need(id);
+  if (c.status !== 'open') throw new AppError('This checkup is completed. Reopen it to change it.', 409);
+  const dev = cleanDevice(input);
+  if (dev.model !== undefined && !dev.model) throw new AppError('Enter the device model');
+  const keys = Object.keys(dev);
+  if (keys.length) db.run(`UPDATE checkups SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, ...keys.map((k) => dev[k]), id);
+  return get(id);
+}
+
+const RESULT_FIELDS = Object.freeze(['outcome', 'value', 'note']);
+
+// Records the result of one item. key comes from the route, never from the body.
+// source is 'staff' for this route; the phone test pages will record 'device' (3.6).
+function setResult(id, key, input, by = '', source = 'staff') {
+  checkFields(input, RESULT_FIELDS, 'result');
+  if (!SOURCES.includes(source)) throw new AppError('Unknown result source');
+  const c = need(id);
+  if (c.status !== 'open') throw new AppError('This checkup is completed. Reopen it to change it.', 409);
+  const tpl = T.get(c.template_id, c.template_version);
+  const item = tpl.items.find((i) => i.key === String(key));
+  if (!item) throw new AppError('That item is not in this checkup', 404);
+
+  const outcome = input.outcome === null || input.outcome === '' || input.outcome === undefined ? null : String(input.outcome);
+  if (outcome !== null && !OUTCOMES.includes(outcome)) throw new AppError(`outcome must be one of ${OUTCOMES.join(', ')}`);
+
+  let value = null;
+  if (input.value !== undefined && input.value !== null && input.value !== '') {
+    if (item.kind !== 'value') throw new AppError('Only number items take a value');
+    value = Number(input.value);
+    if (!Number.isFinite(value) || value < 0 || value > 1e6) throw new AppError('Enter the value as a number');
+  }
+  // A number on its own is not a pass. The technician says whether it passes.
+  if (value !== null && outcome === null) throw new AppError('Choose pass or fail for this value');
+  if (value !== null && !['pass', 'fail'].includes(outcome)) throw new AppError('A value can only go with pass or fail');
+
+  const note = tidy(input.note, LIMITS.note);
+  if (outcome === null && !note) {
+    db.run('DELETE FROM results WHERE checkup_id = ? AND item_key = ?', id, item.key); // cleared back to "no answer yet"
+  } else {
+    db.run(`INSERT INTO results (checkup_id, item_key, outcome, value, note, source, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(checkup_id, item_key) DO UPDATE SET outcome = excluded.outcome, value = excluded.value, note = excluded.note, source = excluded.source, updated_by = excluded.updated_by, updated_at = CURRENT_TIMESTAMP`,
+    id, item.key, outcome, value, note, source, tidy(by, 100));
+  }
+  db.run('UPDATE checkups SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', id);
+  return get(id);
+}
+
+// Completes the checkup once every required item has an answer. "Not tested" counts as an
+// answer, so the technician can always finish, but it is never shown as a pass.
+function complete(id) {
+  const c = need(id);
+  if (c.status !== 'open') throw new AppError('This checkup is already completed', 409);
+  const now = get(id);
+  if (now.summary.required_missing.length) {
+    const labels = now.items.filter((i) => now.summary.required_missing.includes(i.key)).map((i) => i.label);
+    throw new AppError(`Answer every required item first: ${labels.slice(0, 5).join(', ')}${labels.length > 5 ? ` and ${labels.length - 5} more` : ''}`);
+  }
+  db.run("UPDATE checkups SET status = 'completed', completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
+  return get(id);
+}
+
+// Until the customer signs (roadmap 3.11) a completed checkup can be reopened for a fix.
+// After signing it will be locked and every change will go to the audit log instead.
+function reopen(id) {
+  const c = need(id);
+  if (c.status !== 'completed') throw new AppError('This checkup is not completed', 409);
+  db.run("UPDATE checkups SET status = 'open', completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
+  return get(id);
+}
+
+// Staff view: the parts needed for every failed item (placement parts-needed). The intake
+// report shows it (roadmap 3.12); the API offers it now.
+function partsNeeded(id) {
+  const c = get(id);
+  return parts.partsNeeded(c.model, c.items.filter((i) => i.outcome === 'fail').map((i) => ({ key: i.key, label: i.label, part_category: i.part_category })));
+}
+
+module.exports = { STAGES, OUTCOMES, LIMITS, luhnOk, list, get, start, updateDevice, setResult, complete, reopen, partsNeeded };

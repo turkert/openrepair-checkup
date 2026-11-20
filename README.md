@@ -23,11 +23,13 @@ This project is at the start. The table shows what works today. Everything else 
 | API keys for the REST API | Works |
 | Editable test templates with versions (a default phone template is included) | Works |
 | Tests that run on the phone by QR code (touch, display, speaker, microphone, cameras, motion sensors) | We're working on it |
-| Guided manual checklist for everything a browser cannot test | We're working on it |
+| Checkups at intake: start from a template, record pass, fail, not tested or not supported with a note for every item, numbers such as battery health, search by model, IMEI or serial, ticket or customer | Works |
+| Guided manual checklist for everything a browser cannot test | Works. Until the phone tests arrive, phone test items are also recorded by hand |
 | Cosmetic condition with photos | We're working on it |
 | Customer signature at intake and pickup | We're working on it |
 | Before and after report, print or save as PDF, private share link | We're working on it |
-| "Find this part" on failed tests and a parts needed panel | We're working on it |
+| "Find this part" on every failed item of a checkup | Works |
+| Parts needed panel on the intake report | We're working on it. The list is in the API today |
 | Data export (JSON and CSV) | We're working on it |
 | REST API, webhooks, MCP server for Claude and ChatGPT | We're working on it |
 | Link to OpenRepairPOS tickets | We're working on it |
@@ -96,6 +98,7 @@ src/services.js      all business logic
 src/api.js           REST API
 src/auth.js          staff logins, sessions and API keys
 src/templates.js     test templates and their versions
+src/checkups.js      checkups and their results
 src/parts.js         the built-in parts supplier links
 public/              the web app: plain HTML, CSS and JavaScript, no build step
 test/                end to end tests

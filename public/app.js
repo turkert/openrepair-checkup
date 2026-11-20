@@ -1,4 +1,5 @@
-// The staff web app: first run setup, sign in, shop settings, staff accounts and API keys.
+// The staff web app: first run setup, sign in, checkups, templates, shop settings, staff
+// accounts and API keys.
 // Plain JavaScript with no build step. It talks only to this app's own address.
 (() => {
   const root = document.getElementById('app');
@@ -77,7 +78,7 @@
   }
 
   // ---- signed in
-  const PAGES = [['home', 'Home', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
+  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
     root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
@@ -96,8 +97,10 @@
     } catch { /* keep the failure text */ }
     shell(`<h1>Home</h1>
       <p id="health" role="status">${esc(health)}</p>
-      <p>Checkups, the phone tests and reports are not in this version yet. We're working on it.</p>
-      <p>What you can do today: set your shop details, edit your test templates, add staff accounts and create API keys.</p>`);
+      <p>What you can do today: run a checkup by hand with the checklist, edit your test templates, set your shop details, add staff accounts and create API keys.</p>
+      <p>The phone tests by QR code, photos, the customer signature and the before and after report are not in this version yet. We're working on it.</p>
+      <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
+    root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
 
   async function settingsView() {
@@ -333,6 +336,146 @@
     });
   }
 
+  // ---- checkups
+  // A list with search, a form to start one, and the checklist for one checkup. Each answer
+  // is saved as soon as it is given. A failed item shows its "find this part" link, which
+  // the server built (public/parts.js draws it).
+  let checkupId = null;
+  let checkupQuery = '';
+  const OUTCOME_LABEL = { pass: 'Pass', fail: 'Fail', not_tested: 'Not tested', not_supported: 'Not supported' };
+  const outcomeText = (o) => (o ? OUTCOME_LABEL[o] : 'No answer yet');
+
+  async function checkupsView() {
+    if (checkupId) return checkupDetail();
+    const [list, templates] = await Promise.all([
+      api('GET', `/checkups${checkupQuery ? `?q=${encodeURIComponent(checkupQuery)}` : ''}`),
+      api('GET', '/templates?active=1'),
+    ]);
+    shell(`<h1>Checkups</h1>
+      <form id="find-checkup" class="inline" role="search">
+        <label>Find <small>Model, IMEI or serial, ticket, customer name or phone, or checkup number.</small><input name="q" type="search" maxlength="60" value="${esc(checkupQuery)}"></label>
+        <button type="submit">Search</button>
+      </form>
+      <div class="table-wrap"><table>
+        <thead><tr><th>No.</th><th>Device</th><th>IMEI or serial</th><th>Customer</th><th>Failed</th><th>State</th><th>Open</th></tr></thead>
+        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${c.status === 'completed' ? 'Completed' : 'Open'}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">Open</button></td></tr>`).join('') : `<tr><td colspan="7">${checkupQuery ? 'Nothing found.' : 'No checkups yet.'}</td></tr>`}</tbody>
+      </table></div>
+      <h2>Start a checkup</h2>
+      ${templates.length ? `<form id="start-checkup">
+        <label>Template <select name="template_id">${templates.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.device_type)})</option>`).join('')}</select></label>
+        <label>Brand <input name="brand" maxlength="60" autocomplete="off"></label>
+        <label>Model <input name="model" required maxlength="80" autocomplete="off"></label>
+        <label>IMEI or serial number <small>Type it or scan it with a barcode scanner.</small><input name="imei_serial" maxlength="40" autocomplete="off" inputmode="text"></label>
+        <label>Ticket number <small>Optional. Your ticket or job number for this repair.</small><input name="ticket_ref" maxlength="40" autocomplete="off"></label>
+        <label>Customer name <small>Optional.</small><input name="customer_name" maxlength="100" autocomplete="off"></label>
+        <label>Customer phone <small>Optional.</small><input name="customer_phone" type="tel" maxlength="40" autocomplete="off"></label>
+        <button type="submit">Start the checkup</button>
+      </form>` : '<p>There is no template in use. Switch one on under Templates first.</p>'}`);
+    onSubmit('#find-checkup', async (data) => { checkupQuery = data.q.trim(); render(); });
+    onSubmit('#start-checkup', async (data) => {
+      const c = await api('POST', '/checkups', { ...data, template_id: Number(data.template_id), stage: 'intake' });
+      checkupId = c.id;
+      notice(`Checkup ${c.id} started.`);
+      render();
+    });
+    for (const b of root.querySelectorAll('[data-open-checkup]')) b.addEventListener('click', () => { checkupId = Number(b.dataset.openCheckup); render(); });
+  }
+
+  const summaryText = (s) => `${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not supported, ${s.no_answer} with no answer yet.`;
+
+  function resultItemHtml(item, open) {
+    const off = open ? '' : ' disabled';
+    const name = 'o-' + item.key; // escaped where it is used
+    const choices = ['pass', 'fail', 'not_tested', 'not_supported'];
+    return `<fieldset class="item result ${item.outcome ? `is-${item.outcome}` : 'is-none'}" data-key="${esc(item.key)}">
+      <legend>${esc(item.label)}${item.required ? '' : ' <small>(optional)</small>'}</legend>
+      ${item.kind === 'web' ? '<p class="hint">Runs on the customer\'s phone once the QR tests are added. For now, test it by hand and record the result.</p>' : ''}
+      ${item.help ? `<p class="hint">${esc(item.help)}</p>` : ''}
+      <div class="choices" role="radiogroup" aria-label="Result for ${esc(item.label)}">
+        ${choices.map((o) => `<label class="choice"><input type="radio" name="${esc(name)}" value="${o}"${item.outcome === o ? ' checked' : ''}${off}> ${OUTCOME_LABEL[o]}</label>`).join('')}
+      </div>
+      ${item.kind === 'value' ? `<label>Value${item.unit ? ` (${esc(item.unit)})` : ''} <input data-r="value" type="number" inputmode="decimal" min="0" step="any" value="${item.value === null ? '' : esc(item.value)}"${off}></label>` : ''}
+      <label>Note <input data-r="note" maxlength="1000" value="${esc(item.note)}"${off}></label>
+      ${item.outcome === 'fail' && item.parts_link ? `<p>${window.OrcParts.findPartHtml(item.parts_link)}</p>` : ''}
+      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome))}. Saved by ${esc(item.updated_by)}.` : ''}</p>
+    </fieldset>`;
+  }
+
+  async function checkupDetail() {
+    let c;
+    try { c = await api('GET', `/checkups/${checkupId}`); } catch (err) { checkupId = null; notice(err.message, 'bad'); return checkupsView(); }
+    const open = c.status === 'open';
+    const device = [c.brand, c.model].filter(Boolean).join(' ');
+    shell(`<p><button type="button" class="plain" data-action="back">Back to checkups</button></p>
+      <h1>Checkup ${esc(c.id)}: ${esc(device)}</h1>
+      <p>${c.stage === 'intake' ? 'Intake' : 'Pickup'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}</p>
+      <p id="summary" class="msg" role="status">${esc(summaryText(c.summary))}</p>
+      <details${open && !c.model ? ' open' : ''}><summary>Device and customer</summary>
+        <form id="device-form">
+          <label>Brand <input name="brand" maxlength="60" value="${esc(c.brand)}"${open ? '' : ' disabled'}></label>
+          <label>Model <input name="model" required maxlength="80" value="${esc(c.model)}"${open ? '' : ' disabled'}></label>
+          <label>IMEI or serial number <input name="imei_serial" maxlength="40" value="${esc(c.imei_serial)}"${open ? '' : ' disabled'}></label>
+          <label>Ticket number <input name="ticket_ref" maxlength="40" value="${esc(c.ticket_ref)}"${open ? '' : ' disabled'}></label>
+          <label>Customer name <input name="customer_name" maxlength="100" value="${esc(c.customer_name)}"${open ? '' : ' disabled'}></label>
+          <label>Customer phone <input name="customer_phone" type="tel" maxlength="40" value="${esc(c.customer_phone)}"${open ? '' : ' disabled'}></label>
+          ${open ? '<button type="submit">Save details</button>' : ''}
+        </form>
+      </details>
+      <h2>Checklist</h2>
+      <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
+      <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
+      <p class="hint">Photos, the customer signature and the printed report are not in this version yet. We're working on it.</p>`);
+
+    root.querySelector('[data-action="back"]').addEventListener('click', () => { checkupId = null; render(); });
+    onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice('Saved.'); render(); });
+    const done = root.querySelector('[data-action="complete"]');
+    if (done) done.addEventListener('click', async () => {
+      try { await api('POST', `/checkups/${c.id}/complete`, {}); notice('Checkup completed.'); } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
+    const again = root.querySelector('[data-action="reopen"]');
+    if (again) again.addEventListener('click', async () => {
+      try { await api('POST', `/checkups/${c.id}/reopen`, {}); notice('Checkup reopened.'); } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
+    if (open) for (const fs of root.querySelectorAll('fieldset.result')) bindResult(c.id, fs);
+  }
+
+  // Saves one item as soon as its answer changes, then redraws only that item.
+  function bindResult(id, fs) {
+    const key = fs.dataset.key;
+    const save = async () => {
+      const picked = fs.querySelector('input[type="radio"]:checked');
+      const valueEl = fs.querySelector('[data-r="value"]');
+      const body = { outcome: picked ? picked.value : null, note: fs.querySelector('[data-r="note"]').value };
+      if (valueEl) {
+        body.value = valueEl.value === '' ? null : Number(valueEl.value);
+        if (body.value !== null && !['pass', 'fail'].includes(body.outcome)) {
+          fs.querySelector('.saved').textContent = 'Choose pass or fail for this value, then it is saved.';
+          return;
+        }
+      }
+      const status = fs.querySelector('.saved');
+      status.textContent = 'Saving...';
+      try {
+        const c = await api('PUT', `/checkups/${id}/results/${encodeURIComponent(key)}`, body);
+        const item = c.items.find((i) => i.key === key);
+        const fresh = document.createElement('div');
+        fresh.innerHTML = resultItemHtml(item, true);
+        const next = fresh.firstElementChild;
+        fs.replaceWith(next);
+        bindResult(id, next);
+        const sum = root.querySelector('#summary');
+        if (sum) sum.textContent = summaryText(c.summary);
+      } catch (err) {
+        status.textContent = err.message;
+        status.classList.add('bad');
+      }
+    };
+    for (const r of fs.querySelectorAll('input[type="radio"]')) r.addEventListener('change', save);
+    for (const el of fs.querySelectorAll('[data-r]')) el.addEventListener('change', save);
+  }
+
   function accountView() {
     shell(`<h1>My account</h1>
       <p>${esc(state.user.name)}, ${esc(state.user.email)}, role ${esc(state.user.role)}.</p>
@@ -345,7 +488,7 @@
     onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
   }
 
-  const VIEWS = { home: homeView, templates: templatesView, settings: settingsView, staff: staffView, keys: keysView, account: accountView };
+  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, keys: keysView, account: accountView };
 
   async function render() {
     try {
