@@ -80,7 +80,10 @@ test('no telemetry: source files contain no outside addresses', () => {
     // The one exception is the built-in parts supplier, and only inside src/parts.js.
     // Those are links for staff to click; the app itself never calls them.
     const rel = path.relative(ROOT, f).split(path.sep).join('/');
-    const allowed = rel === 'src/parts.js' ? hosts.filter((h) => h !== 'https://parts4cells.com') : hosts;
+    let allowed = rel === 'src/parts.js' ? hosts.filter((h) => h !== 'https://parts4cells.com') : hosts;
+    // The SVG namespace is a fixed name the browser needs to draw the QR code, not an
+    // address anything is sent to. It is allowed only in public/qr.js.
+    if (rel === 'public/qr.js') allowed = allowed.filter((h) => h !== 'http://www.w3.org');
     assert.deepEqual(allowed, [], `${rel} names an outside address`);
     assert.doesNotMatch(rel === 'src/parts.js' ? text : '', /fetch\(|require\(|process\.|import /, 'src/parts.js must not call out, load other code or read the environment');
     assert.doesNotMatch(text, /sendBeacon|WebSocket|EventSource|XMLHttpRequest/, path.relative(ROOT, f));
@@ -89,7 +92,7 @@ test('no telemetry: source files contain no outside addresses', () => {
 
 // Public text rules: plain English, no long dashes, no emojis.
 test('public text has no em or en dashes and no emojis', () => {
-  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/app.css', 'public/parts.js', 'wrangler.jsonc']
+  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/app.css', 'public/parts.js', 'public/qr.js', 'public/test.html', 'public/test.js', 'wrangler.jsonc']
     .map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
   assert.ok(files.length >= 3);
   for (const f of files) {

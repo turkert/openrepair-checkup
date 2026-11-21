@@ -26,11 +26,14 @@ async function handle(request, serveAsset, ip = '') {
     const h = S.health(partsScript);
     res = Response.json(h, { status: h.ok ? 200 : 503 });
   } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4), ip);
+  else if (/^\/t\/[^/]+$/.test(path)) res = await serveAsset('/test.html', request); // the phone test page
   else res = await serveAsset(path === '/' ? '/index.html' : path, request);
 
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
-  if (path === '/health' || path.startsWith('/api/')) out.headers.set('Cache-Control', 'no-store');
+  if (path === '/health' || path.startsWith('/api/') || path.startsWith('/t/')) out.headers.set('Cache-Control', 'no-store');
+  // The phone test link carries its token in the address, so it is never sent on as a referrer.
+  if (path.startsWith('/t/') || path.startsWith('/api/t/')) out.headers.set('Referrer-Policy', 'no-referrer');
   return out;
 }
 

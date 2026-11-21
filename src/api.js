@@ -5,6 +5,7 @@ const S = require('./services');
 const A = require('./auth');
 const T = require('./templates');
 const C = require('./checkups');
+const P = require('./sessions');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -35,6 +36,11 @@ add('POST', '/setup', 'public', (c) => {
   c.login(u.id);
   return u;
 });
+// The customer's phone, through the one-time link in the QR code. The token is the only
+// key; these routes show no customer details and no parts links (src/sessions.js).
+add('GET', '/t/:token', 'public', (c) => P.view(c.params.token, c.userAgent));
+add('POST', '/t/:token/results/:key', 'public', (c) => P.record(c.params.token, c.params.key, c.body));
+add('POST', '/t/:token/finish', 'public', (c) => P.finish(c.params.token));
 add('POST', '/login', 'public', (c) => { const u = A.login(c.body.email, c.body.password, c.ip); c.login(u.id); return u; });
 
 // ---- signed in
@@ -77,6 +83,9 @@ add('PUT', '/checkups/:id', 'tech', (c) => C.updateDevice(c.id, c.body));
 add('PUT', '/checkups/:id/results/:key', 'tech', (c) => C.setResult(c.id, c.params.key, c.body, who(c), 'staff'));
 add('POST', '/checkups/:id/complete', 'tech', (c) => C.complete(c.id));
 add('POST', '/checkups/:id/reopen', 'tech', (c) => C.reopen(c.id));
+add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.origin));
+add('GET', '/checkups/:id/session', 'tech', (c) => P.status(c.id));
+add('DELETE', '/checkups/:id/session', 'tech', (c) => P.stop(c.id));
 add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
@@ -115,6 +124,7 @@ async function handleApi(request, path, ip = '') {
     body: {},
     origin: url.origin,
     ip,
+    userAgent: request.headers.get('user-agent') || '',
     login: (id) => { headers['Set-Cookie'] = `${COOKIE}=${encodeURIComponent(A.makeSession(id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${14 * 86400}${secure}`; },
     logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`; },
   };

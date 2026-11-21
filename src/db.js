@@ -62,6 +62,18 @@ const MIGRATIONS = [
     updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (checkup_id, item_key));
   `,
+  // Test sessions: the one-time links behind the QR code that let the customer's phone run
+  // the phone tests without a login. Only a hash of the token is stored. detail holds what
+  // a phone test measured (for example the touch cells that never responded).
+  `
+  CREATE TABLE test_sessions (
+    id INTEGER PRIMARY KEY, checkup_id INTEGER NOT NULL REFERENCES checkups(id),
+    token_hash TEXT NOT NULL UNIQUE, created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, expires_at TEXT NOT NULL,
+    opened_at TEXT, ended_at TEXT, end_reason TEXT, device_summary TEXT NOT NULL DEFAULT '');
+  CREATE INDEX test_sessions_checkup ON test_sessions(checkup_id);
+  ALTER TABLE results ADD COLUMN detail TEXT NOT NULL DEFAULT '{}';
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

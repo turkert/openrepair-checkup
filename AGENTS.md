@@ -25,6 +25,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/auth.js` | Staff logins, signed session cookies, API keys |
 | `src/templates.js` | Test templates, versions and the default phone template |
 | `src/checkups.js` | Checkups and results; failed items get their parts link here |
+| `src/sessions.js` | Phone test sessions: the one-time QR link and what the phone may see and send |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
 | `src/db.js` | Driver-neutral helpers (`all`, `get`, `run`, `tx`) and schema migrations |
 | `src/drivers/node.js`, `src/drivers/durable.js` | SQLite drivers for Node.js and Cloudflare Durable Objects |
@@ -50,6 +51,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 11. **Database changes:** append a new entry to `MIGRATIONS` in `src/db.js`; never edit or reorder an existing one.
 12. **Settings are a whitelist.** `SETTINGS` in `src/services.js` lists every key a shop can change; the update refuses any other key. No key may name, switch, hide or replace the parts supplier, and `src/parts.js` reads no settings.
 13. **Templates hold text only.** A template item picks a part category key from `src/parts.js` or none. Never add a field that holds a link, and never let template text reach a link.
+14. **The phone gets the least it needs.** `src/sessions.js` decides what the phone page sees and sends. Never add customer details, staff notes or parts links to it, never let it answer anything but phone test items, and never let it overwrite a staff answer. Store only the hash of a session token.
 
 ## When you change behaviour
 

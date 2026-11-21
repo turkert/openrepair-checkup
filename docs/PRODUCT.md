@@ -49,12 +49,15 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | API keys (`orc_...`), shown once and stored hashed. A key acts as a manager through `Authorization: Bearer` | Works |
 | Test templates: a default phone template; add, reorder, change, remove, copy and switch off; every items change kept as a version, old versions readable. Items are a phone test, a check by hand or a number read off the device, with an optional part category from the fixed list. Items cannot hold a link | Works |
 | Checkups at intake on the staff screen: pick a template, enter brand, model, IMEI or serial (a 15 digit IMEI must pass its check digit), ticket number and optional customer details. Every item gets pass, fail, not tested or not supported and a note; number items also take the value, and the technician still decides pass or fail. Nothing is pre-filled. A checkup keeps the exact template version it started with. It completes once every required item has an answer and can be reopened until signing exists. Search by model, IMEI or serial, ticket, customer or number | Works |
-| Phone test items recorded by hand by the technician, until the phone tests by QR code exist | Works |
+| Phone test items can always be recorded by hand by the technician | Works |
+| Phone test sessions: on an open checkup with phone tests, staff shows a QR code drawn by the app itself (`public/qr.js`, no outside QR service). It holds a one-time link `/t/<token>`: 32 random bytes, only a SHA-256 hash is stored, ends after 30 minutes, when staff ends it or shows a new code, when the phone finishes, or when the checkup is completed. The phone page needs no login and is sent with no referrer and no caching. The staff screen shows when the phone connects and redraws each answer as it arrives | Works |
+| What the phone sees and sends: the shop name, the device model and the phone tests of that checkup, nothing else (no customer details, no IMEI, no notes, no parts links). It can answer phone test items only, with pass, fail or not supported, a short note and a small detail object (what the test measured). An answer staff already gave is never overwritten, and staff can change a phone answer at any time | Works |
+| The phone tests themselves (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network) | We're working on it. The phone page lists them and says the shop checks them by hand for now |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned
 
-In build order: QR test sessions and the phone test runner; web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+In build order: web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
 
 After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
 

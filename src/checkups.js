@@ -72,6 +72,8 @@ function partCategoryOf(item) {
   return null;
 }
 
+const parseDetail = (t) => { try { const d = JSON.parse(t || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
+
 // The full checkup: device details, the items of its template version, and each item's
 // result. Failed items carry parts_link (placement find-part).
 function get(id) {
@@ -87,6 +89,7 @@ function get(id) {
       value: r && r.value !== null && r.value !== undefined ? Number(r.value) : null,
       note: r ? r.note : '',
       source: r ? r.source : null,
+      detail: r ? parseDetail(r.detail) : null,
       updated_by: r ? r.updated_by : null,
       updated_at: r ? r.updated_at : null,
     };
@@ -157,8 +160,10 @@ function updateDevice(id, input) {
 const RESULT_FIELDS = Object.freeze(['outcome', 'value', 'note']);
 
 // Records the result of one item. key comes from the route, never from the body.
-// source is 'staff' for this route; the phone test pages will record 'device' (3.6).
-function setResult(id, key, input, by = '', source = 'staff') {
+// source is 'staff' for the staff route and 'device' for the phone test pages
+// (src/sessions.js), which also pass detail: what the phone test measured. Staff answers
+// keep any detail the phone stored, so the report can still show what the phone saw.
+function setResult(id, key, input, by = '', source = 'staff', detail = null) {
   checkFields(input, RESULT_FIELDS, 'result');
   if (!SOURCES.includes(source)) throw new AppError('Unknown result source');
   const c = need(id);
@@ -181,12 +186,15 @@ function setResult(id, key, input, by = '', source = 'staff') {
   if (value !== null && !['pass', 'fail'].includes(outcome)) throw new AppError('A value can only go with pass or fail');
 
   const note = tidy(input.note, LIMITS.note);
+  if (source === 'device' && item.kind !== 'web') throw new AppError('A phone can only answer phone tests', 403);
+  const detailText = source === 'device' ? JSON.stringify(detail || {}) : null;
   if (outcome === null && !note) {
     db.run('DELETE FROM results WHERE checkup_id = ? AND item_key = ?', id, item.key); // cleared back to "no answer yet"
   } else {
-    db.run(`INSERT INTO results (checkup_id, item_key, outcome, value, note, source, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-      ON CONFLICT(checkup_id, item_key) DO UPDATE SET outcome = excluded.outcome, value = excluded.value, note = excluded.note, source = excluded.source, updated_by = excluded.updated_by, updated_at = CURRENT_TIMESTAMP`,
-    id, item.key, outcome, value, note, source, tidy(by, 100));
+    db.run(`INSERT INTO results (checkup_id, item_key, outcome, value, note, source, updated_by, detail, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, '{}'), CURRENT_TIMESTAMP)
+      ON CONFLICT(checkup_id, item_key) DO UPDATE SET outcome = excluded.outcome, value = excluded.value, note = excluded.note, source = excluded.source, updated_by = excluded.updated_by,
+        detail = CASE WHEN ? IS NULL THEN results.detail ELSE excluded.detail END, updated_at = CURRENT_TIMESTAMP`,
+    id, item.key, outcome, value, note, source, tidy(by, 100), detailText, detailText);
   }
   db.run('UPDATE checkups SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', id);
   return get(id);
@@ -202,7 +210,11 @@ function complete(id) {
     const labels = now.items.filter((i) => now.summary.required_missing.includes(i.key)).map((i) => i.label);
     throw new AppError(`Answer every required item first: ${labels.slice(0, 5).join(', ')}${labels.length > 5 ? ` and ${labels.length - 5} more` : ''}`);
   }
-  db.run("UPDATE checkups SET status = 'completed', completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
+  db.tx(() => {
+    db.run("UPDATE checkups SET status = 'completed', completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
+    // A finished checkup takes no more answers from a phone.
+    db.run("UPDATE test_sessions SET ended_at = ?, end_reason = 'completed' WHERE checkup_id = ? AND ended_at IS NULL", new Date().toISOString(), id);
+  });
   return get(id);
 }
 

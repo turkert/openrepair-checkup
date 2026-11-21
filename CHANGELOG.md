@@ -4,6 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Phone test sessions: an open checkup shows a QR code on the staff screen. The customer scans it and the phone test page opens with no app and no login. The link works once, for 30 minutes at most, and ends when staff ends it, shows a new code, the customer finishes or the checkup is completed. Only a hash of the link's token is stored.
+- The phone page shows only the shop name, the device model and the phone tests. Results it sends appear on the staff screen as they arrive, marked as sent by the customer's phone. It never overwrites an answer staff already gave. The tests themselves arrive one batch at a time; until then the page says the shop checks them by hand.
+- The QR code is drawn by the app itself, with no outside library or QR service.
 - Checkups at intake: start one from a template, record pass, fail, not tested or not supported with a note for every item, and numbers such as battery health. Nothing is filled in for you. A checkup keeps the template version it started with, completes once every required item has an answer, and can be reopened to correct it. Search checkups by model, IMEI or serial, ticket, customer or number.
 - Every failed item shows a "find this part" link for that model and part. Phone tests use the matching part (for example touch uses screen); an item with no part searches for the model. The parts needed list for a checkup is in the API.
 - A 15 digit IMEI must pass its check digit, which catches most typing mistakes.

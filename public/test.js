@@ -1,0 +1,113 @@
+// The phone test page. The customer's phone opens it from the QR code on the staff screen
+// (/t/<token>), with no app and no login. It lists the phone tests of the checkup, runs
+// each one that this version can run, and sends every result to the shop's own copy of
+// the app straight away.
+//
+// Tests register themselves in window.OrcPhoneTests before this file runs:
+//   OrcPhoneTests[webTestKey] = { supported(): true | 'reason it cannot run', run(ui): Promise<{ outcome, note?, detail? }> }
+// outcome is 'pass', 'fail' or 'not_supported'. Tests a browser cannot run stay with staff.
+//
+// This page shows no customer details and no parts links, and talks only to this app.
+(() => {
+  const box = document.getElementById('phone');
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const token = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)$/) || [])[1] || '';
+  const TESTS = window.OrcPhoneTests || {};
+  const DONE = { pass: 'Passed', fail: 'Did not pass', not_supported: 'Not possible on this phone', not_tested: 'Not tested' };
+  let data = null;
+  let ended = false;
+
+  async function api(method, path, body) {
+    const res = await fetch(`/api/t/${encodeURIComponent(token)}${path}`, {
+      method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store', referrerPolicy: 'no-referrer',
+    });
+    let out = null;
+    try { out = await res.json(); } catch { /* no body */ }
+    if (res.status === 410) { ended = true; throw new Error((out && out.error) || 'This test link has ended.'); }
+    if (!res.ok) throw new Error((out && out.error) || 'The shop\'s app did not answer. Check the connection and try again.');
+    return out;
+  }
+
+  // Sends one result, trying again a few times if the connection drops.
+  async function send(key, result) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await api('POST', `/results/${encodeURIComponent(key)}`, result); } catch (e) {
+        if (ended || attempt >= 3) throw e;
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
+    }
+  }
+
+  const runnable = (t) => !t.done_by && TESTS[t.web_test];
+  function stateText(t) {
+    if (t.done_by === 'staff') return 'The shop is checking this one at the counter.';
+    if (t.outcome) return DONE[t.outcome] || 'Done';
+    if (!TESTS[t.web_test]) return 'We\'re working on this test. The shop will check it at the counter for now.';
+    const ok = TESTS[t.web_test].supported();
+    return ok === true ? 'Ready' : `Not possible on this phone: ${ok}`;
+  }
+
+  function render(message, kind) {
+    if (ended) {
+      box.innerHTML = `<main><h1>Phone tests</h1><p class="msg" role="status">${esc(message || 'This test link has ended.')} You can hand the phone back to the shop.</p></main>`;
+      return;
+    }
+    const left = data.tests.filter(runnable);
+    box.innerHTML = `<main>
+      <h1>Phone tests</h1>
+      <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}. Each test asks before it uses the camera, microphone or sensors, and keeps nothing except the result.</p>
+      ${message ? `<p class="msg ${kind === 'bad' ? 'bad' : 'good'}" role="${kind === 'bad' ? 'alert' : 'status'}">${esc(message)}</p>` : ''}
+      <ol class="phone-tests">${data.tests.map((t) => `<li data-key="${esc(t.key)}">
+        <strong>${esc(t.label)}</strong>
+        ${t.help ? `<p class="hint">${esc(t.help)}</p>` : ''}
+        <p class="state">${esc(stateText(t))}</p>
+        ${runnable(t) && TESTS[t.web_test].supported() === true ? `<button type="button" class="primary" data-run="${esc(t.key)}">Start this test</button>` : ''}
+      </li>`).join('')}</ol>
+      <p class="row"><button type="button" class="plain" data-action="finish">${left.length ? 'Stop and hand the phone back' : 'Finish'}</button></p>
+      <p class="hint">This link works for this checkup only and stops working after ${esc(new Date(data.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}.</p>
+    </main><div id="stage" hidden></div>`;
+
+    for (const b of box.querySelectorAll('[data-run]')) b.addEventListener('click', () => runTest(b.dataset.run));
+    box.querySelector('[data-action="finish"]').addEventListener('click', async () => {
+      try { await api('POST', '/finish', {}); } catch { /* the link may have ended already */ }
+      ended = true;
+      render('Thank you. The tests are finished.');
+    });
+
+    // Tests a browser cannot run on this phone are reported once, so staff knows to check them.
+    for (const t of data.tests) {
+      if (!runnable(t)) continue;
+      const ok = TESTS[t.web_test].supported();
+      if (ok !== true) record(t, { outcome: 'not_supported', note: String(ok).slice(0, 300) }, true);
+    }
+  }
+
+  async function record(t, result, quiet) {
+    try {
+      const r = await send(t.key, result);
+      t.outcome = result.outcome;
+      t.done_by = r.saved ? 'device' : 'staff';
+      if (!quiet) render(`${t.label}: ${DONE[result.outcome] || 'saved'}.`);
+    } catch (e) { render(e.message, 'bad'); }
+  }
+
+  // Each test gets its own full screen area (#stage) and hands back a result.
+  async function runTest(key) {
+    const t = data.tests.find((x) => x.key === key);
+    if (!t || !runnable(t)) return;
+    const stage = box.querySelector('#stage');
+    const main = box.querySelector('main');
+    main.hidden = true; stage.hidden = false; stage.innerHTML = '';
+    let result;
+    try { result = await TESTS[t.web_test].run({ stage, label: t.label, esc }); } catch (e) { result = { outcome: 'not_supported', note: String(e && e.message || e).slice(0, 300) }; }
+    stage.hidden = true; main.hidden = false;
+    if (!result || !result.outcome) { render('Test stopped. Nothing was sent.'); return; }
+    await record(t, result);
+  }
+
+  (async () => {
+    if (!token) { ended = true; return render('This link is not complete.'); }
+    try { data = await api('GET', ''); render(); } catch (e) { ended = true; render(e.message); }
+  })();
+})();

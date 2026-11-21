@@ -22,9 +22,10 @@ This project is at the start. The table shows what works today. Everything else 
 | Shop settings | Works |
 | API keys for the REST API | Works |
 | Editable test templates with versions (a default phone template is included) | Works |
-| Tests that run on the phone by QR code (touch, display, speaker, microphone, cameras, motion sensors) | We're working on it |
+| QR code on the staff screen that opens the phone test page on the customer's phone: no app, no login, a one-time link that ends after 30 minutes, results shown on the staff screen as they arrive | Works |
+| The phone tests themselves (touch, display, speaker, microphone, cameras, motion sensors) | We're working on it. Until each one arrives, the phone page says so and staff checks it by hand |
 | Checkups at intake: start from a template, record pass, fail, not tested or not supported with a note for every item, numbers such as battery health, search by model, IMEI or serial, ticket or customer | Works |
-| Guided manual checklist for everything a browser cannot test | Works. Until the phone tests arrive, phone test items are also recorded by hand |
+| Guided manual checklist for everything a browser cannot test | Works. Staff can also record any phone test item by hand |
 | Cosmetic condition with photos | We're working on it |
 | Customer signature at intake and pickup | We're working on it |
 | Before and after report, print or save as PDF, private share link | We're working on it |

@@ -389,7 +389,7 @@
     const choices = ['pass', 'fail', 'not_tested', 'not_supported'];
     return `<fieldset class="item result ${item.outcome ? `is-${item.outcome}` : 'is-none'}" data-key="${esc(item.key)}">
       <legend>${esc(item.label)}${item.required ? '' : ' <small>(optional)</small>'}</legend>
-      ${item.kind === 'web' ? '<p class="hint">Runs on the customer\'s phone once the QR tests are added. For now, test it by hand and record the result.</p>' : ''}
+      ${item.kind === 'web' ? '<p class="hint">A phone test. It can run on the customer\'s phone from the QR code above, or you can test it by hand.</p>' : ''}
       ${item.help ? `<p class="hint">${esc(item.help)}</p>` : ''}
       <div class="choices" role="radiogroup" aria-label="Result for ${esc(item.label)}">
         ${choices.map((o) => `<label class="choice"><input type="radio" name="${esc(name)}" value="${o}"${item.outcome === o ? ' checked' : ''}${off}> ${OUTCOME_LABEL[o]}</label>`).join('')}
@@ -397,7 +397,7 @@
       ${item.kind === 'value' ? `<label>Value${item.unit ? ` (${esc(item.unit)})` : ''} <input data-r="value" type="number" inputmode="decimal" min="0" step="any" value="${item.value === null ? '' : esc(item.value)}"${off}></label>` : ''}
       <label>Note <input data-r="note" maxlength="1000" value="${esc(item.note)}"${off}></label>
       ${item.outcome === 'fail' && item.parts_link ? `<p>${window.OrcParts.findPartHtml(item.parts_link)}</p>` : ''}
-      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome))}. Saved by ${esc(item.updated_by)}.` : ''}</p>
+      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome))}. ${item.source === 'device' ? 'Sent by the customer\'s phone' : `Saved by ${esc(item.updated_by)}`}${item.source === 'device' && item.note ? `: ${esc(item.note)}` : ''}.` : ''}</p>
     </fieldset>`;
   }
 
@@ -421,12 +421,15 @@
           ${open ? '<button type="submit">Save details</button>' : ''}
         </form>
       </details>
+      ${open && c.items.some((i) => i.kind === 'web') ? `<h2>Phone tests</h2>
+      <div id="phone-session"><p>Let the customer run the phone tests on their own phone: no app, no login. Results appear below as they arrive.</p>
+        <p class="row"><button type="button" class="primary" data-action="session">Show the QR code</button></p></div>` : ''}
       <h2>Checklist</h2>
       <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
       <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
       <p class="hint">Photos, the customer signature and the printed report are not in this version yet. We're working on it.</p>`);
 
-    root.querySelector('[data-action="back"]').addEventListener('click', () => { checkupId = null; render(); });
+    root.querySelector('[data-action="back"]').addEventListener('click', () => { stopPolling(); checkupId = null; render(); });
     onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice('Saved.'); render(); });
     const done = root.querySelector('[data-action="complete"]');
     if (done) done.addEventListener('click', async () => {
@@ -439,6 +442,78 @@
       render();
     });
     if (open) for (const fs of root.querySelectorAll('fieldset.result')) bindResult(c.id, fs);
+    const qrBtn = root.querySelector('[data-action="session"]');
+    if (qrBtn) {
+      qrBtn.addEventListener('click', () => startPhoneSession(c));
+      api('GET', `/checkups/${c.id}/session`).then((s) => { if (s.active && checkupId === c.id) showSessionState(c, s); }).catch(() => {});
+    }
+  }
+
+  // Phone tests: shows the QR code with the one-time link, then checks for new results
+  // every few seconds until the session ends. The link is shown once; starting again
+  // makes a new link and ends the old one.
+  let pollTimer = null;
+  const stopPolling = () => { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; };
+  const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  async function startPhoneSession(c) {
+    const box = root.querySelector('#phone-session');
+    let s;
+    try { s = await api('POST', `/checkups/${c.id}/session`, {}); } catch (err) { notice(err.message, 'bad'); return render(); }
+    box.innerHTML = `<div class="qr-box">
+        <p>Ask the customer to scan this with their phone camera. The link works for ${esc(s.minutes)} minutes, until ${esc(clock(s.expires_at))}.</p>
+        <div data-qr></div>
+        <p class="hint">Or open this link on the phone: <span class="key">${esc(s.url)}</span></p>
+        <p class="muted" data-session-state role="status">Waiting for the phone to open the link.</p>
+        <p class="row"><button type="button" class="plain" data-action="end-session">End the phone session</button></p>
+      </div>`;
+    try { box.querySelector('[data-qr]').appendChild(window.OrcQr.svg(s.url, 'QR code with the phone test link')); } catch (err) { box.querySelector('[data-qr]').textContent = err.message; }
+    if (/^http:\/\/(localhost|127\.)/.test(s.url)) box.querySelector('[data-session-state]').insertAdjacentHTML('beforebegin', '<p class="msg bad">This address only works on this computer. Set the public address under Settings so a phone can reach it.</p>');
+    box.querySelector('[data-action="end-session"]').addEventListener('click', async () => {
+      stopPolling();
+      try { await api('DELETE', `/checkups/${c.id}/session`); notice('Phone session ended.'); } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
+    poll(c);
+  }
+
+  // A session started earlier (for example before the page was reloaded) is shown without
+  // its link, which is never stored.
+  function showSessionState(c, s) {
+    const box = root.querySelector('#phone-session');
+    if (!box) return;
+    box.insertAdjacentHTML('afterbegin', `<p class="msg" role="status">A phone session is running until ${esc(clock(s.expires_at))}${s.device ? ` on ${esc(s.device)}` : ''}. Show the QR code again to make a new link; the old one then stops working.</p>`);
+    poll(c);
+  }
+
+  function poll(c) {
+    stopPolling();
+    const seen = new Map(c.items.map((i) => [i.key, `${i.outcome}|${i.updated_at}`]));
+    const tick = async () => {
+      if (checkupId !== c.id || !root.querySelector('#phone-session')) return stopPolling();
+      try {
+        const [s, fresh] = await Promise.all([api('GET', `/checkups/${c.id}/session`), api('GET', `/checkups/${c.id}`)]);
+        const state = root.querySelector('[data-session-state]');
+        if (state) state.textContent = s.active ? (s.opened_at ? `The phone is connected (${s.device || 'unknown browser'}).` : 'Waiting for the phone to open the link.') : (s.end_reason === 'finished' ? 'The customer finished the phone tests.' : 'The phone session has ended.');
+        for (const item of fresh.items) {
+          const sig = `${item.outcome}|${item.updated_at}`;
+          if (seen.get(item.key) === sig) continue;
+          seen.set(item.key, sig);
+          const fs = [...root.querySelectorAll('fieldset.result')].find((f) => f.dataset.key === item.key);
+          if (!fs || fs.contains(document.activeElement)) continue; // never redraw what staff is typing in
+          const holder = document.createElement('div');
+          holder.innerHTML = resultItemHtml(item, fresh.status === 'open');
+          const next = holder.firstElementChild;
+          fs.replaceWith(next);
+          if (fresh.status === 'open') bindResult(c.id, next);
+        }
+        const sum = root.querySelector('#summary');
+        if (sum) sum.textContent = summaryText(fresh.summary);
+        if (!s.active) return stopPolling();
+      } catch { /* try again on the next tick */ }
+      pollTimer = setTimeout(tick, 4000);
+    };
+    pollTimer = setTimeout(tick, 2000);
   }
 
   // Saves one item as soon as its answer changes, then redraws only that item.

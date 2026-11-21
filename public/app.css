@@ -53,3 +53,9 @@ a.parts-link { font-weight: 600; }
 details { margin: 1rem 0; }
 details summary { cursor: pointer; font-weight: 600; }
 details form { margin-top: .75rem; }
+/* QR code for the phone tests, and the phone test page */
+.qr-box { display: grid; gap: .5rem; justify-items: start; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .5rem; }
+svg.qr { width: min(16rem, 70vw); height: auto; background: #fff; }
+ol.phone-tests { padding-left: 1.25rem; display: grid; gap: 1rem; }
+ol.phone-tests li p { margin: .25rem 0; }
+ol.phone-tests p.state { font-size: .95rem; }
