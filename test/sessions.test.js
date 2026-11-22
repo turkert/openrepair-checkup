@@ -230,7 +230,7 @@ test('the link uses the public address from Settings when it is set', async () =
 });
 
 test('the phone page and its script carry no parts links, no customer fields and no outside calls', () => {
-  for (const f of ['public/test.html', 'public/test.js']) {
+  for (const f of ['public/test.html', 'public/test.js', ...fs.readdirSync(path.join(ROOT, 'public')).filter((n) => /^tests-.*\.js$/.test(n)).map((n) => `public/${n}`)]) {
     const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.doesNotMatch(text, /parts4cells|OrcParts|data-placement|parts_link/i, `${f} must not show supplier links`);
     assert.doesNotMatch(text, /customer_name|customer_phone|imei/i, `${f} must not show customer details`);

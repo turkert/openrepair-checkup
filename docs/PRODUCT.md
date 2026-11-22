@@ -52,12 +52,14 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | Phone test items can always be recorded by hand by the technician | Works |
 | Phone test sessions: on an open checkup with phone tests, staff shows a QR code drawn by the app itself (`public/qr.js`, no outside QR service). It holds a one-time link `/t/<token>`: 32 random bytes, only a SHA-256 hash is stored, ends after 30 minutes, when staff ends it or shows a new code, when the phone finishes, or when the checkup is completed. The phone page needs no login and is sent with no referrer and no caching. The staff screen shows when the phone connects and redraws each answer as it arrives | Works |
 | What the phone sees and sends: the shop name, the device model and the phone tests of that checkup, nothing else (no customer details, no IMEI, no notes, no parts links). It can answer phone test items only, with pass, fail or not supported, a short note and a small detail object (what the test measured). An answer staff already gave is never overwritten, and staff can change a phone answer at any time | Works |
-| The phone tests themselves (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network) | We're working on it. The phone page lists them and says the shop checks them by hand for now |
+| Touch test on the phone: full screen where the browser allows it, the screen stays on, a grid of squares of about 48 pixels (6 to 30 across, 8 to 40 down) that turn green under a finger, fast swipes filled in between points, the grid starts again if the screen size changes. Then two or more fingers at once. Pass when every square responded and two fingers registered; fail when the person says some squares do not respond (the missed squares are kept, up to 400) or two fingers do not register. The note says when the edges under the browser bars could not be tested | Works |
+| Display test on the phone: six solid colour screens (black, white, red, green, blue, grey), tap to move on, can be shown again. A person says whether any screen showed dots, lines, patches, shadows or uneven colour and ticks the colours where they saw it. The app cannot see the screen itself | Works |
+| The other phone tests (speaker, microphone, cameras, motion sensors, vibration, battery level, location, network) | We're working on it. The phone page lists them and says the shop checks them by hand for now |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned
 
-In build order: web tests (touch, display, speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+In build order: web tests (speaker, microphone, cameras, motion sensors, vibration, battery level, location, network); cosmetic condition with photos; customer signature and locking with an audit log; intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
 
 After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
 

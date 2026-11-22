@@ -32,6 +32,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
 | `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |
 | `public/` | Web app (plain JavaScript, no build step), the phone test pages and the report pages |
+| `public/tests-kit.js`, `public/tests-*.js` | The phone tests. Each file registers tests in `window.OrcPhoneTests` and is loaded by `public/test.html` after `tests-kit.js` and before `test.js` |
 | `test/` | End to end tests over HTTP |
 | `docs/PRODUCT.md` | Product truth. Keep it in sync with the code |
 | `docs/limits.md` | What a browser cannot test. Keep it in sync with the tests |
@@ -52,6 +53,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 12. **Settings are a whitelist.** `SETTINGS` in `src/services.js` lists every key a shop can change; the update refuses any other key. No key may name, switch, hide or replace the parts supplier, and `src/parts.js` reads no settings.
 13. **Templates hold text only.** A template item picks a part category key from `src/parts.js` or none. Never add a field that holds a link, and never let template text reach a link.
 14. **The phone gets the least it needs.** `src/sessions.js` decides what the phone page sees and sends. Never add customer details, staff notes or parts links to it, never let it answer anything but phone test items, and never let it overwrite a staff answer. Store only the hash of a session token.
+15. **Phone tests are honest and quiet.** A test in `public/tests-*.js` returns pass only when the thing was really checked, `not_supported` with a plain reason when this browser cannot do it, and says in its note what it could not cover (for example the strips under the iPhone browser bars). It never talks to the network (`test.js` sends the result), keeps nothing on the phone, uses no inline style attributes, and keeps its detail small (at most two levels deep and 4,000 characters). Where a person has to judge (colours, sound), the person answers; the test never guesses.
 
 ## When you change behaviour
 

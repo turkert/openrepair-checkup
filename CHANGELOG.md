@@ -4,6 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Phone test: touch screen. A grid of squares fills the screen and each one turns green under a finger, right up to the edges and corners. Then two or more fingers at once. The result keeps which squares did not respond.
+- Phone test: display. Six solid colour screens for dead pixels, lines, patches and shadows of old images. The person looking says what they saw and on which colours.
+- Both tests go full screen where the browser allows it and keep the screen on. On iPhone, where pages cannot go fully full screen, the result note says the strips under the browser bars need a check by hand.
 - Phone test sessions: an open checkup shows a QR code on the staff screen. The customer scans it and the phone test page opens with no app and no login. The link works once, for 30 minutes at most, and ends when staff ends it, shows a new code, the customer finishes or the checkup is completed. Only a hash of the link's token is stored.
 - The phone page shows only the shop name, the device model and the phone tests. Results it sends appear on the staff screen as they arrive, marked as sent by the customer's phone. It never overwrites an answer staff already gave. The tests themselves arrive one batch at a time; until then the page says the shop checks them by hand.
 - The QR code is drawn by the app itself, with no outside library or QR service.

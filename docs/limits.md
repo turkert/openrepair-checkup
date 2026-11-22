@@ -12,8 +12,8 @@ The tests listed here describe the plan. See the README for what is built today.
 
 | Test | iPhone | Android (Chrome, Samsung Internet) | Good to know |
 |---|---|---|---|
-| Touch grid and multitouch | Yes | Yes | iPhone browsers cannot go fully fullscreen, so thin strips at the top and bottom of the screen sit under the browser bars. The technician checks those strips by hand. |
-| Display colours and dead pixels | Yes | Yes | The phone shows solid colour screens. A person looks and confirms. The app cannot see the screen. |
+| Touch grid and multitouch | Yes | Yes | The phone shows a grid of squares of about 48 pixels; every square must turn green, then two or more fingers must register at once. A phone that reports only one touch point skips the multitouch step and the note says so. iPhone browsers cannot go fully fullscreen, so thin strips at the top and bottom of the screen sit under the browser bars. The result note says so and the technician checks those strips by hand. |
+| Display colours and dead pixels | Yes | Yes | The phone shows six solid colour screens (black, white, red, green, blue, grey). A person looks and confirms, and picks the colours where they saw a problem. The app cannot see the screen. On iPhone the strips under the browser bars stay uncoloured, and the note says so. |
 | Loudspeaker | Yes | Yes | The phone plays a tone after a tap. A person confirms they heard it. |
 | Microphone | Yes | Yes | The page measures the sound level. It cannot choose between the top, bottom and rear microphones. |
 | Front and back camera | Yes | Yes | The page shows a live preview and keeps one still. It cannot reliably pick each individual lens on a phone with several rear lenses. |
