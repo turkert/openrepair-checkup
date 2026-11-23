@@ -69,6 +69,7 @@ test('the phone test files register only tests from the fixed list, each with su
   const w = load({});
   const keys = Object.keys(w.OrcPhoneTests);
   assert.ok(keys.includes('touch') && keys.includes('display'), 'batch 1 is registered');
+  assert.ok(keys.includes('loudspeaker') && keys.includes('microphone') && keys.includes('front_camera') && keys.includes('rear_camera'), 'batch 2 is registered');
   const known = new Set(WEB_TESTS.map((t) => t.key));
   for (const k of keys) {
     assert.ok(known.has(k), `${k} is not in the fixed phone test list`);
@@ -129,4 +130,93 @@ test('the honest limits are stated where a test cannot cover the whole screen', 
   const limits = fs.readFileSync(path.join(ROOT, 'docs/limits.md'), 'utf8');
   assert.match(limits, /Touch grid and multitouch/);
   assert.match(limits, /A person looks and confirms/);
+});
+
+// ---- Batch 2: loudspeaker, microphone, cameras (public/tests-media.js)
+
+test('batch 2 is registered: loudspeaker, microphone, front and rear camera', () => {
+  const w = load({ AudioContext: function AudioContext() {}, isSecureContext: true, navigator: { maxTouchPoints: 5, userAgent: 'test', mediaDevices: { getUserMedia() {} } } });
+  for (const k of ['loudspeaker', 'microphone', 'front_camera', 'rear_camera']) {
+    assert.ok(w.OrcPhoneTests[k], `${k} is registered`);
+    assert.equal(w.OrcPhoneTests[k].supported(), true, `${k} can run on a phone with sound, camera and https`);
+  }
+});
+
+test('sound and camera tests say plainly why they cannot run', () => {
+  const none = load({});
+  assert.match(none.OrcPhoneTests.loudspeaker.supported(), /cannot play sound/);
+  assert.match(none.OrcPhoneTests.microphone.supported(), /camera or microphone/);
+  assert.match(none.OrcPhoneTests.front_camera.supported(), /camera or microphone/);
+  const plainHttp = load({ AudioContext: function AudioContext() {}, isSecureContext: false, navigator: { maxTouchPoints: 5, userAgent: 'test', mediaDevices: { getUserMedia() {} } } });
+  assert.match(plainHttp.OrcPhoneTests.rear_camera.supported(), /secure \(https\) address/);
+  assert.match(plainHttp.OrcPhoneTests.microphone.supported(), /secure \(https\) address/);
+  assert.equal(plainHttp.OrcPhoneTests.loudspeaker.supported(), true, 'playing a tone needs no https');
+  // Older iPhones only have the prefixed audio class.
+  const oldIos = load({ webkitAudioContext: function webkitAudioContext() {} });
+  assert.equal(oldIos.OrcPhoneTests.loudspeaker.supported(), true);
+});
+
+test('sound level: silence, a quiet room and a voice', () => {
+  assert.equal(kit.levelDb(new Float32Array(1024)), -100);
+  assert.equal(kit.levelDb([]), -100);
+  const sine = (amp) => Float32Array.from({ length: 2048 }, (_, i) => amp * Math.sin((i / 2048) * 2 * Math.PI * 20));
+  assert.ok(Math.abs(kit.levelDb(sine(1)) - -3) < 0.1, 'a full scale sine is about -3 dBFS');
+  assert.ok(Math.abs(kit.levelDb(sine(0.1)) - -23) < 0.1);
+  // Heard needs a clear rise over the quiet level, and enough loudness.
+  assert.equal(kit.heard(-70, -40), true);
+  assert.equal(kit.heard(-70, -60), false, 'a 10 dB rise is not enough');
+  assert.equal(kit.heard(-90, -55), false, 'too quiet to count, however silent the room');
+  assert.equal(kit.heard(-45, -35), false, 'a noisy room needs a louder sound');
+  assert.equal(kit.heard(null, -20), false);
+  assert.equal(kit.heard(-70, NaN), false);
+});
+
+test('loudspeaker: the number of beeps is 2 to 5 and not guessable from the page', () => {
+  assert.equal(kit.beepCount(0), 2);
+  assert.equal(kit.beepCount(0.2499), 2);
+  assert.equal(kit.beepCount(0.25), 3);
+  assert.equal(kit.beepCount(0.9999), 5);
+  assert.equal(kit.beepCount(1), 5);
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) { const n = kit.beepCount(); assert.ok(n >= 2 && n <= 5); seen.add(n); }
+  assert.equal(seen.size, 4, 'every count from 2 to 5 comes up');
+  const src = fs.readFileSync(path.join(ROOT, 'public/tests-media.js'), 'utf8');
+  assert.match(src, /answers\.length >= 3/, 'three wrong answers end in a fail, not a pass');
+});
+
+test('camera and microphone errors become honest results', () => {
+  assert.equal(kit.mediaError({ name: 'NotAllowedError' }, 'microphone').outcome, 'not_supported', 'saying no is not a broken part');
+  assert.match(kit.mediaError({ name: 'NotAllowedError' }, 'microphone').note, /Permission/);
+  assert.equal(kit.mediaError({ name: 'NotFoundError' }, 'rear camera').outcome, 'fail');
+  assert.match(kit.mediaError({ name: 'NotFoundError' }, 'rear camera').note, /no working rear camera/);
+  assert.equal(kit.mediaError({ name: 'NotReadableError' }, 'front camera').outcome, 'not_supported', 'in use by another app is not a fail');
+  assert.equal(kit.mediaError(undefined, 'camera').outcome, 'not_supported');
+  for (const n of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'AbortError']) {
+    const r = kit.mediaError({ name: n }, 'microphone');
+    assert.ok(r.note.length <= 300);
+    assert.doesNotMatch(r.note, /[–—]/);
+    assert.deepEqual(cleanDetail(r.detail), r.detail);
+  }
+});
+
+test('batch 2 results fit what the server accepts and keep no recording or photo', () => {
+  const mic = { quiet_db: -71.2, peak_db: -18.4, rise_db: 52.8, tries: 9, playback: 'clear', echo_cancellation: false };
+  assert.deepEqual(cleanDetail(mic), mic);
+  const speaker = { beeps_played: 5, answers: [6, 4, 1], plays: 99, tone_hz: 1000 };
+  assert.deepEqual(cleanDetail(speaker), speaker);
+  const cam = { facing: 'environment', facing_reported: 'environment', facing_confirmed: true, resolution: '1920x1080', photos_taken: 12, judged: 'problem' };
+  assert.deepEqual(cleanDetail(cam), cam);
+  const src = fs.readFileSync(path.join(ROOT, 'public/tests-media.js'), 'utf8');
+  assert.doesNotMatch(src, /toDataURL|toBlob/, 'the camera photo is never turned into data that could be sent');
+  assert.match(src, /revokeObjectURL\(playbackUrl\)/, 'the test recording is thrown away when the test ends');
+  assert.match(src, /stopTracks\(stream\)/, 'the camera and microphone are switched off');
+  assert.match(src, /echoCancellation: false, noiseSuppression: false, autoGainControl: false/, 'the microphone is measured without smoothing');
+  assert.match(src, /\.slice\(0, NOTE_MAX\)/, 'notes are capped');
+});
+
+test('limits page describes the sound and camera tests as they work', () => {
+  const limits = fs.readFileSync(path.join(ROOT, 'docs/limits.md'), 'utf8');
+  assert.match(limits, /counts the beeps/);
+  assert.match(limits, /cannot choose between the top, bottom and rear microphones/);
+  assert.match(limits, /several rear lenses/);
 });

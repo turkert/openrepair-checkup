@@ -4,6 +4,10 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Phone test: loudspeaker. The phone plays 2 to 5 beeps, a number chosen at random, and the customer says how many they heard. Guessing does not pass it.
+- Phone test: microphone. The page measures the quiet level, then the customer speaks or claps. A clear rise in level passes the first step. Then the customer can record 3 seconds and play it back on the phone to hear whether it is clear. The recording never leaves the phone.
+- Phone tests: front and rear cameras. A live preview, then one photo the customer judges as sharp and clean or not. The photo stays on the phone for now. When the browser cannot say which camera it opened, the customer checks and the note says so.
+- If the customer refuses camera or microphone permission, or another app is using it, the item is recorded as not possible on this phone and the shop checks it at the counter.
 - Phone test: touch screen. A grid of squares fills the screen and each one turns green under a finger, right up to the edges and corners. Then two or more fingers at once. The result keeps which squares did not respond.
 - Phone test: display. Six solid colour screens for dead pixels, lines, patches and shadows of old images. The person looking says what they saw and on which colours.
 - Both tests go full screen where the browser allows it and keep the screen on. On iPhone, where pages cannot go fully full screen, the result note says the strips under the browser bars need a check by hand.
