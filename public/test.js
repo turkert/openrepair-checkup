@@ -5,6 +5,7 @@
 //
 // Tests register themselves in window.OrcPhoneTests before this file runs:
 //   OrcPhoneTests[webTestKey] = { supported(): true | 'reason it cannot run', run(ui): Promise<{ outcome, note?, detail? }> }
+// ui is { stage, label, esc, ping }; ping() times one request to this app's own /health page.
 // outcome is 'pass', 'fail' or 'not_supported'. Tests a browser cannot run stay with staff.
 //
 // This page shows no customer details and no parts links, and talks only to this app.
@@ -37,6 +38,21 @@
         await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       }
     }
+  }
+
+  // Times one request to this app's own /health page, for the network test. Nothing outside
+  // the shop's own app is contacted.
+  async function ping() {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 8000) : null;
+    const t0 = performance.now();
+    try {
+      const res = await fetch(`/health?t=${Date.now()}`, { cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined });
+      await res.text();
+      return { ok: res.status > 0, ms: Math.round(performance.now() - t0) };
+    } catch {
+      return { ok: false, ms: null };
+    } finally { if (timer) clearTimeout(timer); }
   }
 
   const runnable = (t) => !t.done_by && TESTS[t.web_test];
@@ -100,7 +116,7 @@
     const main = box.querySelector('main');
     main.hidden = true; stage.hidden = false; stage.innerHTML = '';
     let result;
-    try { result = await TESTS[t.web_test].run({ stage, label: t.label, esc }); } catch (e) { result = { outcome: 'not_supported', note: String(e && e.message || e).slice(0, 300) }; }
+    try { result = await TESTS[t.web_test].run({ stage, label: t.label, esc, ping }); } catch (e) { result = { outcome: 'not_supported', note: String(e && e.message || e).slice(0, 300) }; }
     stage.hidden = true; main.hidden = false;
     if (!result || !result.outcome) { render('Test stopped. Nothing was sent.'); return; }
     await record(t, result);

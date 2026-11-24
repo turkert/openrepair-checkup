@@ -24,7 +24,7 @@ This project is at the start. The table shows what works today. Everything else 
 | Editable test templates with versions (a default phone template is included) | Works |
 | QR code on the staff screen that opens the phone test page on the customer's phone: no app, no login, a one-time link that ends after 30 minutes, results shown on the staff screen as they arrive | Works |
 | Phone tests: touch screen (every square of a grid, then multitouch), display (solid colour screens for dead pixels, lines and patches), loudspeaker (the customer counts beeps), microphone (sound level, then a short recording played back on the phone) and front and rear cameras (live preview and one photo the customer judges) | Works |
-| More phone tests (motion sensors, vibration, battery level, location, network) | We're working on it. Until each one arrives, the phone page says so and staff checks it by hand |
+| Phone tests: motion sensors (tilt and turn), vibration (the customer counts buzzes), battery level and charging (the phone must start charging when the charger goes in), location (accuracy only, never where the phone is) and network (Wi-Fi and mobile data reach the shop's own app) | Works. Vibration and battery are not available in iPhone browsers or Firefox; staff checks those by hand there |
 | Checkups at intake: start from a template, record pass, fail, not tested or not supported with a note for every item, numbers such as battery health, search by model, IMEI or serial, ticket or customer | Works |
 | Guided manual checklist for everything a browser cannot test | Works. Staff can also record any phone test item by hand |
 | Cosmetic condition with photos | We're working on it |
@@ -40,7 +40,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
 
 ## What a browser can and cannot test
 
-A web page can run a real touch test, show colour screens for dead pixels, play a tone, listen to the microphone, open the cameras and read the motion sensors. It cannot read battery health or cycle count, the IMEI or serial number, whether parts are genuine, or lock states such as iCloud lock. Those stay as items your technician checks by hand and records in the checklist.
+A web page can run a real touch test, show colour screens for dead pixels, play a tone, listen to the microphone, open the cameras, read the motion sensors, make the phone vibrate (not on iPhone), see the charger go in (not on iPhone), find a location and check the connection. It cannot read battery health or cycle count, the IMEI or serial number, whether parts are genuine, or lock states such as iCloud lock. Those stay as items your technician checks by hand and records in the checklist.
 
 The full list is in [docs/limits.md](docs/limits.md). The app never shows a pass for something it could not test.
 

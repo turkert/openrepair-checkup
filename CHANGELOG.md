@@ -4,6 +4,12 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Phone test: motion sensors. The customer tilts and turns the phone; the accelerometer must read gravity and follow the tilt, and the gyroscope and angle readings must follow wherever the browser gives them. On iPhone the page asks for permission first.
+- Phone test: vibration. The phone buzzes 2 to 5 times and the customer counts the buzzes. Not available in iPhone browsers or Firefox.
+- Phone test: battery level and charging. The page reads the level, then the phone must start charging when the charger goes in. Near full charge the customer can confirm the phone's own charging sign instead. Not available in iPhone browsers or Firefox.
+- Phone test: location. One location fix; only its accuracy and how long it took are kept, never where the phone is.
+- Phone test: network. Times a request to the shop's own app over Wi-Fi and, if the phone has a SIM card with data, over mobile data. Nothing else is contacted.
+- Every phone test in the default template now runs on the phone.
 - Phone test: loudspeaker. The phone plays 2 to 5 beeps, a number chosen at random, and the customer says how many they heard. Guessing does not pass it.
 - Phone test: microphone. The page measures the quiet level, then the customer speaks or claps. A clear rise in level passes the first step. Then the customer can record 3 seconds and play it back on the phone to hear whether it is clear. The recording never leaves the phone.
 - Phone tests: front and rear cameras. A live preview, then one photo the customer judges as sharp and clean or not. The photo stays on the phone for now. When the browser cannot say which camera it opened, the customer checks and the note says so.

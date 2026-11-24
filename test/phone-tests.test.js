@@ -220,3 +220,120 @@ test('limits page describes the sound and camera tests as they work', () => {
   assert.match(limits, /cannot choose between the top, bottom and rear microphones/);
   assert.match(limits, /several rear lenses/);
 });
+
+// ---- Batch 3: motion sensors, vibration, battery, location, network (public/tests-sensors.js)
+
+const SENSORS = ['motion', 'vibration', 'battery_level', 'location', 'network'];
+
+test('batch 3 is registered: motion sensors, vibration, battery, location and network', () => {
+  const android = load({
+    DeviceMotionEvent: function DeviceMotionEvent() {}, DeviceOrientationEvent: function DeviceOrientationEvent() {}, isSecureContext: true,
+    navigator: { maxTouchPoints: 5, userAgent: 'test', vibrate() { return true; }, getBattery() {}, geolocation: { getCurrentPosition() {} } },
+  });
+  for (const k of SENSORS) {
+    assert.ok(android.OrcPhoneTests[k], `${k} is registered`);
+    assert.equal(android.OrcPhoneTests[k].supported(), true, `${k} can run on an Android phone over https`);
+  }
+  // Every test in the fixed list now has a phone test.
+  for (const t of WEB_TESTS) assert.ok(android.OrcPhoneTests[t.key], `${t.key} has no phone test`);
+});
+
+test('batch 3 says plainly why a test cannot run, as on an iPhone', () => {
+  const iphone = load({ DeviceMotionEvent: function DeviceMotionEvent() {}, isSecureContext: true, navigator: { maxTouchPoints: 5, userAgent: 'iPhone', geolocation: { getCurrentPosition() {} } } });
+  assert.match(iphone.OrcPhoneTests.vibration.supported(), /iPhone browsers and Firefox cannot/);
+  assert.match(iphone.OrcPhoneTests.battery_level.supported(), /does not share the battery level/);
+  assert.equal(iphone.OrcPhoneTests.motion.supported(), true);
+  assert.equal(iphone.OrcPhoneTests.location.supported(), true);
+  const none = load({});
+  assert.match(none.OrcPhoneTests.motion.supported(), /motion sensor readings/);
+  assert.match(none.OrcPhoneTests.location.supported(), /does not give location/);
+  const plainHttp = load({ DeviceMotionEvent: function DeviceMotionEvent() {}, isSecureContext: false, navigator: { maxTouchPoints: 5, userAgent: 'test', geolocation: { getCurrentPosition() {} } } });
+  assert.match(plainHttp.OrcPhoneTests.motion.supported(), /secure \(https\) address/);
+  assert.match(plainHttp.OrcPhoneTests.location.supported(), /secure \(https\) address/);
+  for (const w of [iphone, none, plainHttp]) for (const k of SENSORS) {
+    const r = w.OrcPhoneTests[k].supported();
+    if (r !== true) assert.doesNotMatch(r, /[–—]/);
+  }
+});
+
+test('motion sensors: gravity at rest, a tilt, a turn, and readings that look wrong', () => {
+  const still = kit.motionStats();
+  for (let i = 0; i < 50; i++) still.add({ ax: 0.1, ay: 9.7, az: 0.4, rx: 1, ry: 0, rz: 2, beta: 80, gamma: 1 });
+  let v = still.verdict();
+  assert.deepEqual([v.accelerometer, v.gyroscope, v.orientation, v.done], ['still', 'still', 'still', false]);
+  assert.ok(Math.abs(v.gravity_ms2 - 9.7) < 0.1);
+
+  const moved = kit.motionStats();
+  // Tilted from upright to flat: gravity moves from y to z. Turned at 90 degrees a second.
+  moved.add({ ax: 0, ay: 9.8, az: 0, rx: 0, ry: 0, rz: 0, beta: 90, gamma: 0 });
+  moved.add({ ax: 0, ay: 0.2, az: 9.8, rx: 90, ry: 10, rz: 0, beta: 5, gamma: 0 });
+  v = moved.verdict();
+  assert.deepEqual([v.accelerometer, v.gyroscope, v.orientation, v.done], ['moved', 'moved', 'moved', true]);
+
+  // A browser with no gyroscope readings can still pass on the accelerometer, and says so.
+  const noGyro = kit.motionStats();
+  noGyro.add({ ax: 0, ay: 9.8, az: 0, rx: null, ry: null, rz: null });
+  noGyro.add({ ax: 9.8, ay: 0, az: 0, rx: null, ry: null, rz: null });
+  v = noGyro.verdict();
+  assert.deepEqual([v.accelerometer, v.gyroscope, v.orientation, v.done], ['moved', 'none', 'none', true]);
+
+  // A desktop browser fires the event with empty values: no readings at all.
+  const empty = kit.motionStats();
+  for (let i = 0; i < 20; i++) empty.add({ ax: null, ay: null, az: null, rx: null, ry: null, rz: null });
+  assert.equal(empty.verdict().readings, 0);
+  assert.equal(empty.verdict().done, false);
+
+  // An accelerometer stuck near zero is wrong, but only after enough readings to be sure.
+  const stuck = kit.motionStats();
+  for (let i = 0; i < 39; i++) stuck.add({ ax: 0, ay: 0, az: 0.1 });
+  assert.equal(stuck.verdict().accelerometer, 'still');
+  stuck.add({ ax: 0, ay: 0, az: 0.1 });
+  assert.equal(stuck.verdict().accelerometer, 'odd');
+  assert.equal(stuck.verdict().done, false);
+});
+
+test('network: local addresses and the connection type', () => {
+  for (const h of ['localhost', '127.0.0.1', '10.0.0.5', '192.168.1.20', '172.16.0.1', '172.31.255.1', 'shop.local', '[::1]', 'fd12:3456::1', '169.254.1.1']) assert.equal(kit.isLocalAddress(h), true, h);
+  for (const h of ['checkup.shop.example', 'openrepair-checkup.your-name.workers.dev', '172.32.0.1', '8.8.8.8', '192.169.0.1']) assert.equal(kit.isLocalAddress(h), false, h);
+  const w = (type) => load({ navigator: { maxTouchPoints: 5, userAgent: 'test', connection: { type } } }).OrcTestKit.connectionType();
+  assert.equal(w('wifi'), 'wifi');
+  assert.equal(w('cellular'), 'cellular');
+  assert.equal(w('ethernet'), '');
+  assert.equal(load({}).OrcTestKit.connectionType(), '');
+});
+
+test('batch 3 results fit what the server accepts and keep no location', () => {
+  const details = [
+    { accelerometer: 'moved', gyroscope: 'none', orientation: 'moved', gravity_ms2: 9.8, readings: 4000, permission_asked: true, tries: 9 },
+    { buzzes: 5, answers: [6, 0, 4], plays: 99 },
+    { level_percent: 100, charging_at_start: true, charging_seen: false, seconds: 30, judged_by: 'person' },
+    { accuracy_m: 12000, seconds: 20, tries: 9 },
+    { wifi: 'works', mobile_data: 'failed', round_trip_ms: Array(10).fill(8000), type_reported: 'cellular', local_address: false, no_connection: true },
+  ];
+  for (const d of details) assert.deepEqual(cleanDetail(d), d);
+  const src = fs.readFileSync(path.join(ROOT, 'public/tests-sensors.js'), 'utf8');
+  assert.doesNotMatch(src, /latitude|longitude|watchPosition/, 'the location test never reads where the phone is');
+  assert.match(src, /round_trip_ms: times\.slice\(0, 10\)/, 'the list of timings is capped');
+  assert.match(src, /requestPermission\(\)/, 'motion asks for permission where the browser needs it (iPhone)');
+  assert.match(src, /removeEventListener\('devicemotion'/, 'the sensors are let go when the test ends');
+  assert.match(src, /vibrate\(0\)/, 'vibration stops when the test ends');
+  assert.match(src, /answers\.length >= 3/, 'three wrong counts end in a fail, not a pass');
+  assert.match(src, /\.slice\(0, NOTE_MAX\)/, 'notes are capped');
+});
+
+test('the network test contacts only this app, through test.js', () => {
+  const runner = fs.readFileSync(path.join(ROOT, 'public/test.js'), 'utf8');
+  const urls = [...runner.matchAll(/fetch\(\s*`([^`]*)`/g)].map((m) => m[1]);
+  assert.ok(urls.length >= 2);
+  for (const u of urls) assert.match(u, /^\/(api\/t\/|health\?)/, `test.js fetches ${u}`);
+  assert.match(runner, /run\(\{ stage, label: t\.label, esc, ping \}\)/, 'the tests get ping from the runner');
+});
+
+test('limits page describes the sensor tests as they work', () => {
+  const limits = fs.readFileSync(path.join(ROOT, 'docs/limits.md'), 'utf8');
+  assert.match(limits, /tilt the phone/);
+  assert.match(limits, /counts the buzzes/);
+  assert.match(limits, /plugged in/);
+  assert.match(limits, /never kept/);
+  assert.match(limits, /only the shop's own app/);
+});

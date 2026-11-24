@@ -14,6 +14,9 @@
 // OrcTestKit.beepCount(rnd)  how many beeps the loudspeaker test plays (2 to 5, chosen at random).
 // OrcTestKit.mediaReason()   why this page cannot use the camera or microphone, or '' when it can.
 // OrcTestKit.mediaError(e, what) turns a camera or microphone error into a result.
+// OrcTestKit.motionStats()   collects motion sensor readings and says what they showed.
+// OrcTestKit.isLocalAddress(host) true for addresses only the shop's own network can reach.
+// OrcTestKit.connectionType() 'wifi' or 'cellular' when the browser says so, else ''.
 //
 // The same file loads in Node.js for the tests.
 (function (root) {
@@ -166,7 +169,90 @@
     setTimeout(() => { for (const b of list) b.disabled = false; }, ms);
   }
 
+  // ---- Motion sensors
+
+  // Readings in the units browsers use: acceleration in m/s2 including gravity, rotation in
+  // degrees per second, orientation angles in degrees. A null value means the browser gave none.
+  // Tilting a phone by 90 degrees moves about 9.8 m/s2 of gravity from one axis to another,
+  // so a change of 5 m/s2 on any axis is a clear tilt. Resting, the total is about 9.8.
+  const TILT_MS2 = 5;
+  const TURN_DEG_S = 45;
+  const ANGLE_DEG = 30;
+  const G_LOW = 7;
+  const G_HIGH = 12.5;
+  const G_SAMPLES = 40;
+
+  function motionStats() {
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const range = () => ({ min: Infinity, max: -Infinity });
+    const widen = (r, v) => { if (v < r.min) r.min = v; if (v > r.max) r.max = v; };
+    const span = (r) => (r.max >= r.min ? r.max - r.min : 0);
+    const acc = { n: 0, x: range(), y: range(), z: range(), gSum: 0 };
+    const rot = { n: 0, max: 0 };
+    const ori = { n: 0, beta: range(), gamma: range() };
+
+    return {
+      add(m) {
+        const ax = num(m.ax); const ay = num(m.ay); const az = num(m.az);
+        if (ax !== null && ay !== null && az !== null) {
+          acc.n += 1;
+          widen(acc.x, ax); widen(acc.y, ay); widen(acc.z, az);
+          acc.gSum += Math.hypot(ax, ay, az);
+        }
+        const rx = num(m.rx); const ry = num(m.ry); const rz = num(m.rz);
+        if (rx !== null || ry !== null || rz !== null) {
+          rot.n += 1;
+          rot.max = Math.max(rot.max, Math.abs(rx || 0), Math.abs(ry || 0), Math.abs(rz || 0));
+        }
+        const beta = num(m.beta); const gamma = num(m.gamma);
+        if (beta !== null || gamma !== null) {
+          ori.n += 1;
+          if (beta !== null) widen(ori.beta, beta);
+          if (gamma !== null) widen(ori.gamma, gamma);
+        }
+      },
+
+      // accelerometer, gyroscope, orientation: 'none' (no readings), 'still' (readings, no
+      // movement yet) or 'moved'. The accelerometer can also be 'odd': its total stays far from
+      // gravity over many readings. done is true when every sensor that gave readings moved.
+      verdict() {
+        const gravity = acc.n ? Math.round((acc.gSum / acc.n) * 10) / 10 : null;
+        let accelerometer = 'none';
+        if (acc.n) {
+          if (acc.n >= G_SAMPLES && (gravity < G_LOW || gravity > G_HIGH)) accelerometer = 'odd';
+          else accelerometer = Math.max(span(acc.x), span(acc.y), span(acc.z)) >= TILT_MS2 ? 'moved' : 'still';
+        }
+        const gyroscope = rot.n ? (rot.max >= TURN_DEG_S ? 'moved' : 'still') : 'none';
+        const orientation = ori.n ? (Math.max(span(ori.beta), span(ori.gamma)) >= ANGLE_DEG ? 'moved' : 'still') : 'none';
+        const readings = acc.n + rot.n + ori.n;
+        const done = accelerometer === 'moved' && gyroscope !== 'still' && orientation !== 'still';
+        return { accelerometer, gyroscope, orientation, gravity_ms2: gravity, readings, done };
+      },
+    };
+  }
+
+  // ---- Network
+
+  // The phone can only reach a shop address like these over the shop's own Wi-Fi.
+  function isLocalAddress(host) {
+    const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (!h || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h === '::1') return true;
+    const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (m) {
+      const a = Number(m[1]); const b = Number(m[2]);
+      return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+    }
+    return /^f[cd][0-9a-f]{2}:/.test(h) || h.startsWith('fe80:');
+  }
+
+  function connectionType() {
+    const c = nav().connection;
+    const t = c && typeof c.type === 'string' ? c.type : '';
+    return t === 'wifi' || t === 'cellular' ? t : '';
+  }
+
   const api = {
+    motionStats, isLocalAddress, connectionType, TILT_MS2, TURN_DEG_S, ANGLE_DEG,
     fullscreen, fullscreenAvailable, exitFullscreen, keepAwake, button, gridSize, cellAt, cellsOnLine, isIPhone, CELL,
     levelDb, heard, beepCount, audioContextClass, mediaReason, mediaError, el, settle, RISE_DB, LOUD_DB,
   };

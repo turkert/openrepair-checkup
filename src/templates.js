@@ -18,8 +18,8 @@ const { AppError } = require('./services');
 const KINDS = Object.freeze(['web', 'manual', 'value']);
 const DEVICE_TYPES = Object.freeze(['phone', 'tablet', 'watch', 'laptop', 'other']);
 
-// Tests the phone can run in its browser. The runner pages arrive with roadmap items 3.6
-// to 3.9; docs/limits.md says what each one can and cannot prove.
+// Tests the phone can run in its browser (public/tests-*.js); docs/limits.md says what each
+// one can and cannot prove.
 const WEB_TESTS = Object.freeze([
   ['touch', 'Touch screen and multitouch', 'screen'],
   ['display', 'Display colours and dead pixels', 'screen'],
