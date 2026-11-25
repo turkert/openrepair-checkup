@@ -149,6 +149,19 @@ function record(token, key, input) {
   return { key: item.key, saved: true, outcome };
 }
 
+// Phone: the photo a camera test took, sent only when the customer chose to send it with
+// the result. One photo per camera test; a new one replaces the old one. Nothing else the
+// phone sends is kept as a photo.
+const CAMERA_TESTS = Object.freeze(['front_camera', 'rear_camera']);
+async function photo(token, key, bytes) {
+  const s = find(token);
+  const c = C.get(s.checkup_id);
+  const item = c.items.find((i) => i.key === String(key));
+  if (!item || item.kind !== 'web' || !CAMERA_TESTS.includes(item.web_test)) throw new AppError('Only a camera test can send a photo', 404);
+  const p = await require('./photos').add(c.id, `test:${item.key}`, bytes, 'Customer phone', 'device');
+  return { key: item.key, saved: true, bytes: p.bytes };
+}
+
 // Phone: the customer is done. The link stops working.
 function finish(token) {
   const s = find(token);
@@ -156,4 +169,4 @@ function finish(token) {
   return { ok: true };
 }
 
-module.exports = { TTL_MINUTES, DEVICE_OUTCOMES, start, status, stop, view, record, finish, deviceSummary, cleanDetail, _sha: sha };
+module.exports = { TTL_MINUTES, DEVICE_OUTCOMES, CAMERA_TESTS, start, status, stop, view, record, photo, finish, deviceSummary, cleanDetail, _sha: sha };

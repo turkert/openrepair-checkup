@@ -74,6 +74,19 @@ const MIGRATIONS = [
   CREATE INDEX test_sessions_checkup ON test_sessions(checkup_id);
   ALTER TABLE results ADD COLUMN detail TEXT NOT NULL DEFAULT '{}';
   `,
+  // Condition photos. The image bytes live in the photo store (src/media.js), in one bucket
+  // per month; this table holds what the app needs to list and find them. damage_marks is
+  // the list of marks staff put on the plain front and back outline of the device.
+  `
+  CREATE TABLE photos (
+    id INTEGER PRIMARY KEY, checkup_id INTEGER NOT NULL REFERENCES checkups(id),
+    slot TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'staff' CHECK (source IN ('staff', 'device')),
+    bucket TEXT NOT NULL, blob_key TEXT NOT NULL, bytes INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
+    created_by TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (bucket, blob_key));
+  CREATE INDEX photos_checkup ON photos(checkup_id);
+  ALTER TABLE checkups ADD COLUMN damage_marks TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

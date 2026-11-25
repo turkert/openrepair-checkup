@@ -4,6 +4,10 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Condition photos on the checkup screen: front, back, sides and damage close-ups. Photos are shrunk on the device before they are sent (long edge 1280 pixels, about 150 to 200 KB), so they upload quickly over shop Wi-Fi. The app accepts JPEG only and removes location and camera details from every photo before it is stored. Up to 24 photos per checkup.
+- Damage marks: tap a plain outline of the front or back of the device to mark a crack, scratch, dent, chip or missing part, with a short note. Marks are numbered and listed.
+- The front and rear camera tests can now send their photo to the shop, but only when the customer ticks the box for it. The box always starts unticked.
+- On Cloudflare, photos are kept in a second kind of Durable Object, one per month, so the main database stays small. On Node.js they go to a second database file next to the main one.
 - Phone test: motion sensors. The customer tilts and turns the phone; the accelerometer must read gravity and follow the tilt, and the gyroscope and angle readings must follow wherever the browser gives them. On iPhone the page asks for permission first.
 - Phone test: vibration. The phone buzzes 2 to 5 times and the customer counts the buzzes. Not available in iPhone browsers or Firefox.
 - Phone test: battery level and charging. The page reads the level, then the phone must start charging when the charger goes in. Near full charge the customer can confirm the phone's own charging sign instead. Not available in iPhone browsers or Firefox.

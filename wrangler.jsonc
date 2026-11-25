@@ -14,10 +14,11 @@
   },
 
   // The shop's database: a Durable Object with built-in SQLite (works on the free plan, nothing to provision).
+  // Photo bytes go to a second class, one object per month, so the main database stays small.
   "durable_objects": {
-    "bindings": [{ "name": "SHOP", "class_name": "Shop" }]
+    "bindings": [{ "name": "SHOP", "class_name": "Shop" }, { "name": "MEDIA", "class_name": "Media" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop"] }, { "tag": "v2", "new_sqlite_classes": ["Media"] }],
 
   "vars": {
     // Password hashing strength (PBKDF2-SHA256).

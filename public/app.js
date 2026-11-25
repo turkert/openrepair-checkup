@@ -426,8 +426,10 @@
         <p class="row"><button type="button" class="primary" data-action="session">Show the QR code</button></p></div>` : ''}
       <h2>Checklist</h2>
       <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
+      <section id="condition" class="condition"></section>
       <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
-      <p class="hint">Photos, the customer signature and the printed report are not in this version yet. We're working on it.</p>`);
+      <p class="hint">The customer signature and the printed report are not in this version yet. We're working on it.</p>`);
+    drawCondition(c);
 
     root.querySelector('[data-action="back"]').addEventListener('click', () => { stopPolling(); checkupId = null; render(); });
     onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice('Saved.'); render(); });
@@ -447,6 +449,20 @@
       qrBtn.addEventListener('click', () => startPhoneSession(c));
       api('GET', `/checkups/${c.id}/session`).then((s) => { if (s.active && checkupId === c.id) showSessionState(c, s); }).catch(() => {});
     }
+  }
+
+  // Condition photos and damage marks (public/photos.js). After a change only this section
+  // is drawn again, so answers being typed in the checklist are not touched.
+  function drawCondition(c) {
+    const box = root.querySelector('#condition');
+    if (!box) return;
+    window.OrcPhotos.mount(box, c, c.status === 'open', api, async (message) => {
+      const fresh = await api('GET', `/checkups/${c.id}`);
+      if (checkupId !== c.id) return;
+      drawCondition(fresh);
+      const msg = root.querySelector('[data-condition-msg]');
+      if (msg && message) msg.textContent = message;
+    });
   }
 
   // Phone tests: shows the QR code with the one-time link, then checks for new results

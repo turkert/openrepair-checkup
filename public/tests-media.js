@@ -4,9 +4,11 @@
 // person stops it.
 //
 // Where a person has to judge (what they heard, whether a photo is sharp) the person answers.
-// Nothing is recorded or kept: the microphone recording and the camera photo stay on the
-// phone's screen for the person to judge and are thrown away when the test ends. Nothing
-// here talks to the network; test.js sends the result.
+// Nothing is kept on the phone: the microphone recording and the camera photo stay on the
+// phone's screen for the person to judge and are thrown away when the test ends. The one
+// exception is a camera photo the customer chooses to send to the shop (a box they tick,
+// never ticked for them): it is handed to test.js with the result. Nothing here talks to
+// the network; test.js sends the result.
 (function (root) {
   'use strict';
   const T = (root.OrcPhoneTests = root.OrcPhoneTests || {});
@@ -363,7 +365,7 @@
           }
 
           function detail(judged) {
-            return { facing, facing_reported: reported || null, facing_confirmed: confirmed, resolution: size || null, photos_taken: shots, judged };
+            return { facing, facing_reported: reported || null, facing_confirmed: confirmed, resolution: size || null, photos_taken: shots, judged, photo_chosen: false };
           }
 
           function intro() {
@@ -424,7 +426,8 @@
             if (!w || !h) return; // no frame yet; the person can tap again
             shots += 1;
             size = `${w}x${h}`;
-            // A copy small enough to look at on the phone. It is never sent anywhere.
+            // A copy small enough to look at on the phone. It is sent to the shop only if the
+            // customer ticks the box on the next screen.
             const scale = Math.min(1, 1280 / Math.max(w, h));
             const canvas = kit().el('canvas', 'test-still');
             canvas.width = Math.round(w * scale);
@@ -439,9 +442,26 @@
             const box = panel(stage, 'Is the photo sharp and clean?', 'Look for blur, spots, dark patches, lines, a pink or green tint, or a cracked lens.');
             box.append(canvas);
             const sure = confirmed ? '' : `The browser could not confirm it opened the ${name}; the person checked the picture came from it.`;
+            // Sending the photo is the customer's choice, and the box starts unticked.
+            const share = kit().el('label', 'tick');
+            const tick = kit().el('input');
+            tick.type = 'checkbox';
+            tick.name = 'send-photo';
+            tick.checked = false;
+            share.append(tick, ' Also send this photo to the shop with the result');
+            box.append(share);
+            const answer = async (outcome, text, judged) => {
+              const d = detail(judged);
+              const r = { outcome, note: note(text, sure, extra), detail: d };
+              if (tick.checked) {
+                const photo = await new Promise((done) => { try { canvas.toBlob(done, 'image/jpeg', 0.8); } catch { done(null); } });
+                if (photo) { r.photo = photo; d.photo_chosen = true; }
+              }
+              finish(r);
+            };
             buttons(box, [
-              ['Yes, it looks good', 'primary', () => finish({ outcome: 'pass', note: note(`The ${name} works and the photo looked sharp and clean.`, sure, extra), detail: detail('good') })],
-              ['No, I see a problem', 'plain', () => finish({ outcome: 'fail', note: note(`The ${name} works, but the photo showed a problem (blur, spots, patches or tint).`, sure, extra), detail: detail('problem') })],
+              ['Yes, it looks good', 'primary', () => answer('pass', `The ${name} works and the photo looked sharp and clean.`, 'good')],
+              ['No, I see a problem', 'plain', () => answer('fail', `The ${name} works, but the photo showed a problem (blur, spots, patches or tint).`, 'problem')],
               ['Take it again', 'plain', retake],
               ['Stop', 'plain', () => finish(null)],
             ], true);

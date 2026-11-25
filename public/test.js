@@ -7,6 +7,7 @@
 //   OrcPhoneTests[webTestKey] = { supported(): true | 'reason it cannot run', run(ui): Promise<{ outcome, note?, detail? }> }
 // ui is { stage, label, esc, ping }; ping() times one request to this app's own /health page.
 // outcome is 'pass', 'fail' or 'not_supported'. Tests a browser cannot run stay with staff.
+// A camera test may add photo (a JPEG Blob) when the customer chose to send it.
 //
 // This page shows no customer details and no parts links, and talks only to this app.
 (() => {
@@ -72,7 +73,7 @@
     const left = data.tests.filter(runnable);
     box.innerHTML = `<main>
       <h1>Phone tests</h1>
-      <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}. Each test asks before it uses the camera, microphone or sensors, and keeps nothing except the result.</p>
+      <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}. Each test asks before it uses the camera, microphone or sensors, and sends only the result. A camera photo is sent only if you tick the box for it.</p>
       ${message ? `<p class="msg ${kind === 'bad' ? 'bad' : 'good'}" role="${kind === 'bad' ? 'alert' : 'status'}">${esc(message)}</p>` : ''}
       <ol class="phone-tests">${data.tests.map((t) => `<li data-key="${esc(t.key)}">
         <strong>${esc(t.label)}</strong>
@@ -99,12 +100,26 @@
     }
   }
 
+  // A camera test may hand back the photo the customer chose to send. It goes to the shop
+  // after the result, as a JPEG, and is then dropped from this page.
+  async function sendPhoto(key, photo) {
+    const res = await fetch(`/api/t/${encodeURIComponent(token)}/photos/${encodeURIComponent(key)}`, {
+      method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: photo, cache: 'no-store', referrerPolicy: 'no-referrer',
+    });
+    if (!res.ok) throw new Error('The result was saved, but the photo was not sent.');
+  }
+
   async function record(t, result, quiet) {
+    const { photo, ...answer } = result;
     try {
-      const r = await send(t.key, result);
-      t.outcome = result.outcome;
+      const r = await send(t.key, answer);
+      t.outcome = answer.outcome;
       t.done_by = r.saved ? 'device' : 'staff';
-      if (!quiet) render(`${t.label}: ${DONE[result.outcome] || 'saved'}.`);
+      let extra = '';
+      if (photo && r.saved) {
+        try { await sendPhoto(t.key, photo); extra = ' The photo was sent to the shop.'; } catch (e) { extra = ` ${e.message}`; }
+      }
+      if (!quiet) render(`${t.label}: ${DONE[answer.outcome] || 'saved'}.${extra}`);
     } catch (e) { render(e.message, 'bad'); }
   }
 

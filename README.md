@@ -23,11 +23,11 @@ This project is at the start. The table shows what works today. Everything else 
 | API keys for the REST API | Works |
 | Editable test templates with versions (a default phone template is included) | Works |
 | QR code on the staff screen that opens the phone test page on the customer's phone: no app, no login, a one-time link that ends after 30 minutes, results shown on the staff screen as they arrive | Works |
-| Phone tests: touch screen (every square of a grid, then multitouch), display (solid colour screens for dead pixels, lines and patches), loudspeaker (the customer counts beeps), microphone (sound level, then a short recording played back on the phone) and front and rear cameras (live preview and one photo the customer judges) | Works |
+| Phone tests: touch screen (every square of a grid, then multitouch), display (solid colour screens for dead pixels, lines and patches), loudspeaker (the customer counts beeps), microphone (sound level, then a short recording played back on the phone) and front and rear cameras (live preview and one photo the customer judges, which the customer can choose to send to the shop) | Works |
 | Phone tests: motion sensors (tilt and turn), vibration (the customer counts buzzes), battery level and charging (the phone must start charging when the charger goes in), location (accuracy only, never where the phone is) and network (Wi-Fi and mobile data reach the shop's own app) | Works. Vibration and battery are not available in iPhone browsers or Firefox; staff checks those by hand there |
 | Checkups at intake: start from a template, record pass, fail, not tested or not supported with a note for every item, numbers such as battery health, search by model, IMEI or serial, ticket or customer | Works |
 | Guided manual checklist for everything a browser cannot test | Works. Staff can also record any phone test item by hand |
-| Cosmetic condition with photos | We're working on it |
+| Cosmetic condition: photos of the front, back, sides and damage, shrunk on the device before they are sent and stored without their location data, plus damage marks (crack, scratch, dent, chip, missing part) on a plain front and back outline | Works |
 | Customer signature at intake and pickup | We're working on it |
 | Before and after report, print or save as PDF, private share link | We're working on it |
 | "Find this part" on every failed item of a checkup | Works |

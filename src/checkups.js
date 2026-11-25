@@ -72,6 +72,7 @@ function partCategoryOf(item) {
   return null;
 }
 
+const parseMarks = (t) => { try { const m = JSON.parse(t || '[]'); return Array.isArray(m) ? m : []; } catch { return []; } };
 const parseDetail = (t) => { try { const d = JSON.parse(t || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
 
 // The full checkup: device details, the items of its template version, and each item's
@@ -104,6 +105,8 @@ function get(id) {
     customer_name: c.customer_name, customer_phone: c.customer_phone,
     template: { id: tpl.id, name: tpl.name, version: tpl.version },
     created_by: c.created_by, created_at: c.created_at, updated_at: c.updated_at, completed_at: c.completed_at,
+    damage_marks: parseMarks(c.damage_marks),
+    photos: db.all('SELECT id, slot, source, width, height, bytes, created_by, created_at FROM photos WHERE checkup_id = ? ORDER BY id', id),
     summary: { items: items.length, pass: count('pass'), fail: count('fail'), not_tested: count('not_tested'), not_supported: count('not_supported'), no_answer: items.filter((i) => !i.outcome).length, required_missing: missing },
     items,
   };

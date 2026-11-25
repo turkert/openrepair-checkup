@@ -86,3 +86,24 @@ ol.phone-tests p.state { font-size: .95rem; }
 .test-full video.test-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .test-full video.test-video.mirror { transform: scaleX(-1); }
 .test-panel.test-bottom { top: auto; bottom: 1rem; transform: translateX(-50%); }
+/* Condition photos and damage marks (public/photos.js) */
+section.condition h3 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
+ul.photos { list-style: none; padding: 0; margin: .75rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .75rem; }
+ul.photos li { display: grid; gap: .35rem; align-content: start; font-size: .9rem; }
+ul.photos li.none { grid-column: 1 / -1; }
+ul.photos img { display: block; width: 100%; height: 8rem; object-fit: cover; border-radius: .4rem; border: 1px solid var(--line); background: var(--soft); }
+ul.photos button { justify-self: start; }
+.outlines { display: flex; flex-wrap: wrap; gap: 1rem; }
+figure.outline { margin: 0; display: grid; gap: .25rem; justify-items: center; }
+figure.outline svg { width: 7.5rem; height: 15rem; touch-action: manipulation; }
+figure.outline svg[data-tap] { cursor: crosshair; }
+.outline-body { fill: var(--soft); stroke: currentColor; stroke-width: 1.5; }
+.outline-detail { fill: none; stroke: currentColor; stroke-width: 1; opacity: .6; }
+.mark circle { fill: var(--bad); stroke: #fff; stroke-width: 1; }
+.mark text { fill: #fff; font: 600 7px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+.mark-scratch circle, .mark-other circle { fill: var(--accent); }
+ol.marks { padding-left: 1.25rem; display: grid; gap: .35rem; }
+ol.marks li.none { list-style: none; margin-left: -1.25rem; }
+.marks-form { margin-top: .25rem; }
+.test-ask label.tick { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+.test-ask label.tick input { width: auto; }

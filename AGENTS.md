@@ -25,10 +25,13 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/auth.js` | Staff logins, signed session cookies, API keys |
 | `src/templates.js` | Test templates, versions and the default phone template |
 | `src/checkups.js` | Checkups and results; failed items get their parts link here |
+| `src/photos.js` | Condition photos and damage marks |
+| `src/media.js` | The photo store and the JPEG check that removes metadata |
 | `src/sessions.js` | Phone test sessions: the one-time QR link and what the phone may see and send |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
 | `src/db.js` | Driver-neutral helpers (`all`, `get`, `run`, `tx`) and schema migrations |
 | `src/drivers/node.js`, `src/drivers/durable.js` | SQLite drivers for Node.js and Cloudflare Durable Objects |
+| `src/drivers/node-media.js`, `src/drivers/durable-media.js` | Photo stores: a second SQLite file on Node.js, the monthly `Media` Durable Objects on Cloudflare |
 | `src/app.js` | Framework-free fetch handler shared by both runtimes; security headers |
 | `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |
 | `public/` | Web app (plain JavaScript, no build step), the phone test pages and the report pages |
@@ -53,7 +56,8 @@ Run the tests on both runtimes when you touch the database, the request handler 
 12. **Settings are a whitelist.** `SETTINGS` in `src/services.js` lists every key a shop can change; the update refuses any other key. No key may name, switch, hide or replace the parts supplier, and `src/parts.js` reads no settings.
 13. **Templates hold text only.** A template item picks a part category key from `src/parts.js` or none. Never add a field that holds a link, and never let template text reach a link.
 14. **The phone gets the least it needs.** `src/sessions.js` decides what the phone page sees and sends. Never add customer details, staff notes or parts links to it, never let it answer anything but phone test items, and never let it overwrite a staff answer. Store only the hash of a session token.
-15. **Phone tests are honest and quiet.** A test in `public/tests-*.js` returns pass only when the thing was really checked, `not_supported` with a plain reason when this browser cannot do it, and says in its note what it could not cover (for example the strips under the iPhone browser bars). It never talks to the network (`test.js` sends the result; the network test times a request to this app's own `/health` through `ui.ping` from `test.js`), keeps nothing on the phone, never keeps where the phone is (the location test keeps only the accuracy), uses no inline style attributes, and keeps its detail small (at most two levels deep and 4,000 characters). Where a person has to judge (colours, sound), the person answers; the test never guesses.
+15. **Phone tests are honest and quiet.** A test in `public/tests-*.js` returns pass only when the thing was really checked, `not_supported` with a plain reason when this browser cannot do it, and says in its note what it could not cover (for example the strips under the iPhone browser bars). It never talks to the network (`test.js` sends the result; the network test times a request to this app's own `/health` through `ui.ping` from `test.js`), keeps nothing on the phone (a camera test hands its photo to `test.js` only when the customer ticked the send box, which starts unticked), never keeps where the phone is (the location test keeps only the accuracy), uses no inline style attributes, and keeps its detail small (at most two levels deep and 4,000 characters). Where a person has to judge (colours, sound), the person answers; the test never guesses.
+16. **Photos are checked, stripped and kept private.** Photos arrive as raw JPEG bodies only. `src/media.js` checks every one and removes its metadata before it is stored; never store the bytes a client sent as they came. Photo bytes live in the photo store, never in the main database. Photos are served only to signed in staff with `no-store`, never on customer pages, and never with a parts link. The phone may send one photo per camera test and nothing else.
 
 ## When you change behaviour
 

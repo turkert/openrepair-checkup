@@ -9,6 +9,8 @@ const { nodeDriver } = require('./src/drivers/node');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 setDriver(nodeDriver(process.env.DB_FILE || path.join(DATA_DIR, 'openrepair-checkup.db')));
+// Photo bytes go to a second SQLite file, like the monthly Media objects on Cloudflare.
+require('./src/media').setStore(require('./src/drivers/node-media').nodeMediaStore(path.join(DATA_DIR, 'openrepair-checkup-photos.db')));
 require('./src/services').startup(); // migrations, then the parts module check
 
 const { handle } = require('./src/app');

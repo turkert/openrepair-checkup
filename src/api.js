@@ -6,15 +6,17 @@ const A = require('./auth');
 const T = require('./templates');
 const C = require('./checkups');
 const P = require('./sessions');
+const F = require('./photos');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
 const routes = [];
 // access: 'public' | 'tech' | 'manager' | 'admin'
-const add = (method, path, access, fn) => {
+// opts.photo: the body is a JPEG image (Content-Type image/jpeg), handed over as c.bytes.
+const add = (method, path, access, fn, opts = {}) => {
   const keys = [];
   const re = new RegExp('^' + path.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
-  routes.push({ method, re, keys, access, fn });
+  routes.push({ method, re, keys, access, fn, photo: !!opts.photo });
 };
 
 // ---- public (no login)
@@ -41,6 +43,8 @@ add('POST', '/setup', 'public', (c) => {
 add('GET', '/t/:token', 'public', (c) => P.view(c.params.token, c.userAgent));
 add('POST', '/t/:token/results/:key', 'public', (c) => P.record(c.params.token, c.params.key, c.body));
 add('POST', '/t/:token/finish', 'public', (c) => P.finish(c.params.token));
+// Only a camera test's photo, and only when the customer chose to send it.
+add('POST', '/t/:token/photos/:key', 'public', (c) => P.photo(c.params.token, c.params.key, c.bytes), { photo: true });
 add('POST', '/login', 'public', (c) => { const u = A.login(c.body.email, c.body.password, c.ip); c.login(u.id); return u; });
 
 // ---- signed in
@@ -87,6 +91,13 @@ add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.orig
 add('GET', '/checkups/:id/session', 'tech', (c) => P.status(c.id));
 add('DELETE', '/checkups/:id/session', 'tech', (c) => P.stop(c.id));
 add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
+// Condition photos and damage marks. A photo is sent as the raw JPEG body; the slot comes
+// from the route.
+add('GET', '/checkups/:id/photos', 'tech', (c) => F.list(c.id));
+add('POST', '/checkups/:id/photos/:slot', 'tech', (c) => F.add(c.id, c.params.slot, c.bytes, who(c)), { photo: true });
+add('GET', '/checkups/:id/photos/:pid/image', 'tech', (c) => F.image(c.id, Number(c.params.pid)));
+add('DELETE', '/checkups/:id/photos/:pid', 'tech', (c) => F.remove(c.id, Number(c.params.pid)));
+add('PUT', '/checkups/:id/marks', 'tech', (c) => F.setMarks(c.id, c.body));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
 // no other parameter is read.
@@ -105,6 +116,7 @@ function sameOrigin(request, url) {
 }
 const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(name + '='))?.slice(name.length + 1);
 const MAX_BODY = 5e6;
+const MAX_PHOTO_BODY = 1000000;
 
 async function handleApi(request, path, ip = '') {
   const url = new URL(request.url);
@@ -131,7 +143,13 @@ async function handleApi(request, path, ip = '') {
   c.id = Number(params.id);
 
   try {
-    if (!['GET', 'HEAD'].includes(request.method)) {
+    if (route.photo) {
+      const type = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (type !== 'image/jpeg') { await request.arrayBuffer().catch(() => {}); throw new S.AppError('Send the photo as image/jpeg', 415); }
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength > MAX_PHOTO_BODY) throw new S.AppError('That photo is too large. The limit is 1 MB.', 413);
+      c.bytes = new Uint8Array(buf);
+    } else if (!['GET', 'HEAD'].includes(request.method)) {
       const raw = await request.text();
       if (raw.length > MAX_BODY) throw new S.AppError('Request too large', 413);
       if (raw) {
@@ -149,7 +167,9 @@ async function handleApi(request, path, ip = '') {
       // Writes made with the cookie must come from our own pages.
       if (!bearer && request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
     } else if (request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
-    return json(await route.fn(c), 200, headers);
+    const out = await route.fn(c);
+    if (out instanceof Response) return out; // a photo
+    return json(out, 200, headers);
   } catch (e) {
     const f = S.friendlyError(e);
     if (!f) { console.error(e); return json({ error: 'Something went wrong' }, 500); } // never leak SQL or stack traces

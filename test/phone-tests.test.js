@@ -199,15 +199,23 @@ test('camera and microphone errors become honest results', () => {
   }
 });
 
-test('batch 2 results fit what the server accepts and keep no recording or photo', () => {
+test('batch 2 results fit what the server accepts; a camera photo leaves only by the customer\'s choice', () => {
   const mic = { quiet_db: -71.2, peak_db: -18.4, rise_db: 52.8, tries: 9, playback: 'clear', echo_cancellation: false };
   assert.deepEqual(cleanDetail(mic), mic);
   const speaker = { beeps_played: 5, answers: [6, 4, 1], plays: 99, tone_hz: 1000 };
   assert.deepEqual(cleanDetail(speaker), speaker);
-  const cam = { facing: 'environment', facing_reported: 'environment', facing_confirmed: true, resolution: '1920x1080', photos_taken: 12, judged: 'problem' };
+  const cam = { facing: 'environment', facing_reported: 'environment', facing_confirmed: true, resolution: '1920x1080', photos_taken: 12, judged: 'problem', photo_chosen: true };
   assert.deepEqual(cleanDetail(cam), cam);
   const src = fs.readFileSync(path.join(ROOT, 'public/tests-media.js'), 'utf8');
-  assert.doesNotMatch(src, /toDataURL|toBlob/, 'the camera photo is never turned into data that could be sent');
+  // Changed on purpose in 3.10: the camera still may now be sent to the shop, but only as a
+  // JPEG made after the customer ticks a box that starts unticked, and never as a data URL.
+  assert.doesNotMatch(src, /toDataURL/, 'the camera photo is never turned into a data URL');
+  assert.equal((src.match(/toBlob\(/g) || []).length, 1, 'the photo is encoded in one place only');
+  assert.match(src, /tick\.checked = false;/, 'the send photo box starts unticked');
+  assert.match(src, /if \(tick\.checked\) \{\s*const photo = await new Promise\(\(done\) => \{ try \{ canvas\.toBlob\(/, 'the photo is encoded only when the box is ticked');
+  const runner = fs.readFileSync(path.join(ROOT, 'public/test.js'), 'utf8');
+  assert.match(runner, /const \{ photo, \.\.\.answer \} = result;/, 'the photo is never sent inside the JSON result');
+  assert.match(runner, /if \(photo && r\.saved\)/, 'a photo goes only with a result the phone was allowed to save');
   assert.match(src, /revokeObjectURL\(playbackUrl\)/, 'the test recording is thrown away when the test ends');
   assert.match(src, /stopTracks\(stream\)/, 'the camera and microphone are switched off');
   assert.match(src, /echoCancellation: false, noiseSuppression: false, autoGainControl: false/, 'the microphone is measured without smoothing');
