@@ -107,3 +107,16 @@ ol.marks li.none { list-style: none; margin-left: -1.25rem; }
 .marks-form { margin-top: .25rem; }
 .test-ask label.tick { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 .test-ask label.tick input { width: auto; }
+
+/* Customer signature and history */
+.terms { white-space: pre-wrap; border-left: 4px solid currentColor; padding: .5rem .75rem; margin: .75rem 0; opacity: .95; }
+canvas.signature-pad { display: block; width: 100%; aspect-ratio: 3 / 1; background: #fff; border: 2px dashed #888; border-radius: 8px; touch-action: none; cursor: crosshair; }
+.pad-label { margin: .75rem 0 .25rem; }
+.signature-box { background: #fff; border: 1px solid #ccc; border-radius: 8px; max-width: 36rem; }
+svg.signature-image { display: block; width: 100%; height: auto; }
+svg.signature-image polyline { fill: none; stroke: #111; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+svg.signature-image circle { fill: #111; }
+ol.history { padding-left: 1.25rem; }
+ol.history li { margin: .4rem 0; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .2rem 0 0; }
+section.signature .msg:empty { display: none; }

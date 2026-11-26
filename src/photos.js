@@ -11,8 +11,8 @@
 // Damage marks are points on a plain outline of the front and back of the device, each with
 // a kind (crack, scratch, dent, chip, missing part, other) and a short note.
 //
-// Photos and marks can change while the checkup is open. After the customer signs they will
-// be locked (roadmap 3.11).
+// Photos and marks can change while the checkup is open. Once the customer signs they are
+// locked with the rest of the checkup, and the signature covers each photo's SHA-256.
 const crypto = require('node:crypto');
 const db = require('./db');
 const media = require('./media');
@@ -32,9 +32,9 @@ const meta = (p) => ({ id: p.id, slot: p.slot, source: p.source, width: p.width,
 const month = () => new Date().toISOString().slice(0, 7);
 
 function needOpen(checkupId) {
-  const c = db.get('SELECT id, status FROM checkups WHERE id = ?', checkupId);
+  const c = db.get('SELECT id, status, signed_at FROM checkups WHERE id = ?', checkupId);
   if (!c) throw new AppError('Checkup not found', 404);
-  if (c.status !== 'open') throw new AppError('This checkup is completed. Reopen it to change its photos.', 409);
+  if (c.status !== 'open') throw C.notOpen(c, 'change its photos');
   return c;
 }
 
@@ -63,8 +63,8 @@ async function add(checkupId, slot, bytes, by = '', source = 'staff') {
   try {
     id = db.tx(() => {
       needOpen(checkupId); // the checkup may have been completed while the photo was stored
-      const r = db.run('INSERT INTO photos (checkup_id, slot, source, bucket, blob_key, bytes, width, height, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        checkupId, s, source, bucket, key, img.bytes.length, img.width, img.height, String(by).slice(0, 100));
+      const r = db.run('INSERT INTO photos (checkup_id, slot, source, bucket, blob_key, bytes, width, height, sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        checkupId, s, source, bucket, key, img.bytes.length, img.width, img.height, crypto.createHash('sha256').update(img.bytes).digest('hex'), String(by).slice(0, 100));
       for (const e of earlier) db.run('DELETE FROM photos WHERE id = ?', e.id); // a phone's new photo replaces its old one
       db.run('UPDATE checkups SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', checkupId);
       return r.lastInsertRowid;

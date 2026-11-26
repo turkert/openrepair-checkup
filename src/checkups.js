@@ -64,6 +64,25 @@ function cleanDevice(input) {
 const row = (id) => db.get('SELECT * FROM checkups WHERE id = ?', id);
 const need = (id) => { const c = row(id); if (!c) throw new AppError('Checkup not found', 404); return c; };
 
+// The plain reason a checkup cannot change: signed and locked, or completed (reopen it).
+function notOpen(c, what = 'change it') {
+  if (c.signed_at) return new AppError('This checkup is signed and locked. Add a correction note instead.', 409);
+  return new AppError(`This checkup is completed. Reopen it to ${what}.`, 409);
+}
+
+// The audit log of a checkup: completed, reopened, signed, and correction notes. Entries are
+// only ever added; the database refuses to change or delete them (src/db.js migration 7).
+const AUDIT_ACTIONS = Object.freeze(['completed', 'reopened', 'signed', 'note']);
+function audit(checkupId, action, detail = '', actor = '') {
+  if (!AUDIT_ACTIONS.includes(action)) throw new Error(`Unknown audit action ${action}`);
+  db.run('INSERT INTO audit_log (checkup_id, action, detail, actor, created_at) VALUES (?, ?, ?, ?, ?)',
+    checkupId, action, String(detail).slice(0, 2000), tidy(actor, 100), new Date().toISOString());
+}
+function auditLog(checkupId) {
+  need(checkupId);
+  return db.all('SELECT id, action, detail, actor, created_at FROM audit_log WHERE checkup_id = ? ORDER BY id', checkupId);
+}
+
 // The part category used for an item's link: the item's own, else the default for its
 // phone test, else none (the link then searches for the model alone).
 function partCategoryOf(item) {
@@ -100,7 +119,7 @@ function get(id) {
   const count = (o) => items.filter((i) => i.outcome === o).length;
   const missing = items.filter((i) => i.required && !i.outcome).map((i) => i.key);
   return {
-    id: c.id, stage: c.stage, status: c.status,
+    id: c.id, stage: c.stage, status: c.status, signed_at: c.signed_at || null, locked: !!c.signed_at,
     brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref,
     customer_name: c.customer_name, customer_phone: c.customer_phone,
     template: { id: tpl.id, name: tpl.name, version: tpl.version },
@@ -152,7 +171,7 @@ function start(input, by = '') {
 function updateDevice(id, input) {
   checkFields(input, DEVICE_FIELDS, 'checkup');
   const c = need(id);
-  if (c.status !== 'open') throw new AppError('This checkup is completed. Reopen it to change it.', 409);
+  if (c.status !== 'open') throw notOpen(c);
   const dev = cleanDevice(input);
   if (dev.model !== undefined && !dev.model) throw new AppError('Enter the device model');
   const keys = Object.keys(dev);
@@ -170,7 +189,7 @@ function setResult(id, key, input, by = '', source = 'staff', detail = null) {
   checkFields(input, RESULT_FIELDS, 'result');
   if (!SOURCES.includes(source)) throw new AppError('Unknown result source');
   const c = need(id);
-  if (c.status !== 'open') throw new AppError('This checkup is completed. Reopen it to change it.', 409);
+  if (c.status !== 'open') throw notOpen(c);
   const tpl = T.get(c.template_id, c.template_version);
   const item = tpl.items.find((i) => i.key === String(key));
   if (!item) throw new AppError('That item is not in this checkup', 404);
@@ -205,7 +224,7 @@ function setResult(id, key, input, by = '', source = 'staff', detail = null) {
 
 // Completes the checkup once every required item has an answer. "Not tested" counts as an
 // answer, so the technician can always finish, but it is never shown as a pass.
-function complete(id) {
+function complete(id, by = '') {
   const c = need(id);
   if (c.status !== 'open') throw new AppError('This checkup is already completed', 409);
   const now = get(id);
@@ -217,16 +236,21 @@ function complete(id) {
     db.run("UPDATE checkups SET status = 'completed', completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
     // A finished checkup takes no more answers from a phone.
     db.run("UPDATE test_sessions SET ended_at = ?, end_reason = 'completed' WHERE checkup_id = ? AND ended_at IS NULL", new Date().toISOString(), id);
+    audit(id, 'completed', '', by);
   });
   return get(id);
 }
 
-// Until the customer signs (roadmap 3.11) a completed checkup can be reopened for a fix.
-// After signing it will be locked and every change will go to the audit log instead.
-function reopen(id) {
+// Until the customer signs, a completed checkup can be reopened for a fix. After signing it
+// is locked for good (src/signatures.js); corrections go in the audit log as notes.
+function reopen(id, by = '') {
   const c = need(id);
+  if (c.signed_at) throw notOpen(c);
   if (c.status !== 'completed') throw new AppError('This checkup is not completed', 409);
-  db.run("UPDATE checkups SET status = 'open', completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
+  db.tx(() => {
+    db.run("UPDATE checkups SET status = 'open', completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
+    audit(id, 'reopened', '', by);
+  });
   return get(id);
 }
 
@@ -237,4 +261,4 @@ function partsNeeded(id) {
   return parts.partsNeeded(c.model, c.items.filter((i) => i.outcome === 'fail').map((i) => ({ key: i.key, label: i.label, part_category: i.part_category })));
 }
 
-module.exports = { STAGES, OUTCOMES, LIMITS, luhnOk, list, get, start, updateDevice, setResult, complete, reopen, partsNeeded };
+module.exports = { STAGES, OUTCOMES, LIMITS, AUDIT_ACTIONS, luhnOk, list, get, start, updateDevice, setResult, complete, reopen, partsNeeded, notOpen, audit, auditLog };

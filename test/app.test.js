@@ -92,7 +92,7 @@ test('no telemetry: source files contain no outside addresses', () => {
 
 // Public text rules: plain English, no long dashes, no emojis.
 test('public text has no em or en dashes and no emojis', () => {
-  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/app.css', 'public/parts.js', 'public/qr.js', 'public/photos.js', 'public/tests-media.js', 'public/tests-sensors.js', 'public/test.html', 'public/test.js', 'public/tests-kit.js', 'public/tests-screen.js', 'wrangler.jsonc']
+  const files = ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/PRODUCT.md', 'docs/limits.md', 'public/index.html', 'public/app.js', 'public/app.css', 'public/parts.js', 'public/qr.js', 'public/photos.js', 'public/signature.js', 'public/tests-media.js', 'public/tests-sensors.js', 'public/test.html', 'public/test.js', 'public/tests-kit.js', 'public/tests-screen.js', 'wrangler.jsonc']
     .map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
   assert.ok(files.length >= 3);
   for (const f of files) {

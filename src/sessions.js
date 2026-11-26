@@ -45,7 +45,7 @@ function baseUrl(origin) {
 // once, inside the link, and never stored.
 function start(checkupId, by = '', origin = '') {
   const c = C.get(checkupId);
-  if (c.status !== 'open') throw new AppError('This checkup is completed. Reopen it to run phone tests.', 409);
+  if (c.status !== 'open') throw C.notOpen(c, 'run phone tests');
   if (!c.items.some((i) => i.kind === 'web')) throw new AppError('This checkup has no phone tests. Add them to the template to use the QR code.');
   const token = crypto.randomBytes(32).toString('base64url');
   const expires = new Date(now().getTime() + TTL_MINUTES * 60000).toISOString();

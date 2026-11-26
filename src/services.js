@@ -15,6 +15,9 @@ function friendlyError(e) {
   const m = String(e?.message || '');
   if (/UNIQUE constraint failed: users\.email/i.test(m)) return new AppError('That email is already in use');
   if (/UNIQUE constraint failed/i.test(m)) return new AppError('That record already exists');
+  // Raised by the database triggers that guard signed checkups (src/db.js migration 7).
+  if (/Signed checkups are locked/.test(m)) return new AppError('This checkup is signed and locked. Add a correction note instead.', 409);
+  if (/The audit log cannot be changed/.test(m)) return new AppError('The audit log cannot be changed', 409);
   if (/NOT NULL constraint failed|CHECK constraint failed|datatype mismatch/i.test(m)) return new AppError('Some required information is missing or invalid');
   return null;
 }

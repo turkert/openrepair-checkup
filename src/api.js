@@ -7,6 +7,7 @@ const T = require('./templates');
 const C = require('./checkups');
 const P = require('./sessions');
 const F = require('./photos');
+const G = require('./signatures');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -85,8 +86,14 @@ add('POST', '/checkups', 'tech', (c) => C.start(c.body, who(c)));
 add('GET', '/checkups/:id', 'tech', (c) => C.get(c.id));
 add('PUT', '/checkups/:id', 'tech', (c) => C.updateDevice(c.id, c.body));
 add('PUT', '/checkups/:id/results/:key', 'tech', (c) => C.setResult(c.id, c.params.key, c.body, who(c), 'staff'));
-add('POST', '/checkups/:id/complete', 'tech', (c) => C.complete(c.id));
-add('POST', '/checkups/:id/reopen', 'tech', (c) => C.reopen(c.id));
+add('POST', '/checkups/:id/complete', 'tech', (c) => C.complete(c.id, who(c)));
+add('POST', '/checkups/:id/reopen', 'tech', (c) => C.reopen(c.id, who(c)));
+// The customer signs on the staff device at the counter. Signing locks the checkup; after
+// that, corrections go in the audit log as notes.
+add('POST', '/checkups/:id/signature', 'tech', (c) => G.sign(c.id, c.body, who(c)));
+add('GET', '/checkups/:id/signature', 'tech', (c) => G.get(c.id));
+add('GET', '/checkups/:id/audit', 'tech', (c) => C.auditLog(c.id));
+add('POST', '/checkups/:id/notes', 'tech', (c) => G.addNote(c.id, c.body, who(c)));
 add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.origin));
 add('GET', '/checkups/:id/session', 'tech', (c) => P.status(c.id));
 add('DELETE', '/checkups/:id/session', 'tech', (c) => P.stop(c.id));

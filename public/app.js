@@ -408,7 +408,7 @@
     const device = [c.brand, c.model].filter(Boolean).join(' ');
     shell(`<p><button type="button" class="plain" data-action="back">Back to checkups</button></p>
       <h1>Checkup ${esc(c.id)}: ${esc(device)}</h1>
-      <p>${c.stage === 'intake' ? 'Intake' : 'Pickup'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}</p>
+      <p>${c.stage === 'intake' ? 'Intake' : 'Pickup'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}${c.signed_at ? ` Signed on ${esc(c.signed_at)} and locked.` : ''}</p>
       <p id="summary" class="msg" role="status">${esc(summaryText(c.summary))}</p>
       <details${open && !c.model ? ' open' : ''}><summary>Device and customer</summary>
         <form id="device-form">
@@ -427,9 +427,11 @@
       <h2>Checklist</h2>
       <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
       <section id="condition" class="condition"></section>
-      <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
-      <p class="hint">The customer signature and the printed report are not in this version yet. We're working on it.</p>`);
+      <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : c.signed_at ? '' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
+      <section id="signature" class="signature"></section>
+      <p class="hint">The printed report is not in this version yet. We're working on it.</p>`);
     drawCondition(c);
+    drawSignature(c);
 
     root.querySelector('[data-action="back"]').addEventListener('click', () => { stopPolling(); checkupId = null; render(); });
     onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice('Saved.'); render(); });
@@ -462,6 +464,15 @@
       drawCondition(fresh);
       const msg = root.querySelector('[data-condition-msg]');
       if (msg && message) msg.textContent = message;
+    });
+  }
+
+  // Customer signature, locking and history (public/signature.js).
+  function drawSignature(c) {
+    const box = root.querySelector('#signature');
+    if (!box) return;
+    window.OrcSignature.mount(box, c, api, async (message) => { notice(message); render(); }).catch((err) => {
+      box.innerHTML = `<p class="msg bad" role="alert">${esc(err.message)}</p>`;
     });
   }
 

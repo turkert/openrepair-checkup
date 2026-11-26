@@ -28,7 +28,8 @@ This project is at the start. The table shows what works today. Everything else 
 | Checkups at intake: start from a template, record pass, fail, not tested or not supported with a note for every item, numbers such as battery health, search by model, IMEI or serial, ticket or customer | Works |
 | Guided manual checklist for everything a browser cannot test | Works. Staff can also record any phone test item by hand |
 | Cosmetic condition: photos of the front, back, sides and damage, shrunk on the device before they are sent and stored without their location data, plus damage marks (crack, scratch, dent, chip, missing part) on a plain front and back outline | Works |
-| Customer signature at intake and pickup | We're working on it |
+| Customer signature at intake: the customer reads your shop's text and signs on the counter screen with a finger or the mouse. Signing locks the checkup for good, and the screen shows whether the record still matches what was signed. Later corrections are added as notes in the checkup's history | Works |
+| Customer signature at pickup | We're working on it |
 | Before and after report, print or save as PDF, private share link | We're working on it |
 | "Find this part" on every failed item of a checkup | Works |
 | Parts needed panel on the intake report | We're working on it. The list is in the API today |

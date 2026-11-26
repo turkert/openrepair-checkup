@@ -87,6 +87,32 @@ const MIGRATIONS = [
   CREATE INDEX photos_checkup ON photos(checkup_id);
   ALTER TABLE checkups ADD COLUMN damage_marks TEXT NOT NULL DEFAULT '[]';
   `,
+  // Customer signature, locking and the audit log. A signed checkup is locked: signed_at is
+  // set, and the triggers below refuse any change to it, its results, its signature or the
+  // audit log, even from code that forgot to check. Corrections after signing are added
+  // as notes in the audit log. photos.sha256 lets the signature cover the photo bytes.
+  `
+  ALTER TABLE checkups ADD COLUMN signed_at TEXT;
+  ALTER TABLE photos ADD COLUMN sha256 TEXT NOT NULL DEFAULT '';
+  CREATE TABLE signatures (
+    id INTEGER PRIMARY KEY, checkup_id INTEGER NOT NULL UNIQUE REFERENCES checkups(id),
+    signer_name TEXT NOT NULL, strokes TEXT NOT NULL, terms_text TEXT NOT NULL,
+    content_hash TEXT NOT NULL, signed_by TEXT NOT NULL DEFAULT '', signed_at TEXT NOT NULL);
+  CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY, checkup_id INTEGER NOT NULL REFERENCES checkups(id),
+    action TEXT NOT NULL CHECK (action IN ('completed', 'reopened', 'signed', 'note')),
+    detail TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE INDEX audit_log_checkup ON audit_log(checkup_id);
+  CREATE TRIGGER signatures_no_update BEFORE UPDATE ON signatures BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER signatures_no_delete BEFORE DELETE ON signatures BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT, 'The audit log cannot be changed'); END;
+  CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'The audit log cannot be changed'); END;
+  CREATE TRIGGER checkups_locked BEFORE UPDATE ON checkups WHEN OLD.signed_at IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER results_locked_insert BEFORE INSERT ON results WHEN (SELECT signed_at FROM checkups WHERE id = NEW.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER results_locked_update BEFORE UPDATE ON results WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER results_locked_delete BEFORE DELETE ON results WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER photos_locked_insert BEFORE INSERT ON photos WHEN (SELECT signed_at FROM checkups WHERE id = NEW.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

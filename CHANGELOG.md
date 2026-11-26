@@ -4,6 +4,10 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Customer signature: when a checkup is completed, the customer reads your shop's text and signs on the counter screen with a finger, stylus or mouse. The app keeps the signature, the name, an exact copy of the text they saw, who handed the device over and the time.
+- Signing locks the checkup for good. Results, device details, photos and damage marks can no longer change, and it cannot be reopened. The database refuses such changes as well.
+- The app stores a SHA-256 of everything the customer signed for, including each photo, and the checkup screen shows whether the record is still unchanged.
+- History for each checkup: completed, reopened, signed and correction notes, with who and when. Entries can only be added. After signing, a correction is added as a note instead of changing the record.
 - Condition photos on the checkup screen: front, back, sides and damage close-ups. Photos are shrunk on the device before they are sent (long edge 1280 pixels, about 150 to 200 KB), so they upload quickly over shop Wi-Fi. The app accepts JPEG only and removes location and camera details from every photo before it is stored. Up to 24 photos per checkup.
 - Damage marks: tap a plain outline of the front or back of the device to mark a crack, scratch, dent, chip or missing part, with a short note. Marks are numbered and listed.
 - The front and rear camera tests can now send their photo to the shop, but only when the customer ticks the box for it. The box always starts unticked.
