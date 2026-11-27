@@ -429,7 +429,7 @@
       <section id="condition" class="condition"></section>
       <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : c.signed_at ? '' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
       <section id="signature" class="signature"></section>
-      <p class="hint">The printed report is not in this version yet. We're working on it.</p>`);
+      ${open ? '<p class="hint">The intake report opens here once the checkup is completed.</p>' : `<h2>Intake report</h2><p>Print it or save it as PDF for the customer. The parts list on it is for staff and is left out of the printed copy.</p><p class="row"><a class="button-link" data-action="report" href="/report.html?id=${esc(c.id)}" target="_blank" rel="noopener">Open the intake report</a></p>`}`);
     drawCondition(c);
     drawSignature(c);
 

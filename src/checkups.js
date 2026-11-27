@@ -255,7 +255,7 @@ function reopen(id, by = '') {
 }
 
 // Staff view: the parts needed for every failed item (placement parts-needed). The intake
-// report shows it (roadmap 3.12); the API offers it now.
+// report (src/reports.js) shows it on screen for staff.
 function partsNeeded(id) {
   const c = get(id);
   return parts.partsNeeded(c.model, c.items.filter((i) => i.outcome === 'fail').map((i) => ({ key: i.key, label: i.label, part_category: i.part_category })));

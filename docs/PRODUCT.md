@@ -41,7 +41,7 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | `/health` with a database check and a parts module check | Works |
 | Parts link module (`src/parts.js`): builds the tagged links for both placements, guarded by tests, a startup check and the health check | Works |
 | Placement 1, "find this part", on every failed item of the staff checkup screen and in the checkup API | Works |
-| Placement 2, the parts needed panel on the intake report | We're working on it. The list is in the API today (`GET /api/checkups/:id/parts-needed`) |
+| Placement 2, the parts needed panel on the intake report, shown to staff on screen and hidden when printed (also `GET /api/checkups/:id/parts-needed`) | Works |
 | First run setup: the first visitor creates the admin account. An optional `SETUP_CODE` variable restricts that to whoever knows the code | Works |
 | Staff logins with three roles. A tech runs checkups, a manager also sees the staff list, an admin also changes settings, staff and API keys | Works |
 | Sign in protection: hashed passwords, signed HttpOnly session cookie, sign out everywhere on password or role change, slowed down after 10 wrong passwords, cross-site writes blocked | Works |
@@ -70,11 +70,12 @@ Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switc
 | Customer signature at intake: once the checkup is completed, the staff screen shows the shop's text (the terms_text setting) and a signature pad. The customer types or confirms their name, signs with a finger, stylus or mouse, and staff ticks that the customer read and accepts the text. The signature is kept as its stroke points (a few KB) with the name, an exact copy of the text shown, who handed the device over and the time. Changing the shop's text later does not change what an earlier customer agreed to | Works |
 | Locking: a signed checkup cannot be reopened, and its results, device details, photos and damage marks cannot change, through any route or role. The database refuses such changes too, so a bug elsewhere cannot slip one through. A SHA-256 of everything signed for (device details, every answer, the damage marks, each photo's SHA-256, the name, the text and the time) is stored, and the staff screen checks it again each time it shows the signature: "unchanged" or a warning | Works |
 | History (audit log) for each checkup: completed, reopened, signed and correction notes, each with who and when. Entries can only be added, never changed or deleted. A mistake found after signing is recorded as a correction note next to the signed record, never written over it | Works |
+| Intake report (`/report.html?id=N`, data from `GET /api/checkups/:id/report`): for a completed intake checkup, one page with the shop details, device and customer, every item with its result, value, note and who answered it (staff or the customer's phone), the damage outline with numbered marks, photo thumbnails, the signature with the full record SHA-256 and whether the record is unchanged, and the history. Signed in staff only. A print button prints it or saves it as PDF; no paper size is forced, so A4 and Letter both work. The parts needed panel is shown above the report for staff and is left out of the printed copy, so the customer's copy carries no supplier links | Works |
 | Everything in "Planned" below | We're working on it |
 
 ## Planned
 
-In build order: intake report; pickup checkup and the before and after report with a private share link; export and photo retention.
+In build order: pickup checkup and the before and after report with a private share link; export and photo retention.
 
 After that: webhooks, an MCP server, the OpenRepairPOS link, branded reports and labels, history by IMEI or serial, statistics, more device types.
 

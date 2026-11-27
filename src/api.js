@@ -8,6 +8,7 @@ const C = require('./checkups');
 const P = require('./sessions');
 const F = require('./photos');
 const G = require('./signatures');
+const R = require('./reports');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -98,6 +99,9 @@ add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.orig
 add('GET', '/checkups/:id/session', 'tech', (c) => P.status(c.id));
 add('DELETE', '/checkups/:id/session', 'tech', (c) => P.stop(c.id));
 add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
+// The intake report of a completed checkup, for staff. It includes the parts needed panel,
+// which the report page shows on screen only and hides when printed.
+add('GET', '/checkups/:id/report', 'tech', (c) => R.intake(c.id));
 // Condition photos and damage marks. A photo is sent as the raw JPEG body; the slot comes
 // from the route.
 add('GET', '/checkups/:id/photos', 'tech', (c) => F.list(c.id));

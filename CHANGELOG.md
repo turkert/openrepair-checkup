@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Intake report: once a checkup is completed, open its report from the checkup screen. It shows your shop details, the device and customer, every result with its note and who answered it, the damage outline and marks, the photos, the customer's signature with the record hash, and the history. Print it or save it as PDF on A4 or Letter paper.
+- The intake report shows staff a parts needed panel with a Find this part link for every failed item and a Copy list button. The panel is left out when you print, so the customer's copy has no supplier links.
 - Customer signature: when a checkup is completed, the customer reads your shop's text and signs on the counter screen with a finger, stylus or mouse. The app keeps the signature, the name, an exact copy of the text they saw, who handed the device over and the time.
 - Signing locks the checkup for good. Results, device details, photos and damage marks can no longer change, and it cannot be reopened. The database refuses such changes as well.
 - The app stores a SHA-256 of everything the customer signed for, including each photo, and the checkup screen shows whether the record is still unchanged.

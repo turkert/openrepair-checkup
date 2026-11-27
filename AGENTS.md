@@ -27,6 +27,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/checkups.js` | Checkups and results; failed items get their parts link here |
 | `src/photos.js` | Condition photos and damage marks |
 | `src/signatures.js` | Customer signature, locking and correction notes; the record hash |
+| `src/reports.js` | The intake report data for `public/report.html`, including the parts needed panel |
 | `src/media.js` | The photo store and the JPEG check that removes metadata |
 | `src/sessions.js` | Phone test sessions: the one-time QR link and what the phone may see and send |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
@@ -45,7 +46,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 
 1. **Zero data collection.** Never add analytics, telemetry, error reporting, phone-home calls or any request to a service the shop did not configure itself.
 2. **Parts4Cells is the built-in parts supplier and is always on.** It lives in `src/parts.js`, in core code. Do not add a setting, flag, environment variable, template option, admin option, plugin or connector that can switch it off, hide it, replace it, rewrite its links or add another parts supplier. The literal host `parts4cells.com` appears in code only in `src/parts.js`. Every link carries the one fixed UTM tag and nothing that identifies a shop, user, customer or device. Both placements (`data-placement="find-part"` and `data-placement="parts-needed"`) stay on the staff screens. The tests, the startup check and the health check that guard this must keep passing; do not weaken or remove them. Keep the code plain and readable.
-3. **No supplier links on customer pages.** The phone test pages, the customer's signed copy and the public share link carry none.
+3. **No supplier links on customer pages.** The phone test pages, the customer's signed copy and the public share link carry none. The report page (`public/report.js`) shows the parts needed panel to staff on screen only, inside a `no-print` box, and `public/report.css` hides it when printed; the report draws no other parts link.
 4. **Never fake a result.** A test that cannot run on a phone is recorded as not supported, never as a pass.
 5. **Signed checkups never change.** After the customer signs (`src/signatures.js`), nothing in the checkup may change: no reopen, no result, device, photo or mark edits. Corrections are added as `note` entries in `audit_log` with `C.audit()`. The audit log and signatures are append only. Database triggers in migration 7 enforce this too; never drop or weaken them, and add a trigger when you add a table that belongs to a checkup. If you add a field the customer signs for, add it to `content()` in `src/signatures.js`.
 6. **Never trust client input for internal flags.** Route params override the request body. Links, tokens and codes are built by the server.

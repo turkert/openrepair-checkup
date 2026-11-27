@@ -1,0 +1,48 @@
+/* The intake report page (public/report.html). Works on screen and on A4 or Letter paper. */
+.report-page main { max-width: 52rem; }
+.report-tools { margin-bottom: 1rem; }
+.report-tools .row { align-items: center; }
+a.plain-link { padding: .35rem .2rem; }
+.report-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; padding-bottom: .75rem; border-bottom: 2px solid currentColor; }
+.report-shop { font-size: 1.25rem; }
+.report-meta { text-align: right; }
+.report-page h1 { margin: 1rem 0 .5rem; }
+table.report-device th { width: 9rem; font-weight: 600; }
+table.report-device td, table.report-items td { overflow-wrap: anywhere; }
+.report-summary { margin: .75rem 0; }
+table.report-items th:nth-child(2), table.report-items td:nth-child(2) { white-space: nowrap; }
+table.report-items tr.is-fail td:nth-child(2) { color: var(--bad); }
+table.report-items tr.is-pass td:nth-child(2) { color: var(--good); }
+.report-note { display: block; }
+.report-condition-grid { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; }
+.report-photos img { height: 7rem; }
+.report-hash .key { font-size: .85rem; }
+.report-foot { margin-top: 2rem; font-size: .85rem; }
+section.parts-panel { border: 1px solid var(--line); border-radius: .5rem; padding: .25rem 1rem 1rem; margin-bottom: 1.5rem; }
+section.parts-panel ul { padding-left: 1.25rem; }
+@media (max-width: 30rem) {
+  .report-meta { text-align: left; }
+  table.report-items thead { display: none; }
+  table.report-items tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line); padding: .35rem 0; }
+  table.report-items td { border: 0; padding: .15rem .25rem; }
+  table.report-items td:nth-child(3), table.report-items td:nth-child(4) { grid-column: 1 / -1; font-size: .9rem; }
+}
+
+/* Paper. No page size is set, so the printer's own A4 or Letter is used. The staff-only
+   parts panel and the buttons never print: the customer's copy carries no supplier links. */
+@page { margin: 14mm 12mm; }
+@media print {
+  :root { color-scheme: light; --line: #999; --bad: #000; --good: #000; --soft: #fff; }
+  body { font-size: 10.5pt; color: #000; background: #fff; }
+  .no-print, [data-placement="parts-needed"], [data-placement="find-part"], .report-tools, button { display: none !important; }
+  .report-page main { max-width: none; padding: 0; }
+  .report-page h1 { font-size: 15pt; }
+  .report-page h2 { font-size: 12pt; margin-top: 1rem; }
+  tr, .report-section ol li, ul.photos li, .signature-box, figure.outline { break-inside: avoid; }
+  .report-signature { break-inside: avoid; }
+  .msg { padding: .2rem 0; background: none; }
+  .report-photos { grid-template-columns: repeat(4, 1fr); }
+  .report-photos img { height: 3.2cm; }
+  figure.outline svg { width: 2.6cm; height: 5.2cm; }
+  a { color: #000; text-decoration: none; }
+}

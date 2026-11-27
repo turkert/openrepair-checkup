@@ -120,3 +120,5 @@ ol.history { padding-left: 1.25rem; }
 ol.history li { margin: .4rem 0; }
 .note-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .2rem 0 0; }
 section.signature .msg:empty { display: none; }
+a.button-link { display: inline-block; padding: .55rem 1rem; border-radius: .4rem; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+@media (prefers-color-scheme: dark) { a.button-link { color: #10131a; } }

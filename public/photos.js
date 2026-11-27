@@ -162,5 +162,5 @@
     }
   }
 
-  root.OrcPhotos = { mount, shrink, slotLabel, SLOTS, KINDS, MAX_EDGE };
+  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, outlineSvg, SLOTS, KINDS, MAX_EDGE };
 })(typeof window !== 'undefined' ? window : globalThis);
