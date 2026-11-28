@@ -69,7 +69,7 @@ test('bad checkup input is refused with a plain message', async () => {
   await refused(post({ template_id: phone.id, model: 'x', parts_url: 'https://other.example' }), 400, /Unknown checkup field/);
   await refused(post({ template_id: 999999, model: 'x' }), 404);
   await refused(post({ model: 'x' }), 400, /template/);
-  await refused(post({ template_id: phone.id, model: 'x', stage: 'pickup' }), 400, /not in this version/);
+  await refused(post({ template_id: phone.id, model: 'x', stage: 'pickup' }), 400, /signed intake checkup/);
   await refused(post({ template_id: phone.id, model: 'x', stage: 'other' }), 400, /stage/);
   await refused(post({ template_id: phone.id, model: { a: 1 } }), 400, /text/);
   // A 15 digit IMEI must pass its check digit; a serial number is kept as typed, in capitals.

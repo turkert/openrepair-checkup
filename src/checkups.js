@@ -118,8 +118,11 @@ function get(id) {
   });
   const count = (o) => items.filter((i) => i.outcome === o).length;
   const missing = items.filter((i) => i.required && !i.outcome).map((i) => i.key);
+  // The other half of the pair: an intake checkup's pickup checkup, or a pickup's intake.
+  const pickupId = c.stage === 'intake' ? db.get("SELECT id FROM checkups WHERE pair_id = ? AND stage = 'pickup'", id)?.id ?? null : null;
   return {
     id: c.id, stage: c.stage, status: c.status, signed_at: c.signed_at || null, locked: !!c.signed_at,
+    intake_id: c.stage === 'pickup' ? c.pair_id : null, pickup_id: pickupId, pair_id: c.stage === 'pickup' ? c.pair_id : pickupId,
     brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref,
     customer_name: c.customer_name, customer_phone: c.customer_phone,
     template: { id: tpl.id, name: tpl.name, version: tpl.version },
@@ -146,7 +149,7 @@ function list({ q = '', status = '', limit = 50 } = {}) {
   const n = Math.min(Math.max(Number(limit) || 50, 1), 200);
   return db.all(`SELECT c.*, (SELECT COUNT(*) FROM results r WHERE r.checkup_id = c.id AND r.outcome = 'fail') AS failed
     FROM checkups c ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY c.id DESC LIMIT ${n}`, ...vals)
-    .map((c) => ({ id: c.id, stage: c.stage, status: c.status, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: Number(c.failed), created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at }));
+    .map((c) => ({ id: c.id, stage: c.stage, pair_id: c.pair_id ?? null, status: c.status, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: Number(c.failed), created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at }));
 }
 
 // Starts a checkup from the current version of an active template.
@@ -154,8 +157,8 @@ function start(input, by = '') {
   checkFields(input, START_FIELDS, 'checkup');
   const stage = input.stage === undefined ? 'intake' : String(input.stage);
   if (!STAGES.includes(stage)) throw new AppError(`stage must be one of ${STAGES.join(', ')}`);
-  // A pickup checkup starts from its intake checkup. We're working on it (roadmap 3.13).
-  if (stage !== 'intake') throw new AppError('Pickup checkups are not in this version yet');
+  // A pickup checkup starts from its signed intake checkup (src/pickup.js), never from here.
+  if (stage !== 'intake') throw new AppError('Start a pickup checkup from its signed intake checkup');
   const tid = Number(input.template_id);
   if (!Number.isInteger(tid) || tid < 1) throw new AppError('Pick a template');
   const tpl = T.get(tid);
@@ -172,6 +175,7 @@ function updateDevice(id, input) {
   checkFields(input, DEVICE_FIELDS, 'checkup');
   const c = need(id);
   if (c.status !== 'open') throw notOpen(c);
+  if (c.stage === 'pickup') throw new AppError('A pickup checkup keeps the device details of its intake checkup. Add a correction note if something is wrong.', 409);
   const dev = cleanDevice(input);
   if (dev.model !== undefined && !dev.model) throw new AppError('Enter the device model');
   const keys = Object.keys(dev);

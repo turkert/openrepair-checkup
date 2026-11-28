@@ -113,6 +113,20 @@ const MIGRATIONS = [
   CREATE TRIGGER results_locked_delete BEFORE DELETE ON results WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
   CREATE TRIGGER photos_locked_insert BEFORE INSERT ON photos WHEN (SELECT signed_at FROM checkups WHERE id = NEW.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
   `,
+  // Pickup checkups. A pickup checkup points at its signed intake checkup through pair_id;
+  // each intake checkup has at most one. When an item passed at drop-off and does not pass
+  // at pickup, staff write an explanation before the customer signs for the pickup. The
+  // explanations are part of what the customer signs, so they lock with the checkup.
+  `
+  CREATE UNIQUE INDEX checkups_one_pickup ON checkups(pair_id) WHERE stage = 'pickup';
+  CREATE TABLE pickup_explanations (
+    checkup_id INTEGER NOT NULL REFERENCES checkups(id), item_key TEXT NOT NULL,
+    text TEXT NOT NULL, written_by TEXT NOT NULL DEFAULT '', written_at TEXT NOT NULL,
+    PRIMARY KEY (checkup_id, item_key));
+  CREATE TRIGGER explanations_locked_insert BEFORE INSERT ON pickup_explanations WHEN (SELECT signed_at FROM checkups WHERE id = NEW.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER explanations_locked_update BEFORE UPDATE ON pickup_explanations WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER explanations_locked_delete BEFORE DELETE ON pickup_explanations WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

@@ -1,4 +1,4 @@
-/* The intake report page (public/report.html). Works on screen and on A4 or Letter paper. */
+/* The report page (public/report.html): the intake report and the before and after report. Works on screen and on A4 or Letter paper. */
 .report-page main { max-width: 52rem; }
 .report-tools { margin-bottom: 1rem; }
 .report-tools .row { align-items: center; }
@@ -14,6 +14,13 @@ table.report-items th:nth-child(2), table.report-items td:nth-child(2) { white-s
 table.report-items tr.is-fail td:nth-child(2) { color: var(--bad); }
 table.report-items tr.is-pass td:nth-child(2) { color: var(--good); }
 .report-note { display: block; }
+table.report-compare td:nth-child(2) { white-space: normal; }
+table.report-compare tr.is-flagged td { background: var(--soft); }
+table.report-compare tr.is-flagged td:first-child { border-left: 4px solid var(--bad); font-weight: 600; }
+table.report-compare tr.is-flagged td:nth-child(4), table.report-compare tr.is-better td:nth-child(4) { font-weight: 600; }
+table.report-compare tr.is-flagged td:nth-child(4) { color: var(--bad); }
+table.report-compare tr.is-better td:nth-child(4) { color: var(--good); }
+.report-note.explanation { margin-top: .25rem; font-weight: normal; color: inherit; }
 .report-condition-grid { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; }
 .report-photos img { height: 7rem; }
 .report-hash .key { font-size: .85rem; }
@@ -26,6 +33,10 @@ section.parts-panel ul { padding-left: 1.25rem; }
   table.report-items tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line); padding: .35rem 0; }
   table.report-items td { border: 0; padding: .15rem .25rem; }
   table.report-items td:nth-child(3), table.report-items td:nth-child(4) { grid-column: 1 / -1; font-size: .9rem; }
+  table.report-compare tr { grid-template-columns: 1fr 1fr; }
+  table.report-compare td:first-child, table.report-compare td:nth-child(4) { grid-column: 1 / -1; }
+  table.report-compare td:nth-child(3) { grid-column: auto; font-size: inherit; }
+  table.report-compare td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; opacity: .75; }
 }
 
 /* Paper. No page size is set, so the printer's own A4 or Letter is used. The staff-only

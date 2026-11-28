@@ -14,6 +14,7 @@ function friendlyError(e) {
   if (e instanceof AppError) return e;
   const m = String(e?.message || '');
   if (/UNIQUE constraint failed: users\.email/i.test(m)) return new AppError('That email is already in use');
+  if (/checkups_one_pickup|UNIQUE constraint failed: checkups\.pair_id/i.test(m)) return new AppError('This intake checkup already has a pickup checkup', 409);
   if (/UNIQUE constraint failed/i.test(m)) return new AppError('That record already exists');
   // Raised by the database triggers that guard signed checkups (src/db.js migration 7).
   if (/Signed checkups are locked/.test(m)) return new AppError('This checkup is signed and locked. Add a correction note instead.', 409);

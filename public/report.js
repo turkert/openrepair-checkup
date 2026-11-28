@@ -1,12 +1,16 @@
-// The intake report page (/report.html?id=N), for signed in staff.
+// The report page (/report.html?id=N), for signed in staff.
 //
-// It shows one completed checkup on one page: the shop, the device, every item with its
-// answer, the damage outline and marks, the photos, the customer's signature with the
-// record hash, and the history. Staff print it or save it as PDF for the customer.
+// For an intake checkup it shows one completed checkup on one page: the shop, the device,
+// every item with its answer, the damage outline and marks, the photos, the customer's
+// signature with the record hash, and the history. For a pickup checkup it shows the
+// before and after report: each item at drop-off and at pickup side by side, the change,
+// the staff explanation for every flagged item, the condition and both signatures. Staff
+// print it or save it as PDF for the customer.
 //
-// The parts needed panel (public/parts.js, placement parts-needed) is drawn for staff on
-// screen only. public/report.css hides it when printed, so the customer's copy carries no
-// supplier links. This file draws no other parts link. Talks only to this app's own address.
+// The parts needed panel (public/parts.js, placement parts-needed) is drawn on the intake
+// report for staff on screen only. public/report.css hides it when printed, so the
+// customer's copy carries no supplier links. The before and after report has no panel.
+// This file draws no other parts link. Talks only to this app's own address.
 (() => {
   const box = document.getElementById('report');
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,12 +61,12 @@
     </table>`;
   }
 
-  function conditionHtml(c) {
+  function conditionHtml(c, title = 'Condition') {
     const P = window.OrcPhotos;
     const marks = c.damage_marks || [];
     const photos = c.photos || [];
     return `<section class="report-section report-condition">
-      <h2>Condition</h2>
+      <h2>${esc(title)}</h2>
       <div class="report-condition-grid">
         <div class="outlines">${P.outlineSvg('front', marks, false)}${P.outlineSvg('back', marks, false)}</div>
         <ol class="marks">${marks.length ? marks.map((m) => `<li>${esc(P.kindLabel(m.kind))}, ${m.side === 'front' ? 'front' : 'back'}${m.note ? `: ${esc(m.note)}` : ''}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
@@ -74,25 +78,25 @@
     </section>`;
   }
 
-  function signatureHtml(r) {
-    const s = r.signature;
-    if (!s) return `<section class="report-section report-signature"><h2>Customer signature</h2><p>Not signed yet.</p></section>`;
+  function signatureHtml(s, tz, title = 'Customer signature', slot = 'signature') {
+    if (!s) return `<section class="report-section report-signature"><h2>${esc(title)}</h2><p>Not signed yet.</p></section>`;
     return `<section class="report-section report-signature">
-      <h2>Customer signature</h2>
+      <h2>${esc(title)}</h2>
       <div class="terms">${s.terms_text ? esc(s.terms_text) : '<span class="muted">No text was set.</span>'}</div>
-      <div class="signature-box" data-signature></div>
-      <p>Signed by <strong>${esc(s.signer_name)}</strong> on ${esc(when(s.signed_at, r.shop.timezone))}${s.signed_by ? `, handed over by ${esc(s.signed_by)}` : ''}.</p>
+      <div class="signature-box" data-${slot}></div>
+      <p>Signed by <strong>${esc(s.signer_name)}</strong> on ${esc(when(s.signed_at, tz))}${s.signed_by ? `, handed over by ${esc(s.signed_by)}` : ''}.</p>
       <p class="report-hash">Record SHA-256: <span class="key">${esc(s.content_hash)}</span></p>
       <p class="msg ${s.intact ? 'good' : 'bad'}">${s.intact ? 'The record is unchanged since it was signed.' : 'Warning: the record no longer matches what was signed.'}</p>
     </section>`;
   }
 
-  function historyHtml(r) {
-    if (!r.history.length) return '';
-    return `<section class="report-section"><h2>History</h2><ol class="history">${r.history.map((e) => `<li><strong>${esc(ACTION[e.action] || e.action)}</strong> <span class="muted">${esc(when(e.created_at, r.shop.timezone))}${e.actor ? `, ${esc(e.actor)}` : ''}</span>${e.detail ? `<p class="note-text">${esc(e.detail)}</p>` : ''}</li>`).join('')}</ol></section>`;
+  function historyHtml(history, tz, title = 'History') {
+    if (!history.length) return '';
+    return `<section class="report-section"><h2>${esc(title)}</h2><ol class="history">${history.map((e) => `<li><strong>${esc(ACTION[e.action] || e.action)}</strong> <span class="muted">${esc(when(e.created_at, tz))}${e.actor ? `, ${esc(e.actor)}` : ''}</span>${e.detail ? `<p class="note-text">${esc(e.detail)}</p>` : ''}</li>`).join('')}</ol></section>`;
   }
 
   function draw(r) {
+    if (r.kind === 'pickup') return drawPickup(r);
     const c = r.checkup;
     const tz = r.shop.timezone;
     const device = [c.brand, c.model].filter(Boolean).join(' ');
@@ -119,14 +123,82 @@
       <p class="msg report-summary">${esc(`${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not possible on this phone${s.no_answer ? `, ${s.no_answer} with no answer` : ''}.`)}</p>
       <section class="report-section"><h2>Results</h2>${itemsHtml(c.items)}</section>
       ${conditionHtml(c)}
-      ${signatureHtml(r)}
-      ${historyHtml(r)}
+      ${signatureHtml(r.signature, tz)}
+      ${historyHtml(r.history, tz)}
       <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>`;
 
     const parts = box.querySelector('[data-parts]');
     parts.innerHTML = window.OrcParts.partsNeededHtml(r.parts_needed);
     window.OrcParts.bind(parts, r.parts_needed);
     if (r.signature) box.querySelector('[data-signature]').innerHTML = window.OrcSignature.strokesSvg(r.signature.strokes, `Signature of ${r.signature.signer_name}`);
+    box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
+  }
+
+  // ---- before and after report (pickup)
+  const CHANGE = { same: 'No change', better: 'Better', flagged: 'Passed at drop-off, not now', changed: 'Changed' };
+  const answerText = (a, unit) => {
+    const value = a.value === null || a.value === undefined ? '' : `, ${a.value}${unit ? ` ${unit}` : ''}`;
+    return `${a.outcome ? OUTCOME[a.outcome] || a.outcome : 'No answer'}${value}`;
+  };
+  const summaryLine = (s) => `${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not possible on this phone${s.no_answer ? `, ${s.no_answer} with no answer` : ''}`;
+
+  function compareHtml(cmp) {
+    return `<table class="report-items report-compare">
+      <thead><tr><th>Item</th><th>At drop-off</th><th>At pickup</th><th>Change</th></tr></thead>
+      <tbody>${cmp.items.map((i) => {
+        const notes = (a) => [a.note, a.source === 'device' ? "customer's phone" : a.updated_by].filter(Boolean).map((n) => `<span class="report-note">${esc(n)}</span>`).join('');
+        return `<tr class="is-${esc(i.change)}" data-item="${esc(i.key)}">
+          <td>${esc(i.label)}${i.required ? '' : ' <small>(optional)</small>'}</td>
+          <td data-label="At drop-off"><strong>${esc(answerText(i.intake, i.unit))}</strong>${notes(i.intake)}</td>
+          <td data-label="At pickup"><strong>${esc(answerText(i.pickup, i.unit))}</strong>${notes(i.pickup)}</td>
+          <td>${esc(CHANGE[i.change] || i.change)}${i.explanation ? `<span class="report-note explanation">Staff explanation${i.explanation.written_by ? ` by ${esc(i.explanation.written_by)}` : ''}: ${esc(i.explanation.text)}</span>` : ''}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+  }
+
+  function drawPickup(r) {
+    const a = r.intake.checkup;
+    const b = r.pickup.checkup;
+    const cmp = r.comparison;
+    const tz = r.shop.timezone;
+    const device = [b.brand, b.model].filter(Boolean).join(' ');
+    const contact = [r.shop.address, r.shop.phone, r.shop.email].filter(Boolean);
+    const k = cmp.counts;
+    document.title = `Checkup ${b.id} before and after report`;
+    box.innerHTML = `<div class="report-tools no-print">
+        <p class="row"><button type="button" class="primary" data-action="print">Print or save as PDF</button> <a class="plain-link" href="/">Back to the app</a></p>
+        <p class="hint">This report carries no parts links, so the whole page can go to the customer.</p>
+      </div>
+      <header class="report-head">
+        <div><strong class="report-shop">${esc(r.shop.name)}</strong>${contact.length ? `<br><span>${contact.map(esc).join('<br>')}</span>` : ''}</div>
+        <div class="report-meta"><span>Drop-off checkup ${esc(a.id)}, pickup checkup ${esc(b.id)}</span>${b.ticket_ref ? `<br><span>Ticket ${esc(b.ticket_ref)}</span>` : ''}<br><span>${esc(when(b.completed_at, tz))}</span></div>
+      </header>
+      <h1>Device check before and after the repair</h1>
+      <table class="report-device"><tbody>
+        <tr><th>Device</th><td>${esc(device)}</td></tr>
+        ${b.imei_serial ? `<tr><th>IMEI or serial</th><td class="key">${esc(b.imei_serial)}</td></tr>` : ''}
+        ${b.customer_name ? `<tr><th>Customer</th><td>${esc(b.customer_name)}${b.customer_phone ? `, ${esc(b.customer_phone)}` : ''}</td></tr>` : ''}
+        <tr><th>At drop-off</th><td>Checked by ${esc(a.created_by)}, completed ${esc(when(a.completed_at, tz))}</td></tr>
+        <tr><th>At pickup</th><td>Checked by ${esc(b.created_by)}, completed ${esc(when(b.completed_at, tz))}</td></tr>
+        <tr><th>Checklist</th><td>${esc(b.template.name)}, version ${esc(b.template.version)}</td></tr>
+      </tbody></table>
+      <p class="msg report-summary">${esc(`At drop-off: ${summaryLine(a.summary)}. At pickup: ${summaryLine(b.summary)}.`)}</p>
+      <p class="msg report-summary ${k.flagged ? 'bad' : 'good'}" data-flagged>${esc(k.flagged
+    ? `${k.flagged} ${k.flagged === 1 ? 'item' : 'items'} passed at drop-off and did not pass at pickup. The staff explanation is next to each one.`
+    : 'Nothing that passed at drop-off fails at pickup.')}${k.better ? esc(` ${k.better} ${k.better === 1 ? 'item' : 'items'} that failed at drop-off now pass.`) : ''}</p>
+      <section class="report-section"><h2>Before and after</h2>${compareHtml(cmp)}</section>
+      ${conditionHtml(a, 'Condition at drop-off')}
+      ${conditionHtml(b, 'Condition at pickup')}
+      ${signatureHtml(r.intake.signature, tz, 'Customer signature at drop-off', 'signature-intake')}
+      ${signatureHtml(r.pickup.signature, tz, 'Customer signature at pickup', 'signature-pickup')}
+      ${historyHtml(r.intake.history, tz, 'History at drop-off')}
+      ${historyHtml(r.pickup.history, tz, 'History at pickup')}
+      <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>`;
+
+    for (const [slot, s] of [['signature-intake', r.intake.signature], ['signature-pickup', r.pickup.signature]]) {
+      if (s) box.querySelector(`[data-${slot}]`).innerHTML = window.OrcSignature.strokesSvg(s.strokes, `Signature of ${s.signer_name}`);
+    }
     box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
   }
 
@@ -144,6 +216,6 @@
     }
   }
 
-  window.OrcReport = { detailText, when };
+  window.OrcReport = { detailText, when, answerText };
   load();
 })();

@@ -29,9 +29,11 @@ This project is at the start. The table shows what works today. Everything else 
 | Guided manual checklist for everything a browser cannot test | Works. Staff can also record any phone test item by hand |
 | Cosmetic condition: photos of the front, back, sides and damage, shrunk on the device before they are sent and stored without their location data, plus damage marks (crack, scratch, dent, chip, missing part) on a plain front and back outline | Works |
 | Customer signature at intake: the customer reads your shop's text and signs on the counter screen with a finger or the mouse. Signing locks the checkup for good, and the screen shows whether the record still matches what was signed. Later corrections are added as notes in the checkup's history | Works |
-| Customer signature at pickup | We're working on it |
+| Pickup checkup: start it from the signed intake checkup with one button. It runs the same checklist version on the same device, with the phone tests, photos and damage marks as at drop-off | Works |
+| Customer signature at pickup. Any item that passed at drop-off and does not pass now is flagged, and staff writes what happened for each one before the customer can sign. The explanations are part of what the customer signs | Works |
 | Intake report: one page with the shop, the device, every result, the damage outline and photos, the customer's signature with the record hash and the history. Print it or save it as PDF on A4 or Letter | Works |
-| Before and after report at pickup, private share link | We're working on it |
+| Before and after report at pickup: each item at drop-off and at pickup side by side with the change, the staff explanations, the condition and both signatures. It carries no supplier links, so the whole page can go to the customer | Works |
+| Private share link for reports | We're working on it |
 | "Find this part" on every failed item of a checkup | Works |
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
 | Data export (JSON and CSV) | We're working on it |

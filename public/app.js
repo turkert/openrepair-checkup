@@ -97,8 +97,8 @@
     } catch { /* keep the failure text */ }
     shell(`<h1>Home</h1>
       <p id="health" role="status">${esc(health)}</p>
-      <p>What you can do today: run a checkup by hand with the checklist, edit your test templates, set your shop details, add staff accounts and create API keys.</p>
-      <p>The phone tests by QR code, photos, the customer signature and the before and after report are not in this version yet. We're working on it.</p>
+      <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
+      <p>A private share link for reports, data export and connectors to other apps are not in this version yet. We're working on it.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
@@ -358,7 +358,7 @@
       </form>
       <div class="table-wrap"><table>
         <thead><tr><th>No.</th><th>Device</th><th>IMEI or serial</th><th>Customer</th><th>Failed</th><th>State</th><th>Open</th></tr></thead>
-        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${c.status === 'completed' ? 'Completed' : 'Open'}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">Open</button></td></tr>`).join('') : `<tr><td colspan="7">${checkupQuery ? 'Nothing found.' : 'No checkups yet.'}</td></tr>`}</tbody>
+        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${c.stage === 'pickup' ? 'Pickup, ' : ''}${c.status === 'completed' ? 'Completed' : 'Open'}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">Open</button></td></tr>`).join('') : `<tr><td colspan="7">${checkupQuery ? 'Nothing found.' : 'No checkups yet.'}</td></tr>`}</tbody>
       </table></div>
       <h2>Start a checkup</h2>
       ${templates.length ? `<form id="start-checkup">
@@ -405,20 +405,24 @@
     let c;
     try { c = await api('GET', `/checkups/${checkupId}`); } catch (err) { checkupId = null; notice(err.message, 'bad'); return checkupsView(); }
     const open = c.status === 'open';
+    const pickup = c.stage === 'pickup';
+    const devOpen = open && !pickup; // a pickup checkup keeps the intake checkup's details
     const device = [c.brand, c.model].filter(Boolean).join(' ');
     shell(`<p><button type="button" class="plain" data-action="back">Back to checkups</button></p>
       <h1>Checkup ${esc(c.id)}: ${esc(device)}</h1>
-      <p>${c.stage === 'intake' ? 'Intake' : 'Pickup'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}${c.signed_at ? ` Signed on ${esc(c.signed_at)} and locked.` : ''}</p>
+      ${pickup ? `<p class="row">Pickup checkup for drop-off checkup ${esc(c.intake_id)}. <button type="button" class="plain" data-open-pair="${esc(c.intake_id)}">Open checkup ${esc(c.intake_id)}</button></p>` : ''}
+      <p>${pickup ? 'Pickup' : 'Intake'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}${c.signed_at ? ` Signed on ${esc(c.signed_at)} and locked.` : ''}</p>
       <p id="summary" class="msg" role="status">${esc(summaryText(c.summary))}</p>
       <details${open && !c.model ? ' open' : ''}><summary>Device and customer</summary>
         <form id="device-form">
-          <label>Brand <input name="brand" maxlength="60" value="${esc(c.brand)}"${open ? '' : ' disabled'}></label>
-          <label>Model <input name="model" required maxlength="80" value="${esc(c.model)}"${open ? '' : ' disabled'}></label>
-          <label>IMEI or serial number <input name="imei_serial" maxlength="40" value="${esc(c.imei_serial)}"${open ? '' : ' disabled'}></label>
-          <label>Ticket number <input name="ticket_ref" maxlength="40" value="${esc(c.ticket_ref)}"${open ? '' : ' disabled'}></label>
-          <label>Customer name <input name="customer_name" maxlength="100" value="${esc(c.customer_name)}"${open ? '' : ' disabled'}></label>
-          <label>Customer phone <input name="customer_phone" type="tel" maxlength="40" value="${esc(c.customer_phone)}"${open ? '' : ' disabled'}></label>
-          ${open ? '<button type="submit">Save details</button>' : ''}
+          ${pickup ? '<p class="hint">These come from the drop-off checkup and stay the same.</p>' : ''}
+          <label>Brand <input name="brand" maxlength="60" value="${esc(c.brand)}"${devOpen ? '' : ' disabled'}></label>
+          <label>Model <input name="model" required maxlength="80" value="${esc(c.model)}"${devOpen ? '' : ' disabled'}></label>
+          <label>IMEI or serial number <input name="imei_serial" maxlength="40" value="${esc(c.imei_serial)}"${devOpen ? '' : ' disabled'}></label>
+          <label>Ticket number <input name="ticket_ref" maxlength="40" value="${esc(c.ticket_ref)}"${devOpen ? '' : ' disabled'}></label>
+          <label>Customer name <input name="customer_name" maxlength="100" value="${esc(c.customer_name)}"${devOpen ? '' : ' disabled'}></label>
+          <label>Customer phone <input name="customer_phone" type="tel" maxlength="40" value="${esc(c.customer_phone)}"${devOpen ? '' : ' disabled'}></label>
+          ${devOpen ? '<button type="submit">Save details</button>' : ''}
         </form>
       </details>
       ${open && c.items.some((i) => i.kind === 'web') ? `<h2>Phone tests</h2>
@@ -426,12 +430,25 @@
         <p class="row"><button type="button" class="primary" data-action="session">Show the QR code</button></p></div>` : ''}
       <h2>Checklist</h2>
       <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
+      ${pickup ? '<section id="compare" class="compare" aria-live="polite"></section>' : ''}
       <section id="condition" class="condition"></section>
       <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : c.signed_at ? '' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
       <section id="signature" class="signature"></section>
-      ${open ? '<p class="hint">The intake report opens here once the checkup is completed.</p>' : `<h2>Intake report</h2><p>Print it or save it as PDF for the customer. The parts list on it is for staff and is left out of the printed copy.</p><p class="row"><a class="button-link" data-action="report" href="/report.html?id=${esc(c.id)}" target="_blank" rel="noopener">Open the intake report</a></p>`}`);
+      ${reportBlockHtml(c, open, pickup)}
+      ${!pickup && c.status === 'completed' ? pickupBlockHtml(c) : ''}`);
     drawCondition(c);
     drawSignature(c);
+    if (pickup) drawCompare(c.id, c.locked);
+    for (const b of root.querySelectorAll('[data-open-pair]')) b.addEventListener('click', () => { stopPolling(); checkupId = Number(b.dataset.openPair); render(); });
+    const startPickup = root.querySelector('[data-action="start-pickup"]');
+    if (startPickup) startPickup.addEventListener('click', async () => {
+      startPickup.disabled = true;
+      try {
+        const p = await api('POST', `/checkups/${c.id}/pickup`, {});
+        stopPolling(); checkupId = p.id; notice(`Pickup checkup ${p.id} started. It uses the same checklist as at drop-off.`);
+      } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
 
     root.querySelector('[data-action="back"]').addEventListener('click', () => { stopPolling(); checkupId = null; render(); });
     onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice('Saved.'); render(); });
@@ -450,6 +467,58 @@
     if (qrBtn) {
       qrBtn.addEventListener('click', () => startPhoneSession(c));
       api('GET', `/checkups/${c.id}/session`).then((s) => { if (s.active && checkupId === c.id) showSessionState(c, s); }).catch(() => {});
+    }
+  }
+
+  function reportBlockHtml(c, open, pickup) {
+    if (open) return `<p class="hint">The ${pickup ? 'before and after report' : 'intake report'} opens here once the checkup is completed.</p>`;
+    const link = `<p class="row"><a class="button-link" data-action="report" href="/report.html?id=${esc(c.id)}" target="_blank" rel="noopener">Open the ${pickup ? 'before and after report' : 'intake report'}</a></p>`;
+    if (pickup) return `<h2>Before and after report</h2><p>Each item at drop-off and at pickup side by side, with your explanations and both signatures. It carries no parts links, so you can print it or save it as PDF for the customer.</p>${link}`;
+    return `<h2>Intake report</h2><p>Print it or save it as PDF for the customer. The parts list on it is for staff and is left out of the printed copy.</p>${link}`;
+  }
+
+  // On a completed intake checkup: start the pickup checkup once the customer has signed,
+  // or open the one that exists.
+  function pickupBlockHtml(c) {
+    if (c.pickup_id) return `<h2>Pickup</h2><p class="row">Pickup checkup ${esc(c.pickup_id)} belongs to this checkup. <button type="button" class="plain" data-open-pair="${esc(c.pickup_id)}">Open checkup ${esc(c.pickup_id)}</button></p>`;
+    if (!c.signed_at) return '<h2>Pickup</h2><p class="hint">The pickup checkup can start once the customer has signed this checkup.</p>';
+    return `<h2>Pickup</h2><p>When the customer collects the device, run the same checklist again. The report then shows both side by side.</p>
+      <p class="row"><button type="button" class="primary" data-action="start-pickup">Start the pickup checkup</button></p>`;
+  }
+
+  // The before and after comparison on a pickup checkup. A flagged item (passed at drop-off,
+  // not now) needs a written explanation before the customer signs. Drawn again after
+  // every answer, without touching the checklist.
+  const CHANGE_LABEL = { same: 'No change', better: 'Better', flagged: 'Passed at drop-off, not now', changed: 'Changed' };
+  const answerLabel = (a, unit) => `${outcomeText(a.outcome)}${a.value === null || a.value === undefined ? '' : `, ${a.value}${unit ? ` ${unit}` : ''}`}`;
+  async function drawCompare(id, locked) {
+    const box = root.querySelector('#compare');
+    if (!box) return;
+    let cmp;
+    try { cmp = await api('GET', `/checkups/${id}/compare`); } catch (err) { box.innerHTML = `<p class="msg bad" role="alert">${esc(err.message)}</p>`; return; }
+    if (checkupId !== id) return;
+    const open = cmp.unexplained.length;
+    box.innerHTML = `<h2>Before and after</h2>
+      <p class="msg ${open ? 'bad' : cmp.flagged.length ? '' : 'good'}" data-compare-msg>${open
+    ? `${open} ${open === 1 ? 'item passed' : 'items passed'} at drop-off and ${open === 1 ? 'does' : 'do'} not pass now. Write what happened for each one before the customer signs.`
+    : cmp.flagged.length ? 'Every flagged item has an explanation.' : 'Nothing that passed at drop-off fails now.'}</p>
+      <div class="table-wrap"><table class="compare-table">
+        <thead><tr><th>Item</th><th>At drop-off</th><th>Now</th><th>Change</th></tr></thead>
+        <tbody>${cmp.items.map((i) => `<tr class="is-${esc(i.change)}"><td>${esc(i.label)}</td><td>${esc(answerLabel(i.intake, i.unit))}</td><td>${esc(answerLabel(i.pickup, i.unit))}</td><td>${esc(CHANGE_LABEL[i.change] || i.change)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${cmp.items.filter((i) => i.change === 'flagged').map((i) => `<form class="explain" data-explain="${esc(i.key)}">
+        <label>What happened to ${esc(i.label)}? <small>Shown on the report the customer signs.</small>
+          <textarea name="text" maxlength="1000" required${locked ? ' disabled' : ''}>${esc(i.explanation ? i.explanation.text : '')}</textarea></label>
+        ${locked ? '' : '<button type="submit">Save the explanation</button>'}
+        <p class="saved" role="status">${i.explanation ? `Saved by ${esc(i.explanation.written_by)}.` : 'No explanation yet.'}</p>
+      </form>`).join('')}`;
+    for (const f of box.querySelectorAll('form[data-explain]')) {
+      f.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const st = f.querySelector('.saved');
+        st.textContent = 'Saving...';
+        try { await api('PUT', `/checkups/${id}/explanations/${encodeURIComponent(f.dataset.explain)}`, { text: f.text.value }); drawCompare(id, locked); } catch (err) { st.textContent = err.message; st.classList.add('bad'); }
+      });
     }
   }
 
@@ -569,6 +638,7 @@
         bindResult(id, next);
         const sum = root.querySelector('#summary');
         if (sum) sum.textContent = summaryText(c.summary);
+        if (c.stage === 'pickup') drawCompare(id, false);
       } catch (err) {
         status.textContent = err.message;
         status.classList.add('bad');

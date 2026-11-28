@@ -9,6 +9,7 @@ const P = require('./sessions');
 const F = require('./photos');
 const G = require('./signatures');
 const R = require('./reports');
+const K = require('./pickup');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -99,9 +100,15 @@ add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.orig
 add('GET', '/checkups/:id/session', 'tech', (c) => P.status(c.id));
 add('DELETE', '/checkups/:id/session', 'tech', (c) => P.stop(c.id));
 add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
-// The intake report of a completed checkup, for staff. It includes the parts needed panel,
-// which the report page shows on screen only and hides when printed.
-add('GET', '/checkups/:id/report', 'tech', (c) => R.intake(c.id));
+// The report of a completed checkup, for staff. The intake report includes the parts needed
+// panel, which the report page shows on screen only and hides when printed. The before and
+// after report of a pickup checkup has no supplier links.
+add('GET', '/checkups/:id/report', 'tech', (c) => R.report(c.id));
+// Pickup: started from a signed intake checkup; the before and after comparison; the staff
+// explanation for an item that passed at drop-off and does not pass now.
+add('POST', '/checkups/:id/pickup', 'tech', (c) => K.start(c.id, who(c)));
+add('GET', '/checkups/:id/compare', 'tech', (c) => K.compare(c.id));
+add('PUT', '/checkups/:id/explanations/:key', 'tech', (c) => K.explain(c.id, c.params.key, c.body, who(c)));
 // Condition photos and damage marks. A photo is sent as the raw JPEG body; the slot comes
 // from the route.
 add('GET', '/checkups/:id/photos', 'tech', (c) => F.list(c.id));

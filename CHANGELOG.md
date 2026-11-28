@@ -4,6 +4,10 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Pickup checkup: on a signed intake checkup, press Start the pickup checkup when the customer collects the device. It runs the same checklist as at drop-off, on the same device, with the phone tests, photos and damage marks.
+- Before and after: the pickup checkup screen shows each item at drop-off and now, side by side. Anything that passed at drop-off and does not pass now is flagged.
+- The customer cannot sign for the pickup until staff has written what happened for each flagged item. The explanations are part of what the customer signs and lock with the checkup.
+- Before and after report: both checkups side by side, the changes and explanations, the condition at drop-off and at pickup, and both signatures. It carries no parts links, so you can print the whole page or save it as PDF for the customer.
 - Intake report: once a checkup is completed, open its report from the checkup screen. It shows your shop details, the device and customer, every result with its note and who answered it, the damage outline and marks, the photos, the customer's signature with the record hash, and the history. Print it or save it as PDF on A4 or Letter paper.
 - The intake report shows staff a parts needed panel with a Find this part link for every failed item and a Copy list button. The panel is left out when you print, so the customer's copy has no supplier links.
 - Customer signature: when a checkup is completed, the customer reads your shop's text and signs on the counter screen with a finger, stylus or mouse. The app keeps the signature, the name, an exact copy of the text they saw, who handed the device over and the time.

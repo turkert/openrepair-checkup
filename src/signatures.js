@@ -1,6 +1,6 @@
 // Customer signature and locking.
 //
-// After the technician completes a checkup, the customer reads the shop's terms text and
+// After the technician completes a checkup (intake or pickup), the customer reads the shop's terms text and
 // signs with a finger or a mouse on the staff device at the counter. The signature is kept
 // as the stroke points (a few KB of JSON in the main database), together with the signer's
 // name, an exact copy of the terms text shown, who handed the device over and when.
@@ -16,6 +16,7 @@
 const crypto = require('node:crypto');
 const db = require('./db');
 const C = require('./checkups');
+const K = require('./pickup');
 const { AppError, getSettings } = require('./services');
 
 const PAD_ASPECT = 3; // the signature pad is three times as wide as it is tall
@@ -47,6 +48,8 @@ function content(id) {
     items: c.items.map((i) => ({ key: i.key, label: i.label, kind: i.kind, required: i.required, unit: i.unit, outcome: i.outcome, value: i.value, note: i.note, source: i.source, detail: i.detail })),
     damage_marks: c.damage_marks,
     photos: db.all('SELECT id, slot, source, bytes, width, height, sha256 FROM photos WHERE checkup_id = ? ORDER BY id', id),
+    // A pickup signature also covers the staff explanations and the intake record hash.
+    ...(c.stage === 'pickup' ? { pickup: K.signedExtra(id) } : {}),
   };
 }
 const hashOf = (id, s) => sha256(canonical({ checkup: content(id), signer_name: s.signer_name, terms_text: s.terms_text, signed_at: s.signed_at, signed_by: s.signed_by }));
@@ -81,6 +84,7 @@ function sign(id, input, by = '') {
   const c = C.get(id);
   if (c.signed_at) throw new AppError('This checkup is already signed', 409);
   if (c.status !== 'completed') throw new AppError('Complete the checkup before the customer signs', 409);
+  if (c.stage === 'pickup') { const why = K.signBlocker(id); if (why) throw why; }
   if (typeof input.signer_name !== 'string' || !tidy(input.signer_name, 100)) throw new AppError('Enter the name of the person signing');
   if (input.agree !== true) throw new AppError('Tick the box to confirm the customer read and accepts the text above the signature');
   const strokes = cleanStrokes(input.strokes);
@@ -89,6 +93,7 @@ function sign(id, input, by = '') {
     const now = db.get('SELECT status, signed_at FROM checkups WHERE id = ?', id); // may have changed since the read above
     if (now.signed_at) throw new AppError('This checkup is already signed', 409);
     if (now.status !== 'completed') throw new AppError('Complete the checkup before the customer signs', 409);
+    if (c.stage === 'pickup') { const why = K.signBlocker(id); if (why) throw why; }
     s.content_hash = hashOf(id, s);
     db.run('INSERT INTO signatures (checkup_id, signer_name, strokes, terms_text, content_hash, signed_by, signed_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       id, s.signer_name, JSON.stringify(strokes), s.terms_text, s.content_hash, s.signed_by, s.signed_at);
