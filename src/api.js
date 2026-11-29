@@ -10,6 +10,7 @@ const F = require('./photos');
 const G = require('./signatures');
 const R = require('./reports');
 const K = require('./pickup');
+const H = require('./shares');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -48,6 +49,10 @@ add('POST', '/t/:token/results/:key', 'public', (c) => P.record(c.params.token, 
 add('POST', '/t/:token/finish', 'public', (c) => P.finish(c.params.token));
 // Only a camera test's photo, and only when the customer chose to send it.
 add('POST', '/t/:token/photos/:key', 'public', (c) => P.photo(c.params.token, c.params.key, c.bytes), { photo: true });
+// The customer's copy of a report, through a private share link made by staff. The code is
+// the only key; a wrong, ended or revoked code is always the same 404 (src/shares.js).
+add('GET', '/r/:code', 'public', (c) => H.view(c.params.code));
+add('GET', '/r/:code/photos/:pid', 'public', (c) => H.photo(c.params.code, c.params.pid));
 add('POST', '/login', 'public', (c) => { const u = A.login(c.body.email, c.body.password, c.ip); c.login(u.id); return u; });
 
 // ---- signed in
@@ -104,6 +109,11 @@ add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
 // panel, which the report page shows on screen only and hides when printed. The before and
 // after report of a pickup checkup has no supplier links.
 add('GET', '/checkups/:id/report', 'tech', (c) => R.report(c.id));
+// Private share links for the customer's copy of a completed checkup's report. The link is
+// shown once when made; staff can list and revoke links.
+add('POST', '/checkups/:id/shares', 'tech', (c) => H.create(c.id, c.body, who(c), c.origin));
+add('GET', '/checkups/:id/shares', 'tech', (c) => H.list(c.id));
+add('DELETE', '/checkups/:id/shares/:sid', 'tech', (c) => H.revoke(c.id, Number(c.params.sid), who(c)));
 // Pickup: started from a signed intake checkup; the before and after comparison; the staff
 // explanation for an item that passed at drop-off and does not pass now.
 add('POST', '/checkups/:id/pickup', 'tech', (c) => K.start(c.id, who(c)));

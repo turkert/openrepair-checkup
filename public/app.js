@@ -98,7 +98,8 @@
     shell(`<h1>Home</h1>
       <p id="health" role="status">${esc(health)}</p>
       <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
-      <p>A private share link for reports, data export and connectors to other apps are not in this version yet. We're working on it.</p>
+      <p>You can also send the customer a private link to the report instead of paper.</p>
+      <p>Data export and connectors to other apps are not in this version yet. We're working on it.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
@@ -435,8 +436,10 @@
       <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : c.signed_at ? '' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
       <section id="signature" class="signature"></section>
       ${reportBlockHtml(c, open, pickup)}
+      ${open ? '' : '<section id="shares" class="shares"></section>'}
       ${!pickup && c.status === 'completed' ? pickupBlockHtml(c) : ''}`);
     drawCondition(c);
+    if (!open) drawShares(c);
     drawSignature(c);
     if (pickup) drawCompare(c.id, c.locked);
     for (const b of root.querySelectorAll('[data-open-pair]')) b.addEventListener('click', () => { stopPolling(); checkupId = Number(b.dataset.openPair); render(); });
@@ -475,6 +478,53 @@
     const link = `<p class="row"><a class="button-link" data-action="report" href="/report.html?id=${esc(c.id)}" target="_blank" rel="noopener">Open the ${pickup ? 'before and after report' : 'intake report'}</a></p>`;
     if (pickup) return `<h2>Before and after report</h2><p>Each item at drop-off and at pickup side by side, with your explanations and both signatures. It carries no parts links, so you can print it or save it as PDF for the customer.</p>${link}`;
     return `<h2>Intake report</h2><p>Print it or save it as PDF for the customer. The parts list on it is for staff and is left out of the printed copy.</p>${link}`;
+  }
+
+  // Private share links: the customer's copy of the report by link instead of on paper. The
+  // link is shown once, right after it is made; the list shows every link with Revoke.
+  const SHARE_STATE = { live: 'Works', expired: 'Ended', revoked: 'Revoked' };
+  const shortTime = (v) => { const d = new Date(v); return v && !Number.isNaN(d.getTime()) ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : String(v || ''); };
+  async function drawShares(c, made = null) {
+    const box = root.querySelector('#shares');
+    if (!box) return;
+    let links = [];
+    try { links = await api('GET', `/checkups/${c.id}/shares`); } catch (err) { box.innerHTML = `<p class="msg bad">${esc(err.message)}</p>`; return; }
+    if (checkupId !== c.id) return;
+    const what = c.stage === 'pickup' ? 'the before and after report' : 'the intake report';
+    box.innerHTML = `<h2>Share link for the customer</h2>
+      <p>Send the customer a private link to ${what} instead of paper. It is read only, carries no parts links and leaves out the customer's phone number. Anyone with the link can read it, so you can end it at any time.</p>
+      <form id="share-form">
+        <label>The link works for <select name="days">
+          <option value="1">1 day</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">No end date</option>
+        </select></label>
+        <label class="choice"><input type="checkbox" name="photos"> Include the condition photos</label>
+        <button type="submit">Make a share link</button>
+      </form>
+      ${made ? `<div class="share-made" role="status"><p><strong>Copy this link now.</strong> It is shown only once.</p>
+        <p class="row"><input class="key" readonly value="${esc(made.url)}" aria-label="Share link" data-share-url> <button type="button" class="plain" data-action="copy-share">Copy</button></p></div>` : ''}
+      ${links.length ? `<div class="table-wrap"><table class="share-links"><thead><tr><th>Made</th><th>Photos</th><th>Ends</th><th>Opened</th><th>State</th><th></th></tr></thead>
+        <tbody>${links.map((l) => `<tr><td>${esc(shortTime(l.created_at))}${l.created_by ? `, ${esc(l.created_by)}` : ''}</td><td>${l.photos ? 'Yes' : 'No'}</td><td>${esc(l.expires_at ? shortTime(l.expires_at) : 'No end date')}</td><td>${esc(l.opened_count)}${l.last_opened_at ? `, last ${esc(shortTime(l.last_opened_at))}` : ''}</td><td>${esc(SHARE_STATE[l.state] || l.state)}${l.revoked_by ? ` by ${esc(l.revoked_by)}` : ''}</td>
+          <td>${l.state === 'live' ? `<button type="button" class="plain" data-revoke-share="${esc(l.id)}">Revoke</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">No share links yet.</p>'}`;
+    const form = box.querySelector('#share-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        const l = await api('POST', `/checkups/${c.id}/shares`, { days: Number(form.days.value), photos: form.photos.checked });
+        await drawShares(c, l);
+      } catch (err) { btn.disabled = false; box.insertAdjacentHTML('beforeend', `<p class="msg bad" role="alert">${esc(err.message)}</p>`); }
+    });
+    const copy = box.querySelector('[data-action="copy-share"]');
+    if (copy) copy.addEventListener('click', async () => {
+      const input = box.querySelector('[data-share-url]');
+      input.select();
+      try { await navigator.clipboard.writeText(input.value); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy it'; }
+    });
+    for (const b of box.querySelectorAll('[data-revoke-share]')) b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await api('DELETE', `/checkups/${c.id}/shares/${b.dataset.revokeShare}`); await drawShares(c); } catch (err) { b.disabled = false; box.insertAdjacentHTML('beforeend', `<p class="msg bad" role="alert">${esc(err.message)}</p>`); }
+    });
   }
 
   // On a completed intake checkup: start the pickup checkup once the customer has signed,

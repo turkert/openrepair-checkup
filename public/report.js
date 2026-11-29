@@ -11,8 +11,17 @@
 // report for staff on screen only. public/report.css hides it when printed, so the
 // customer's copy carries no supplier links. The before and after report has no panel.
 // This file draws no other parts link. Talks only to this app's own address.
+//
+// The same file draws the customer's copy behind a private share link (/r/<code>, page
+// public/share.html). That page does not load public/parts.js, the data has no parts needed
+// panel, and the staff links ("Back to the app") are left out.
 (() => {
   const box = document.getElementById('report');
+  const shareMatch = /^\/r\/([A-Za-z0-9_-]{32})$/.exec(location.pathname);
+  const shareCode = shareMatch ? shareMatch[1] : null;
+  const photoSrc = (c, p) => (shareCode ? `/api/r/${shareCode}/photos/${encodeURIComponent(p.id)}` : `/api/checkups/${encodeURIComponent(c.id)}/photos/${encodeURIComponent(p.id)}/image`);
+  const backLink = () => (shareCode ? '' : ' <a class="plain-link" href="/">Back to the app</a>');
+  const noPhotos = () => (shareCode ? 'Photos are not part of this link. The shop keeps them.' : 'No photos.');
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const OUTCOME = { pass: 'Pass', fail: 'Fail', not_tested: 'Not tested', not_supported: 'Not possible on this phone' };
   const ACTION = { completed: 'Completed', reopened: 'Reopened', signed: 'Signed by the customer', note: 'Correction note' };
@@ -72,9 +81,9 @@
         <ol class="marks">${marks.length ? marks.map((m) => `<li>${esc(P.kindLabel(m.kind))}, ${m.side === 'front' ? 'front' : 'back'}${m.note ? `: ${esc(m.note)}` : ''}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
       </div>
       ${photos.length ? `<ul class="photos report-photos">${photos.map((p) => `<li>
-        <img src="/api/checkups/${esc(c.id)}/photos/${esc(p.id)}/image" alt="${esc(P.slotLabel(p.slot, c.items))}" width="${esc(p.width)}" height="${esc(p.height)}">
+        <img src="${esc(photoSrc(c, p))}" alt="${esc(P.slotLabel(p.slot, c.items))}" width="${esc(p.width)}" height="${esc(p.height)}">
         <span>${esc(P.slotLabel(p.slot, c.items))}${p.source === 'device' ? ", from the customer's phone" : ''}</span>
-      </li>`).join('')}</ul>` : '<p class="muted">No photos.</p>'}
+      </li>`).join('')}</ul>` : `<p class="muted">${esc(noPhotos())}</p>`}
     </section>`;
   }
 
@@ -102,12 +111,13 @@
     const device = [c.brand, c.model].filter(Boolean).join(' ');
     const contact = [r.shop.address, r.shop.phone, r.shop.email].filter(Boolean);
     const s = c.summary;
+    const staff = !shareCode && !!r.parts_needed;
     document.title = `Checkup ${c.id} report`;
     box.innerHTML = `<div class="report-tools no-print">
-        <p class="row"><button type="button" class="primary" data-action="print">Print or save as PDF</button> <a class="plain-link" href="/">Back to the app</a></p>
-        <p class="hint">The parts list below is for staff only. It is left out when you print.</p>
+        <p class="row"><button type="button" class="primary" data-action="print">Print or save as PDF</button>${backLink()}</p>
+        <p class="hint">${staff ? 'The parts list below is for staff only. It is left out when you print.' : esc(shareHint(r))}</p>
       </div>
-      <div class="no-print" data-parts></div>
+      ${staff ? '<div class="no-print" data-parts></div>' : ''}
       <header class="report-head">
         <div><strong class="report-shop">${esc(r.shop.name)}</strong>${contact.length ? `<br><span>${contact.map(esc).join('<br>')}</span>` : ''}</div>
         <div class="report-meta"><span>Checkup ${esc(c.id)}</span>${c.ticket_ref ? `<br><span>Ticket ${esc(c.ticket_ref)}</span>` : ''}<br><span>${esc(when(c.completed_at, tz))}</span></div>
@@ -127,9 +137,11 @@
       ${historyHtml(r.history, tz)}
       <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>`;
 
-    const parts = box.querySelector('[data-parts]');
-    parts.innerHTML = window.OrcParts.partsNeededHtml(r.parts_needed);
-    window.OrcParts.bind(parts, r.parts_needed);
+    if (staff) {
+      const parts = box.querySelector('[data-parts]');
+      parts.innerHTML = window.OrcParts.partsNeededHtml(r.parts_needed);
+      window.OrcParts.bind(parts, r.parts_needed);
+    }
     if (r.signature) box.querySelector('[data-signature]').innerHTML = window.OrcSignature.strokesSvg(r.signature.strokes, `Signature of ${r.signature.signer_name}`);
     box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
   }
@@ -167,8 +179,8 @@
     const k = cmp.counts;
     document.title = `Checkup ${b.id} before and after report`;
     box.innerHTML = `<div class="report-tools no-print">
-        <p class="row"><button type="button" class="primary" data-action="print">Print or save as PDF</button> <a class="plain-link" href="/">Back to the app</a></p>
-        <p class="hint">This report carries no parts links, so the whole page can go to the customer.</p>
+        <p class="row"><button type="button" class="primary" data-action="print">Print or save as PDF</button>${backLink()}</p>
+        <p class="hint">${shareCode ? esc(shareHint(r)) : 'This report carries no parts links, so the whole page can go to the customer.'}</p>
       </div>
       <header class="report-head">
         <div><strong class="report-shop">${esc(r.shop.name)}</strong>${contact.length ? `<br><span>${contact.map(esc).join('<br>')}</span>` : ''}</div>
@@ -202,7 +214,26 @@
     box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
   }
 
+  // The line at the top of the customer's copy.
+  function shareHint(r) {
+    const until = r.share && r.share.expires_at ? ` This link works until ${when(r.share.expires_at, r.shop.timezone)}.` : '';
+    return `Your copy of this report from ${r.shop.name || 'the shop'}. Keep it private: anyone with this link can read it.${until}`;
+  }
+
+  // The customer's copy behind a share link. Every failure reads the same.
+  async function loadShared() {
+    const fail = (m) => { box.innerHTML = `<h1>Checkup report</h1><p class="msg bad" role="alert">${esc(m)}</p>`; };
+    try {
+      const res = await fetch(`/api/r/${shareCode}`, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) return fail((data && data.error) || 'This report link does not work. Ask the shop for a new link.');
+      draw(data);
+    } catch { fail('The shop\'s app did not answer. Try again in a moment.'); }
+  }
+
   async function load() {
+    if (shareCode) return loadShared();
+    if (/^\/r\//.test(location.pathname)) { box.innerHTML = '<h1>Checkup report</h1><p class="msg bad" role="alert">This report link does not work. Ask the shop for a new link.</p>'; return; }
     const id = Number(new URLSearchParams(location.search).get('id'));
     if (!Number.isInteger(id) || id < 1) { box.innerHTML = '<h1>Checkup report</h1><p class="msg bad" role="alert">No checkup was given. Open the report from a checkup.</p>'; return; }
     try {

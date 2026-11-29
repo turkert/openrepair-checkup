@@ -4,6 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Private share link: on a completed checkup, make a link to the customer's copy of the report and send it instead of paper. For an intake checkup it shows the intake report, for a pickup checkup the before and after report. The link is shown once; copy it then.
+- A share link is read only and carries no parts links. It leaves out the customer's phone number and shows only the last four characters of the IMEI or serial. Photos are shown only when you tick the box when making the link. Choose how long it works, from 1 day to 1 year or with no end date.
+- The checkup screen lists every share link with how often it was opened. Revoke a link at any time; it never works again. Search engines are told not to list shared reports.
 - Pickup checkup: on a signed intake checkup, press Start the pickup checkup when the customer collects the device. It runs the same checklist as at drop-off, on the same device, with the phone tests, photos and damage marks.
 - Before and after: the pickup checkup screen shows each item at drop-off and now, side by side. Anything that passed at drop-off and does not pass now is flagged.
 - The customer cannot sign for the pickup until staff has written what happened for each flagged item. The explanations are part of what the customer signs and lock with the checkup.

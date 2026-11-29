@@ -33,7 +33,7 @@ This project is at the start. The table shows what works today. Everything else 
 | Customer signature at pickup. Any item that passed at drop-off and does not pass now is flagged, and staff writes what happened for each one before the customer can sign. The explanations are part of what the customer signs | Works |
 | Intake report: one page with the shop, the device, every result, the damage outline and photos, the customer's signature with the record hash and the history. Print it or save it as PDF on A4 or Letter | Works |
 | Before and after report at pickup: each item at drop-off and at pickup side by side with the change, the staff explanations, the condition and both signatures. It carries no supplier links, so the whole page can go to the customer | Works |
-| Private share link for reports | We're working on it |
+| Private share link for reports: staff makes a link to the intake report or the before and after report and sends it to the customer instead of paper. Read only, no supplier links, no customer phone number, the IMEI or serial shortened to its last four characters, photos only when staff ticks the box, an end date of 1 day to 1 year or none, and Revoke at any time. Search engines are told not to list it | Works |
 | "Find this part" on every failed item of a checkup | Works |
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
 | Data export (JSON and CSV) | We're working on it |

@@ -127,6 +127,23 @@ const MIGRATIONS = [
   CREATE TRIGGER explanations_locked_update BEFORE UPDATE ON pickup_explanations WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
   CREATE TRIGGER explanations_locked_delete BEFORE DELETE ON pickup_explanations WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
   `,
+  // Private share links for the customer's copy of a report. Only the SHA-256 of the code is
+  // kept. A link is never deleted: it is revoked, and once revoked it stays revoked. What a
+  // link shows (which checkup, with or without photos, until when) is fixed when it is made.
+  `
+  CREATE TABLE share_links (
+    id INTEGER PRIMARY KEY, checkup_id INTEGER NOT NULL REFERENCES checkups(id),
+    code_hash TEXT NOT NULL UNIQUE, with_photos INTEGER NOT NULL DEFAULT 0 CHECK (with_photos IN (0, 1)),
+    expires_at TEXT, created_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+    revoked_at TEXT, revoked_by TEXT NOT NULL DEFAULT '', opened_count INTEGER NOT NULL DEFAULT 0, last_opened_at TEXT);
+  CREATE INDEX share_links_checkup ON share_links(checkup_id);
+  CREATE TRIGGER share_links_no_delete BEFORE DELETE ON share_links BEGIN SELECT RAISE(ABORT, 'Share links are revoked, never deleted'); END;
+  CREATE TRIGGER share_links_fixed BEFORE UPDATE ON share_links
+    WHEN NEW.checkup_id IS NOT OLD.checkup_id OR NEW.code_hash IS NOT OLD.code_hash OR NEW.with_photos IS NOT OLD.with_photos
+      OR NEW.expires_at IS NOT OLD.expires_at OR NEW.created_at IS NOT OLD.created_at OR NEW.created_by IS NOT OLD.created_by
+      OR (OLD.revoked_at IS NOT NULL AND (NEW.revoked_at IS NOT OLD.revoked_at OR NEW.revoked_by IS NOT OLD.revoked_by))
+    BEGIN SELECT RAISE(ABORT, 'Share links are revoked, never deleted'); END;
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

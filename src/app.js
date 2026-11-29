@@ -27,13 +27,18 @@ async function handle(request, serveAsset, ip = '') {
     res = Response.json(h, { status: h.ok ? 200 : 503 });
   } else if (path.startsWith('/api/')) res = await handleApi(request, path.slice(4), ip);
   else if (/^\/t\/[^/]+$/.test(path)) res = await serveAsset('/test.html', request); // the phone test page
+  else if (/^\/r\/[^/]+$/.test(path)) res = await serveAsset('/share.html', request); // the customer's copy by share link
   else res = await serveAsset(path === '/' ? '/index.html' : path, request);
 
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
-  if (path === '/health' || path.startsWith('/api/') || path.startsWith('/t/')) out.headers.set('Cache-Control', 'no-store');
-  // The phone test link carries its token in the address, so it is never sent on as a referrer.
-  if (path.startsWith('/t/') || path.startsWith('/api/t/')) out.headers.set('Referrer-Policy', 'no-referrer');
+  const linkPage = path.startsWith('/t/') || path.startsWith('/api/t/') || path.startsWith('/r/') || path.startsWith('/api/r/');
+  if (path === '/health' || path.startsWith('/api/') || linkPage) out.headers.set('Cache-Control', 'no-store');
+  // The phone test link and the report share link carry their code in the address, so it is
+  // never sent on as a referrer.
+  if (linkPage) out.headers.set('Referrer-Policy', 'no-referrer');
+  // A shared report is private: search engines must never list it.
+  if (path.startsWith('/r/') || path.startsWith('/api/r/') || path === '/share.html') out.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   return out;
 }
 

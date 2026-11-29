@@ -128,3 +128,7 @@ table.compare-table tr.is-flagged td:last-child { color: var(--bad); }
 table.compare-table tr.is-better td:last-child { color: var(--good); }
 form.explain { border-left: 4px solid var(--bad); padding-left: .75rem; margin: 1rem 0; }
 form.explain textarea { min-height: 4rem; }
+
+/* Share links on a completed checkup */
+.share-made { border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem; margin: .75rem 0; }
+.share-made .row input { flex: 1 1 16rem; min-width: 0; }
