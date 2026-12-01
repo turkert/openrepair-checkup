@@ -125,8 +125,8 @@ async function photo(code, photoId) {
   if (!l.with_photos || !/^[1-9]\d{0,15}$/.test(String(photoId))) throw gone();
   const c = db.get('SELECT id, stage, pair_id FROM checkups WHERE id = ?', l.checkup_id);
   const ids = c.stage === 'pickup' ? [c.id, c.pair_id] : [c.id];
-  const p = db.get('SELECT checkup_id FROM photos WHERE id = ?', Number(photoId));
-  if (!p || !ids.includes(p.checkup_id)) throw gone();
+  const p = db.get('SELECT checkup_id, purged_at FROM photos WHERE id = ?', Number(photoId));
+  if (!p || p.purged_at || !ids.includes(p.checkup_id)) throw gone(); // a removed photo gets the same 404
   reportFor(l); // the report itself must still be available
   return F.image(p.checkup_id, Number(photoId));
 }

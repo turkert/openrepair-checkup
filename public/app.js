@@ -78,7 +78,7 @@
   }
 
   // ---- signed in
-  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
+  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
     root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
@@ -99,7 +99,8 @@
       <p id="health" role="status">${esc(health)}</p>
       <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
       <p>You can also send the customer a private link to the report instead of paper.</p>
-      <p>Data export and connectors to other apps are not in this version yet. We're working on it.</p>
+      <p>A manager can export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
+      <p>Connectors to other apps are not in this version yet. We're working on it.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
@@ -173,6 +174,96 @@
           render();
         });
         root.querySelector('#edit-user input').focus();
+      });
+    }
+  }
+
+  // ---- export and the keep-photos rule
+  // Each download is one page. A repeat press of the same button carries on after the last
+  // page, until there is nothing more; changing the dates starts again.
+  const exportNext = { json: null, csv: null, zip: null };
+  let exportRange = '';
+  const EXPORTS = [['json', 'checkups.json', 'Checkups as JSON'], ['csv', 'checkups.csv', 'Checklist rows as CSV'], ['zip', 'photos.zip', 'Photos as ZIP']];
+
+  async function download(kind, file, from, to) {
+    const range = `${from}|${to}`;
+    if (range !== exportRange) { exportRange = range; for (const k of Object.keys(exportNext)) exportNext[k] = null; }
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    if (exportNext[kind]) q.set('after_id', exportNext[kind]);
+    const res = await fetch(`/api/export/${file}?${q}`);
+    if (!res.ok) {
+      let msg = 'The export did not work. Try again.';
+      try { msg = (await res.json()).error || msg; } catch { /* keep the plain text */ }
+      if (res.status === 401) { state.user = null; render(); }
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const name = (/filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '') || [])[1] || file;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    exportNext[kind] = res.headers.get('x-next-after-id');
+    return { name, more: !!exportNext[kind] };
+  }
+
+  async function exportView() {
+    const r = await api('GET', '/retention');
+    const [from, to] = exportRange ? exportRange.split('|') : ['', ''];
+    const last = r.last_run ? `${r.last_run.at.replace('T', ' ').slice(0, 16)} UTC, ${r.last_run.by === 'schedule' ? 'on schedule' : `by ${r.last_run.by}`}, ${r.last_run.removed} removed` : 'Not run yet';
+    shell(`<h1>Export</h1>
+      <p class="hint">Your data, in files you can open anywhere. Leave the dates empty to export everything. Dates are days in UTC and count when the checkup was started.</p>
+      <form id="export-form">
+        <label>From <input name="from" type="date" value="${esc(from)}"></label>
+        <label>To <input name="to" type="date" value="${esc(to)}"></label>
+      </form>
+      <p class="export-buttons">${EXPORTS.map(([k, , label]) => `<button type="button" class="primary" data-export="${k}">${esc(label)}${exportNext[k] ? ' (next part)' : ''}</button>`).join(' ')}</p>
+      <p class="saved" data-export-state role="status"></p>
+      <p class="hint">Large exports come in parts of up to 200 checkups (or 200 photos). When a part is not the last one, press the same button again for the next part. The JSON file holds everything: device and customer details, every result, photo details with their SHA-256, signatures, staff explanations, the history, share links (never their codes), your settings and every template version. Parts links are not part of the export.</p>
+      <h2>Keep-photos rule</h2>
+      <p>${r.months ? `Photos are kept for ${esc(r.months)} month${r.months === 1 ? '' : 's'}. Older photos are removed once a day.` : 'Photos are kept until you delete them. Set "Keep photos for" in Shop settings to remove old photos automatically.'}</p>
+      <div class="table-wrap"><table>
+        <tbody>
+          <tr><th scope="row">Due for removal now</th><td>${esc(r.due)}</td></tr>
+          <tr><th scope="row">Photos kept</th><td>${esc(r.kept)}</td></tr>
+          <tr><th scope="row">Removed so far</th><td>${esc(r.removed)}</td></tr>
+          <tr><th scope="row">Last run</th><td>${esc(last)}</td></tr>
+        </tbody>
+      </table></div>
+      <p class="hint">A removed photo's record stays: what it showed, its size and its SHA-256, so a signed checkup still shows as unchanged. Each checkup that lost photos gets a note in its history.</p>
+      ${can('admin') ? '<p><button type="button" data-action="run-retention">Run it now</button></p>' : ''}`);
+    const form = root.querySelector('#export-form');
+    const stateBox = root.querySelector('[data-export-state]');
+    for (const b of root.querySelectorAll('[data-export]')) {
+      b.addEventListener('click', async () => {
+        const [, file] = EXPORTS.find(([k]) => k === b.dataset.export);
+        const f = formData(form);
+        stateBox.classList.remove('bad');
+        if (f.from && f.to && f.from > f.to) { stateBox.textContent = 'The from date must not be after the to date.'; stateBox.classList.add('bad'); return; }
+        b.disabled = true;
+        stateBox.textContent = 'Preparing the file...';
+        try {
+          const out = await download(b.dataset.export, file, f.from || '', f.to || '');
+          for (const x of root.querySelectorAll('[data-export]')) {
+            const [k, , label] = EXPORTS.find(([key]) => key === x.dataset.export);
+            x.textContent = `${label}${exportNext[k] ? ' (next part)' : ''}`;
+          }
+          stateBox.textContent = out.more ? `Saved ${out.name}. There is more: press the same button again for the next part.` : `Saved ${out.name}.`;
+        } catch (err) { stateBox.textContent = err.message; stateBox.classList.add('bad'); }
+        b.disabled = false;
+      });
+    }
+    const runBtn = root.querySelector('[data-action="run-retention"]');
+    if (runBtn) {
+      runBtn.addEventListener('click', async () => {
+        runBtn.disabled = true;
+        try {
+          const out = await api('POST', '/retention/run', {});
+          notice(out.months ? `${out.removed} photo${out.removed === 1 ? '' : 's'} removed.${out.more ? ' More are due; they go on the next run.' : ''}` : 'The keep-photos rule is off, so nothing was removed.');
+        } catch (err) { notice(err.message, 'bad'); }
+        render();
       });
     }
   }
@@ -710,7 +801,7 @@
     onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
   }
 
-  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, keys: keysView, account: accountView };
+  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, account: accountView };
 
   async function render() {
     try {

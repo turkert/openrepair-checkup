@@ -128,7 +128,8 @@ function get(id) {
     template: { id: tpl.id, name: tpl.name, version: tpl.version },
     created_by: c.created_by, created_at: c.created_at, updated_at: c.updated_at, completed_at: c.completed_at,
     damage_marks: parseMarks(c.damage_marks),
-    photos: db.all('SELECT id, slot, source, width, height, bytes, created_by, created_at FROM photos WHERE checkup_id = ? ORDER BY id', id),
+    photos: db.all('SELECT id, slot, source, width, height, bytes, created_by, created_at, purged_at FROM photos WHERE checkup_id = ? ORDER BY id', id)
+      .map((p) => ({ ...p, purged: !!p.purged_at, purged_at: p.purged_at || null })),
     summary: { items: items.length, pass: count('pass'), fail: count('fail'), not_tested: count('not_tested'), not_supported: count('not_supported'), no_answer: items.filter((i) => !i.outcome).length, required_missing: missing },
     items,
   };

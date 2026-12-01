@@ -11,6 +11,8 @@ const G = require('./signatures');
 const R = require('./reports');
 const K = require('./pickup');
 const H = require('./shares');
+const E = require('./exports');
+const Z = require('./retention');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -126,6 +128,14 @@ add('POST', '/checkups/:id/photos/:slot', 'tech', (c) => F.add(c.id, c.params.sl
 add('GET', '/checkups/:id/photos/:pid/image', 'tech', (c) => F.image(c.id, Number(c.params.pid)));
 add('DELETE', '/checkups/:id/photos/:pid', 'tech', (c) => F.remove(c.id, Number(c.params.pid)));
 add('PUT', '/checkups/:id/marks', 'tech', (c) => F.setMarks(c.id, c.body));
+
+// Data export for managers and API keys: JSON, CSV and the photos as a ZIP, in pages
+// (X-Next-After-Id). The keep-photos rule: its state, and an admin can run it now.
+add('GET', '/export/checkups.json', 'manager', (c) => E.json(c.query, who(c)));
+add('GET', '/export/checkups.csv', 'manager', (c) => E.csv(c.query));
+add('GET', '/export/photos.zip', 'manager', (c) => E.photos(c.query));
+add('GET', '/retention', 'manager', () => Z.status());
+add('POST', '/retention/run', 'admin', (c) => Z.run({ by: who(c) || 'API key' }));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
 // no other parameter is read.

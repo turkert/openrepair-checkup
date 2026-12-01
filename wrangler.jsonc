@@ -27,5 +27,8 @@
 
   // Optional: add SETUP_CODE as a secret in the Cloudflare dashboard so only you can create the first account.
 
+  // Once a day: the shop's keep-photos rule (Shop settings, "Keep photos for"). Free plan includes Cron Triggers.
+  "triggers": { "crons": ["23 3 * * *"] },
+
   "observability": { "enabled": true }
 }

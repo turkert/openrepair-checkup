@@ -28,7 +28,7 @@ const MARK_SIDES = Object.freeze(['front', 'back']);
 const MARK_FIELDS = Object.freeze(['side', 'x', 'y', 'kind', 'note']);
 const MAX_MARKS = 40;
 
-const meta = (p) => ({ id: p.id, slot: p.slot, source: p.source, width: p.width, height: p.height, bytes: p.bytes, created_by: p.created_by, created_at: p.created_at });
+const meta = (p) => ({ id: p.id, slot: p.slot, source: p.source, width: p.width, height: p.height, bytes: p.bytes, created_by: p.created_by, created_at: p.created_at, purged: !!p.purged_at, purged_at: p.purged_at || null });
 const month = () => new Date().toISOString().slice(0, 7);
 
 function needOpen(checkupId) {
@@ -86,6 +86,8 @@ function find(checkupId, photoId) {
 // The photo itself, as a JPEG response that browsers and caches never keep.
 async function image(checkupId, photoId) {
   const p = find(checkupId, photoId);
+  // Removed under the shop's keep-photos rule (src/retention.js). The row stays for the record.
+  if (p.purged_at) throw new AppError('This photo was removed under the shop\'s keep-photos rule', 410);
   const bytes = await media.get(p.bucket, p.blob_key);
   if (!bytes) throw new AppError('Photo not found', 404);
   return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Content-Disposition': `inline; filename="checkup-${Number(checkupId)}-photo-${p.id}.jpg"` } });

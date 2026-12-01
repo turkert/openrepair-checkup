@@ -93,6 +93,7 @@ ul.photos li { display: grid; gap: .35rem; align-content: start; font-size: .9re
 ul.photos li.none { grid-column: 1 / -1; }
 ul.photos img { display: block; width: 100%; height: 8rem; object-fit: cover; border-radius: .4rem; border: 1px solid var(--line); background: var(--soft); }
 ul.photos button { justify-self: start; }
+.photo-removed { display: grid; place-items: center; height: 8rem; border: 2px dashed var(--line); border-radius: .4rem; font-size: .9rem; opacity: .8; text-align: center; }
 .outlines { display: flex; flex-wrap: wrap; gap: 1rem; }
 figure.outline { margin: 0; display: grid; gap: .25rem; justify-items: center; }
 figure.outline svg { width: 7.5rem; height: 15rem; touch-action: manipulation; }

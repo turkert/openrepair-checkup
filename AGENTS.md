@@ -30,6 +30,8 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/pickup.js` | Pickup checkups, the before and after comparison, the flag rule and the staff explanations |
 | `src/shares.js` | Private share links: the customer's copy of a report by `/r/<code>`, read only, revocable, no supplier links. See rule 17 |
 | `src/reports.js` | The report data for `public/report.html`: the intake report with the parts needed panel, and the before and after report with no supplier links |
+| `src/exports.js` | Data export: JSON, CSV and the photos ZIP (its own small ZIP writer). Never loads `src/parts.js`; no parts links in any export |
+| `src/retention.js` | The keep-photos rule: run daily by the Cron Trigger (`scheduled()` in `src/worker.mjs`) and a timer in `server.js`. See rule 18 |
 | `src/media.js` | The photo store and the JPEG check that removes metadata |
 | `src/sessions.js` | Phone test sessions: the one-time QR link and what the phone may see and send |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
@@ -64,6 +66,8 @@ Run the tests on both runtimes when you touch the database, the request handler 
 16. **Photos are checked, stripped and kept private.** Photos arrive as raw JPEG bodies only. `src/media.js` checks every one and removes its metadata before it is stored; never store the bytes a client sent as they came. Photo bytes live in the photo store, never in the main database. Photos are served with `no-store` only to signed in staff, or through a share link that staff made with the photos box ticked (`src/shares.js`, the checkup or checkups of that report only); never on the phone test pages, and never with a parts link. The phone may send one photo per camera test and nothing else.
 
 17. **Share links show the customer's copy only.** `src/shares.js` never loads `src/parts.js` and never returns the parts needed panel, the customer's phone number or the full IMEI or serial. Only the SHA-256 of a code is stored. A wrong, ended or revoked code, and a report that is no longer available, all answer with the same 404. The share page (`public/share.html`) never loads `public/parts.js`. Share pages and their API answers are sent with no-store, no-referrer and a noindex header. Links are revoked, never deleted, and what a link shows is fixed when it is made (database triggers in migration 9).
+
+18. **The keep-photos rule keeps the record.** `src/retention.js` removes a photo's bytes from the photo store first and only then sets `purged_at`; the photo row, its SHA-256 and everything the signature covers stay. `purged_at` is not part of `content()` in `src/signatures.js`. On a signed checkup the database lets only `purged_at` change, once, and never deletes a photo row (migration 10). Each checkup that lost photos gets one `note` in its audit log. Exports (`src/exports.js`) carry no parts links, never return a share code, and quote CSV cells that start like a formula.
 
 ## When you change behaviour
 

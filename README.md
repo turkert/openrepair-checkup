@@ -36,7 +36,8 @@ This project is at the start. The table shows what works today. Everything else 
 | Private share link for reports: staff makes a link to the intake report or the before and after report and sends it to the customer instead of paper. Read only, no supplier links, no customer phone number, the IMEI or serial shortened to its last four characters, photos only when staff ticks the box, an end date of 1 day to 1 year or none, and Revoke at any time. Search engines are told not to list it | Works |
 | "Find this part" on every failed item of a checkup | Works |
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
-| Data export (JSON and CSV) | We're working on it |
+| Data export for managers: everything as JSON, one row per checklist item as CSV, and the photos as a ZIP with their SHA-256 values, for all dates or a date range. Parts links are not part of the export | Works |
+| Keep-photos rule: set how many months to keep photos and the app removes older photo files once a day. The record of each photo stays, so signed checkups still check | Works |
 | REST API, webhooks, MCP server for Claude and ChatGPT | We're working on it |
 | Link to OpenRepairPOS tickets | We're working on it |
 
@@ -80,7 +81,7 @@ Your data is saved in `./data`. Back that folder up. Set the `SETUP_CODE` enviro
 
 - OpenRepair Checkup collects nothing from your shop. There is no telemetry, no analytics and no call to any server of ours.
 - The only outbound calls are to services you set up yourself, such as your own webhooks.
-- Everything can be exported. We're working on the export screen.
+- Everything can be exported from the Export page: JSON, CSV and a ZIP of the photos.
 
 ## Parts supplier
 

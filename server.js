@@ -73,5 +73,10 @@ if (require.main === module) {
   server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
     console.log(`OpenRepair Checkup running at http://localhost:${PORT}`);
   });
+  // The keep-photos rule: 5 minutes after start, then every 12 hours (a Cron Trigger does
+  // this on Cloudflare). unref() lets the process end normally.
+  const retention = () => require('./src/retention').run({ by: 'schedule' }).catch((e) => console.error(e));
+  setTimeout(retention, 5 * 60 * 1000).unref();
+  setInterval(retention, 12 * 60 * 60 * 1000).unref();
 }
 module.exports = server;

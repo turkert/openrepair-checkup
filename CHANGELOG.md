@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Export page for managers: download everything as JSON, one row per checklist item as CSV for a spreadsheet, and the photos as a ZIP with a manifest of their SHA-256 values. Pick a date range or leave it empty for everything. Large exports come in parts; press the same button again for the next part. API keys can use the same export addresses.
+- Keep-photos rule: with "Keep photos for" set in Shop settings, the app removes photos older than that many months once a day. The record of each removed photo stays, so a signed checkup still shows as unchanged, and the checkup's history gets a note. The Export page shows how many photos are due, kept and removed, and an admin can run the rule at once.
 - Private share link: on a completed checkup, make a link to the customer's copy of the report and send it instead of paper. For an intake checkup it shows the intake report, for a pickup checkup the before and after report. The link is shown once; copy it then.
 - A share link is read only and carries no parts links. It leaves out the customer's phone number and shows only the last four characters of the IMEI or serial. Photos are shown only when you tick the box when making the link. Choose how long it works, from 1 day to 1 year or with no end date.
 - The checkup screen lists every share link with how often it was opened. Revoke a link at any time; it never works again. Search engines are told not to list shared reports.

@@ -18,6 +18,9 @@
   const TARGET_BYTES = 200000;
   const kindLabel = (k) => (KINDS.find((x) => x[0] === k) || [k, k])[1];
 
+  // A photo whose bytes were removed under the shop's keep-photos rule. Its record stays.
+  const removedBox = () => '<span class="photo-removed" role="img" aria-label="Photo removed under the keep-photos rule">Photo removed</span>';
+
   function slotLabel(slot, items) {
     const own = SLOTS.find((s) => s[0] === slot);
     if (own) return own[1];
@@ -91,7 +94,7 @@
       </form>
       <p class="saved" data-photo-state role="status"></p>` : ''}
       <ul class="photos">${photos.length ? photos.map((p) => `<li>
-        <a href="/api/checkups/${esc(c.id)}/photos/${esc(p.id)}/image" target="_blank" rel="noopener"><img src="/api/checkups/${esc(c.id)}/photos/${esc(p.id)}/image" alt="${esc(slotLabel(p.slot, c.items))}" loading="lazy" width="${esc(p.width)}" height="${esc(p.height)}"></a>
+        ${p.purged ? removedBox() : `<a href="/api/checkups/${esc(c.id)}/photos/${esc(p.id)}/image" target="_blank" rel="noopener"><img src="/api/checkups/${esc(c.id)}/photos/${esc(p.id)}/image" alt="${esc(slotLabel(p.slot, c.items))}" loading="lazy" width="${esc(p.width)}" height="${esc(p.height)}"></a>`}
         <span>${esc(slotLabel(p.slot, c.items))}<br><small>${esc(p.created_by)}, ${esc(p.created_at)}</small></span>
         ${open ? `<button type="button" class="plain" data-delete-photo="${esc(p.id)}">Delete</button>` : ''}
       </li>`).join('') : '<li class="none">No photos yet.</li>'}</ul>
@@ -162,5 +165,5 @@
     }
   }
 
-  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, outlineSvg, SLOTS, KINDS, MAX_EDGE };
+  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, outlineSvg, removedBox, SLOTS, KINDS, MAX_EDGE };
 })(typeof window !== 'undefined' ? window : globalThis);

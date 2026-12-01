@@ -81,7 +81,7 @@
         <ol class="marks">${marks.length ? marks.map((m) => `<li>${esc(P.kindLabel(m.kind))}, ${m.side === 'front' ? 'front' : 'back'}${m.note ? `: ${esc(m.note)}` : ''}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
       </div>
       ${photos.length ? `<ul class="photos report-photos">${photos.map((p) => `<li>
-        <img src="${esc(photoSrc(c, p))}" alt="${esc(P.slotLabel(p.slot, c.items))}" width="${esc(p.width)}" height="${esc(p.height)}">
+        ${p.purged ? P.removedBox() : `<img src="${esc(photoSrc(c, p))}" alt="${esc(P.slotLabel(p.slot, c.items))}" width="${esc(p.width)}" height="${esc(p.height)}">`}
         <span>${esc(P.slotLabel(p.slot, c.items))}${p.source === 'device' ? ", from the customer's phone" : ''}</span>
       </li>`).join('')}</ul>` : `<p class="muted">${esc(noPhotos())}</p>`}
     </section>`;

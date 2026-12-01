@@ -144,6 +144,22 @@ const MIGRATIONS = [
       OR (OLD.revoked_at IS NOT NULL AND (NEW.revoked_at IS NOT OLD.revoked_at OR NEW.revoked_by IS NOT OLD.revoked_by))
     BEGIN SELECT RAISE(ABORT, 'Share links are revoked, never deleted'); END;
   `,
+  // The keep-photos rule. When a photo's bytes are removed under the shop's rule, its row
+  // stays with purged_at set, so the signed record (which covers the SHA-256, not the bytes)
+  // still checks. On a signed checkup the only change allowed to a photo row is setting
+  // purged_at once, and a signed photo row is never deleted.
+  `
+  ALTER TABLE photos ADD COLUMN purged_at TEXT;
+  CREATE INDEX photos_created ON photos(created_at) WHERE purged_at IS NULL;
+  CREATE TRIGGER photos_locked_update BEFORE UPDATE ON photos
+    WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL
+      AND NOT (OLD.purged_at IS NULL AND NEW.purged_at IS NOT NULL
+        AND NEW.id IS OLD.id AND NEW.checkup_id IS OLD.checkup_id AND NEW.slot IS OLD.slot AND NEW.source IS OLD.source
+        AND NEW.bucket IS OLD.bucket AND NEW.blob_key IS OLD.blob_key AND NEW.bytes IS OLD.bytes AND NEW.width IS OLD.width
+        AND NEW.height IS OLD.height AND NEW.sha256 IS OLD.sha256 AND NEW.created_by IS OLD.created_by AND NEW.created_at IS OLD.created_at)
+    BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  CREATE TRIGGER photos_locked_delete BEFORE DELETE ON photos WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.
