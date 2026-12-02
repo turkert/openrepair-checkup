@@ -1,6 +1,6 @@
 # OpenRepair Checkup
 
-**Deploy:** one click to Cloudflare · **License:** MIT · **Status:** early development
+**Deploy:** one click to Cloudflare · **License:** MIT · **Status:** early development, first release 0.1.0
 
 **A free, open source device checkup for phone repair shops.** Test the phone when the customer drops it off, test it again at pickup, get a signature both times, and keep a before and after report with the ticket. It ends the "it worked before you touched it" argument.
 

@@ -4,6 +4,13 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0 (2026-12-02)
+
+The first release: checkups at drop-off and pickup, the phone tests, photos and damage marks, signatures, the intake and before and after reports, share links and export.
+
+
 - Export page for managers: download everything as JSON, one row per checklist item as CSV for a spreadsheet, and the photos as a ZIP with a manifest of their SHA-256 values. Pick a date range or leave it empty for everything. Large exports come in parts; press the same button again for the next part. API keys can use the same export addresses.
 - Keep-photos rule: with "Keep photos for" set in Shop settings, the app removes photos older than that many months once a day. The record of each removed photo stays, so a signed checkup still shows as unchanged, and the checkup's history gets a note. The Export page shows how many photos are due, kept and removed, and an admin can run the rule at once.
 - Private share link: on a completed checkup, make a link to the customer's copy of the report and send it instead of paper. For an intake checkup it shows the intake report, for a pickup checkup the before and after report. The link is shown once; copy it then.

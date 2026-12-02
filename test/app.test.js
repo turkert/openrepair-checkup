@@ -101,3 +101,24 @@ test('public text has no em or en dashes and no emojis', () => {
     assert.doesNotMatch(text, /\p{Extended_Pictographic}/u, `${path.relative(ROOT, f)} has an emoji`);
   }
 });
+
+test('the Deploy to Cloudflare button points at this repository and its config is complete', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert.ok(readme.includes('[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup)'));
+  const raw = fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const cfg = JSON.parse(raw);
+  assert.equal(cfg.name, 'openrepair-checkup');
+  assert.ok(fs.existsSync(path.join(ROOT, cfg.main)), 'the Worker entry file exists');
+  assert.ok(fs.statSync(path.join(ROOT, cfg.assets.directory)).isDirectory(), 'the assets directory exists');
+  const worker = fs.readFileSync(path.join(ROOT, cfg.main), 'utf8');
+  const migrated = cfg.migrations.flatMap((m) => m.new_sqlite_classes || []);
+  for (const b of cfg.durable_objects.bindings) {
+    assert.ok(migrated.includes(b.class_name), `${b.class_name} has a SQLite migration, which the free plan needs`);
+    assert.match(worker, new RegExp(`export class ${b.class_name}\\b`));
+  }
+  // Nothing tied to one Cloudflare account: no account id, no route, no fixed database or bucket ids.
+  for (const key of ['account_id', 'routes', 'route', 'd1_databases', 'kv_namespaces', 'r2_buckets']) assert.equal(cfg[key], undefined, key);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.deploy, 'wrangler deploy');
+  assert.ok(pkg.devDependencies.wrangler);
+});

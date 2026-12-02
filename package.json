@@ -1,6 +1,6 @@
 {
   "name": "openrepair-checkup",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Free, open source pre-repair and post-repair device checkup for phone repair shops. One click deploy to Cloudflare.",
   "main": "server.js",
   "scripts": {
