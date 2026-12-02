@@ -1,5 +1,5 @@
 // The staff web app: first run setup, sign in, checkups, templates, shop settings, staff
-// accounts and API keys.
+// accounts, API keys, export and webhooks.
 // Plain JavaScript with no build step. It talks only to this app's own address.
 (() => {
   const root = document.getElementById('app');
@@ -78,7 +78,7 @@
   }
 
   // ---- signed in
-  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['account', 'My account', 'tech']];
+  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
     root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
@@ -100,7 +100,7 @@
       <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
       <p>You can also send the customer a private link to the report instead of paper.</p>
       <p>A manager can export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
-      <p>Connectors to other apps are not in this version yet. We're working on it.</p>
+      <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. The MCP server for ChatGPT and Claude and the link to OpenRepairPOS tickets are not in this version yet. We're working on them.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
@@ -264,6 +264,97 @@
           notice(out.months ? `${out.removed} photo${out.removed === 1 ? '' : 's'} removed.${out.more ? ' More are due; they go on the next run.' : ''}` : 'The keep-photos rule is off, so nothing was removed.');
         } catch (err) { notice(err.message, 'bad'); }
         render();
+      });
+    }
+  }
+
+  // ---- webhooks (admin)
+  // Each webhook gets a signing secret, shown once. The delivery log shows every message
+  // and its attempts; a message can be sent again.
+  let freshSecret = null; // { id, secret }, shown once
+  let hookOpen = null; // the webhook whose delivery log is shown
+  const when = (iso) => (iso ? String(iso).replace('T', ' ').slice(0, 16) + ' UTC' : '');
+  const STATE_LABEL = { pending: 'Waiting', delivered: 'Delivered', failed: 'Not delivered' };
+
+  async function webhooksView() {
+    const [hooks, events] = await Promise.all([api('GET', '/webhooks'), api('GET', '/webhooks/events')]);
+    const shown = freshSecret; freshSecret = null;
+    if (hookOpen && !hooks.some((h) => h.id === hookOpen)) hookOpen = null;
+    const log = hookOpen ? await api('GET', `/webhooks/${hookOpen}/deliveries?limit=50`) : [];
+    const evLabel = (list) => (list.includes('*') ? 'All events' : list.join(', '));
+    shell(`<h1>Webhooks</h1>
+      <p class="hint">A webhook sends a short signed message to another app (for example Zapier, Make, n8n or your own server) when something happens to a checkup. Messages hold the device, the ticket reference, the counts and the failed items. They never hold the customer's name or phone number. Only https addresses on the public internet are allowed. See docs/webhooks.md for the message format and how to check the signature.</p>
+      ${shown ? `<p class="msg" role="status">Copy the signing secret for "${esc(shown.name || shown.url)}" now. It is not shown again.<br><span class="key">${esc(shown.secret)}</span></p>` : ''}
+      ${hooks.length ? hooks.map((h) => `<section class="hook" aria-label="${esc(h.name || 'Webhook')}">
+        <h2>${esc(h.name || 'Webhook')}</h2>
+        <p class="key">${esc(h.url)}</p>
+        <p>Events: ${esc(evLabel(h.events))}<br>State: ${h.active ? 'On' : 'Switched off'}${h.pending ? `, ${esc(h.pending)} waiting` : ''}${h.failed ? `, ${esc(h.failed)} not delivered` : ''}${h.last_delivered_at ? `<br>Last delivered ${esc(when(h.last_delivered_at))}` : ''}<br>Secret ends with <span class="key">${esc(h.secret_hint.slice(3))}</span></p>
+        <p class="actions">
+          <button type="button" data-hook-act="log" data-id="${h.id}">${hookOpen === h.id ? 'Hide the log' : 'Delivery log'}</button>
+          <button type="button" data-hook-act="test" data-id="${h.id}">Send a test</button>
+          <button type="button" data-hook-act="toggle" data-id="${h.id}" data-on="${h.active ? '1' : ''}">${h.active ? 'Switch off' : 'Switch on'}</button>
+          <button type="button" data-hook-act="secret" data-id="${h.id}">New secret</button>
+          <button type="button" data-hook-act="delete" data-id="${h.id}">Delete</button>
+        </p></section>`).join('') : '<p>No webhooks yet.</p>'}
+      ${hookOpen ? `<h2>Delivery log</h2>
+      <p class="hint">The last 50 messages to "${esc(hooks.find((h) => h.id === hookOpen).name || hooks.find((h) => h.id === hookOpen).url)}". A message that fails is tried again after 1, 5, 30, 120 and 480 minutes, 6 tries in all. The log keeps 30 days.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Made</th><th>Event</th><th>State</th><th>Last answer</th><th>Send again</th></tr></thead>
+        <tbody>${log.length ? log.map((d) => `<tr>
+          <td>${esc(when(d.created_at))}</td><td>${esc(d.event)}</td>
+          <td>${esc(STATE_LABEL[d.state] || d.state)}<br><small>${esc(d.attempts)} ${d.attempts === 1 ? 'try' : 'tries'}</small>${d.state === 'pending' && d.next_attempt_at ? `<br><small>Next try ${esc(when(d.next_attempt_at))}</small>` : ''}</td>
+          <td>${d.last_status ? esc(d.last_status) : ''}${d.last_error ? `${d.last_status ? '<br>' : ''}<small>${esc(d.last_error)}</small>` : ''}${d.last_duration_ms !== null ? `<br><small>${esc(d.last_duration_ms)} ms</small>` : ''}</td>
+          <td><button type="button" class="plain" data-redeliver="${d.id}">Send again</button></td></tr>`).join('') : '<tr><td colspan="5">No messages yet.</td></tr>'}</tbody>
+      </table></div>
+      <p><button type="button" data-hook-act="refresh">Refresh the log</button></p>` : ''}
+      <h2>Add a webhook</h2>
+      <form id="add-hook">
+        <label>Name <small>What it is for, for example "Zapier: failed tests".</small><input name="name" maxlength="60"></label>
+        <label>Address <small>Starts with https://</small><input name="url" type="url" required maxlength="500" inputmode="url" autocomplete="off"></label>
+        <fieldset class="item"><legend>Events</legend>
+          <label class="check"><input type="checkbox" name="ev" value="*" checked> All events, including ones added later</label>
+          ${events.map((e) => `<label class="check"><input type="checkbox" name="ev" value="${esc(e.key)}"> ${esc(e.label)} <small class="key">${esc(e.key)}</small></label>`).join('')}
+        </fieldset>
+        <button type="submit">Add the webhook</button>
+      </form>`);
+    onSubmit('#add-hook', async (data, form) => {
+      const evs = [...form.querySelectorAll('input[name="ev"]:checked')].map((x) => x.value);
+      const made = await api('POST', '/webhooks', { name: data.name || '', url: data.url, events: evs.includes('*') ? ['*'] : evs });
+      freshSecret = made;
+      notice('Webhook added. Use "Send a test" to check it.');
+      render();
+    });
+    for (const b of root.querySelectorAll('[data-hook-act]')) {
+      b.addEventListener('click', async () => {
+        const id = Number(b.dataset.id);
+        const act = b.dataset.hookAct;
+        try {
+          if (act === 'log') hookOpen = hookOpen === id ? null : id;
+          else if (act === 'test') { await api('POST', `/webhooks/${id}/test`, {}); hookOpen = id; notice('Test message queued. Refresh the log in a moment to see the answer.'); }
+          else if (act === 'toggle') { await api('PUT', `/webhooks/${id}`, { active: !b.dataset.on }); notice(b.dataset.on ? 'Switched off. Waiting messages will not be sent.' : 'Switched on.'); }
+          else if (act === 'secret') {
+            if (!window.confirm('Make a new signing secret? The receiving app has to be given the new one.')) return;
+            freshSecret = await api('POST', `/webhooks/${id}/secret`, {});
+          } else if (act === 'delete') {
+            if (!window.confirm('Delete this webhook and its delivery log?')) return;
+            await api('DELETE', `/webhooks/${id}`); notice('Webhook deleted.');
+          }
+        } catch (err) { notice(err.message, 'bad'); }
+        render();
+      });
+    }
+    for (const b of root.querySelectorAll('[data-redeliver]')) {
+      b.addEventListener('click', async () => {
+        try { await api('POST', `/webhooks/${hookOpen}/deliveries/${b.dataset.redeliver}/redeliver`, {}); notice('Queued to send again.'); } catch (err) { notice(err.message, 'bad'); }
+        render();
+      });
+    }
+    // "All events" and single events exclude each other.
+    const boxes = [...root.querySelectorAll('input[name="ev"]')];
+    for (const x of boxes) {
+      x.addEventListener('change', () => {
+        if (x.value === '*' && x.checked) for (const y of boxes) { if (y !== x) y.checked = false; }
+        if (x.value !== '*' && x.checked) boxes.find((y) => y.value === '*').checked = false;
       });
     }
   }
@@ -801,7 +892,7 @@
     onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
   }
 
-  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, account: accountView };
+  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, webhooks: webhooksView, account: accountView };
 
   async function render() {
     try {

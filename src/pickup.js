@@ -12,6 +12,7 @@
 // why. Staff can always write one, so a shop is never stuck.
 const db = require('./db');
 const C = require('./checkups');
+const W = require('./webhooks');
 const { AppError } = require('./services');
 
 const EXPLANATION_MAX = 1000;
@@ -33,6 +34,7 @@ function start(intakeId, by = '') {
   const r = db.run(`INSERT INTO checkups (stage, pair_id, status, template_id, template_version, brand, model, imei_serial, ticket_ref, customer_name, customer_phone, created_by)
     VALUES ('pickup', ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?)`, intake.id, intake.template.id, intake.template.version,
   intake.brand, intake.model, intake.imei_serial, intake.ticket_ref, intake.customer_name, intake.customer_phone, String(by).slice(0, 100));
+  W.emit('checkup.started', r.lastInsertRowid);
   return C.get(r.lastInsertRowid);
 }
 

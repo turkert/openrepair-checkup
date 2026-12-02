@@ -38,7 +38,9 @@ This project is at the start. The table shows what works today. Everything else 
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
 | Data export for managers: everything as JSON, one row per checklist item as CSV, and the photos as a ZIP with their SHA-256 values, for all dates or a date range. Parts links are not part of the export | Works |
 | Keep-photos rule: set how many months to keep photos and the app removes older photo files once a day. The record of each photo stays, so signed checkups still check | Works |
-| REST API, webhooks, MCP server for Claude and ChatGPT | We're working on it |
+| Webhooks: signed messages to your other apps (Zapier, Make, n8n or your own server) when a checkup starts, a test fails, a checkup is completed or reopened, or the customer signs. Pick the events, send a test, see every attempt in the delivery log and send a message again. Failed sends are tried again for about 10 hours. See [docs/webhooks.md](docs/webhooks.md) | Works |
+| REST API for your own programs, with API keys | Works. A full API reference is on the way; we're working on it |
+| MCP server for Claude and ChatGPT | We're working on it |
 | Link to OpenRepairPOS tickets | We're working on it |
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
@@ -80,7 +82,7 @@ Your data is saved in `./data`. Back that folder up. Set the `SETUP_CODE` enviro
 ## Your data
 
 - OpenRepair Checkup collects nothing from your shop. There is no telemetry, no analytics and no call to any server of ours.
-- The only outbound calls are to services you set up yourself, such as your own webhooks.
+- The only outbound calls are to services you set up yourself: your own webhooks. With no webhook set up, the app sends nothing anywhere.
 - Everything can be exported from the Export page: JSON, CSV and a ZIP of the photos.
 
 ## Parts supplier
@@ -106,11 +108,13 @@ src/api.js           REST API
 src/auth.js          staff logins, sessions and API keys
 src/templates.js     test templates and their versions
 src/checkups.js      checkups and their results
+src/webhooks.js      webhooks and their delivery log
 src/parts.js         the built-in parts supplier links
 public/              the web app: plain HTML, CSS and JavaScript, no build step
 test/                end to end tests
 docs/PRODUCT.md      what the app does and does not do
 docs/limits.md       what a browser cannot test
+docs/webhooks.md     webhook events, message format and signature check
 ```
 
 No framework and no build step on purpose: open a file in `public/`, change something, refresh.

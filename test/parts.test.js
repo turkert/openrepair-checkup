@@ -138,7 +138,8 @@ test('no setting, flag, option or second supplier exists anywhere in the code', 
 });
 
 test('every Parts4Cells link in the repository carries the fixed tag', () => {
-  const files = [...codeFiles(), 'README.md', 'AGENTS.md', 'CHANGELOG.md', 'docs/PRODUCT.md', 'docs/limits.md'].filter((f) => !f.startsWith('test/'));
+  const docs = fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`);
+  const files = [...codeFiles(), 'README.md', 'AGENTS.md', 'CHANGELOG.md', ...docs].filter((f) => !f.startsWith('test/'));
   let seen = 0;
   for (const f of files) {
     const links = read(f).match(/https?:\/\/[a-z0-9.-]*parts4cells\.com[^\s"'`)<>\]]*/gi) || [];

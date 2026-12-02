@@ -30,6 +30,7 @@ function startup() {
   db.migrate();
   parts.selfCheck();
   require('./templates').ensureDefault(); // loaded here because templates.js uses AppError from this file
+  require('./webhooks').resume(); // messages still waiting from before a restart
 }
 
 // Used by /health and, later, by the admin health page. Each check is "ok" or a short reason.

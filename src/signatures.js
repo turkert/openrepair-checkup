@@ -16,6 +16,7 @@
 const crypto = require('node:crypto');
 const db = require('./db');
 const C = require('./checkups');
+const W = require('./webhooks');
 const K = require('./pickup');
 const { AppError, getSettings } = require('./services');
 
@@ -100,6 +101,7 @@ function sign(id, input, by = '') {
     db.run('UPDATE checkups SET signed_at = ? WHERE id = ?', s.signed_at, id);
     C.audit(id, 'signed', `Signed by ${s.signer_name}. Record SHA-256 ${s.content_hash}`, by);
   });
+  W.emit('checkup.signed', id);
   return C.get(id);
 }
 

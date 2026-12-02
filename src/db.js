@@ -160,6 +160,39 @@ const MIGRATIONS = [
     BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
   CREATE TRIGGER photos_locked_delete BEFORE DELETE ON photos WHEN (SELECT signed_at FROM checkups WHERE id = OLD.checkup_id) IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Signed checkups are locked'); END;
   `,
+  // Webhooks, the shop's outgoing connector, and their delivery log (src/webhooks.js).
+  // There is one connector type and no column for a supplier. next_attempt_at is in ms.
+  `
+  CREATE TABLE webhooks (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL,
+    events TEXT NOT NULL DEFAULT '["*"]',
+    secret TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE webhook_deliveries (
+    id INTEGER PRIMARY KEY,
+    webhook_id INTEGER NOT NULL,
+    event TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'delivered', 'failed')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER,
+    last_status INTEGER,
+    last_error TEXT NOT NULL DEFAULT '',
+    last_duration_ms INTEGER,
+    last_attempt_at TEXT,
+    attempt_log TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX webhook_deliveries_due ON webhook_deliveries(next_attempt_at) WHERE state = 'pending';
+  CREATE INDEX webhook_deliveries_hook ON webhook_deliveries(webhook_id, id);
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

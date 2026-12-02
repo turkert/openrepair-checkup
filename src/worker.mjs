@@ -7,6 +7,7 @@ import { setDriver } from './db.js';
 import { setStore } from './media.js';
 import { startup } from './services.js';
 import { run as runRetention } from './retention.js';
+import { setWaker, deliverDue } from './webhooks.js';
 import { durableDriver } from './drivers/durable.js';
 import { durableMediaStore, mediaTable } from './drivers/durable-media.js';
 import { handle } from './app.js';
@@ -16,11 +17,28 @@ export class Shop extends DurableObject {
     super(ctx, env);
     setDriver(durableDriver(ctx.storage));
     setStore(durableMediaStore(env.MEDIA));
-    startup(); // migrations, then the parts module check
+    // Webhook messages are sent when this object's alarm rings. An alarm that already rang
+    // (cur in the past) counts as none, so a new one is always set.
+    setWaker((at) => {
+      ctx.storage.getAlarm().then((cur) => {
+        if (cur === null || cur > at || cur <= Date.now()) return ctx.storage.setAlarm(Math.max(at, Date.now()));
+      }).catch((e) => console.error('webhook alarm not set:', e.message));
+    });
+    startup(); // migrations, the parts module check, then waiting webhook messages
   }
 
   // The daily keep-photos rule, called by the Cron Trigger below.
   retention() { return runRetention({ by: 'schedule' }); }
+
+  // Daily jobs: the keep-photos rule, then any webhook message still waiting.
+  async daily() {
+    const out = await this.retention();
+    await deliverDue();
+    return out;
+  }
+
+  // Sends the webhook messages that are due; deliverDue() sets the next alarm itself.
+  async alarm() { await deliverDue(); }
 
   fetch(request) {
     return handle(request, (pathname) => this.env.ASSETS.fetch(new URL(pathname, request.url)), request.headers.get('cf-connecting-ip') || '');
@@ -43,8 +61,9 @@ export default {
   fetch(request, env) {
     return env.SHOP.get(env.SHOP.idFromName('shop')).fetch(request);
   },
-  // Cron Trigger (wrangler.jsonc "triggers"): once a day, runs the shop's keep-photos rule.
+  // Cron Trigger (wrangler.jsonc "triggers"): once a day, runs the shop's keep-photos rule
+  // and sends any webhook message still waiting.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(env.SHOP.get(env.SHOP.idFromName('shop')).retention());
+    ctx.waitUntil(env.SHOP.get(env.SHOP.idFromName('shop')).daily());
   },
 };

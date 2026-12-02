@@ -13,6 +13,7 @@ const K = require('./pickup');
 const H = require('./shares');
 const E = require('./exports');
 const Z = require('./retention');
+const W = require('./webhooks');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -136,6 +137,20 @@ add('GET', '/export/checkups.csv', 'manager', (c) => E.csv(c.query));
 add('GET', '/export/photos.zip', 'manager', (c) => E.photos(c.query));
 add('GET', '/retention', 'manager', () => Z.status());
 add('POST', '/retention/run', 'admin', (c) => Z.run({ by: who(c) || 'API key' }));
+
+// Webhooks: the shop's outgoing connector, admin only. The signing secret is shown once,
+// when a webhook is made or its secret replaced. The delivery log keeps every attempt.
+add('GET', '/webhooks/events', 'admin', () => W.events());
+add('GET', '/webhooks', 'admin', () => W.list());
+add('POST', '/webhooks', 'admin', (c) => W.create(c.body, who(c)));
+add('GET', '/webhooks/:id', 'admin', (c) => W.get(c.id));
+add('PUT', '/webhooks/:id', 'admin', (c) => W.update(c.id, c.body));
+add('DELETE', '/webhooks/:id', 'admin', (c) => W.remove(c.id));
+add('POST', '/webhooks/:id/secret', 'admin', (c) => W.rotateSecret(c.id));
+add('POST', '/webhooks/:id/test', 'admin', (c) => W.test(c.id));
+add('GET', '/webhooks/:id/deliveries', 'admin', (c) => W.deliveries(c.id, { limit: c.query.get('limit') }));
+add('GET', '/webhooks/:id/deliveries/:did', 'admin', (c) => W.delivery(c.id, Number(c.params.did)));
+add('POST', '/webhooks/:id/deliveries/:did/redeliver', 'admin', (c) => W.redeliver(c.id, Number(c.params.did)));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
 // no other parameter is read.

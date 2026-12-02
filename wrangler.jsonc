@@ -27,7 +27,8 @@
 
   // Optional: add SETUP_CODE as a secret in the Cloudflare dashboard so only you can create the first account.
 
-  // Once a day: the shop's keep-photos rule (Shop settings, "Keep photos for"). Free plan includes Cron Triggers.
+  // Once a day: the shop's keep-photos rule (Shop settings, "Keep photos for") and any webhook message still waiting.
+  // Free plan includes Cron Triggers. Webhook messages are otherwise sent by the Shop object's alarm.
   "triggers": { "crons": ["23 3 * * *"] },
 
   "observability": { "enabled": true }

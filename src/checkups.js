@@ -13,6 +13,7 @@
 const db = require('./db');
 const parts = require('./parts');
 const T = require('./templates');
+const W = require('./webhooks');
 const { AppError } = require('./services');
 
 const STAGES = Object.freeze(['intake', 'pickup']);
@@ -168,6 +169,7 @@ function start(input, by = '') {
   if (!dev.model) throw new AppError('Enter the device model');
   const r = db.run(`INSERT INTO checkups (stage, status, template_id, template_version, brand, model, imei_serial, ticket_ref, customer_name, customer_phone, created_by)
     VALUES (?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?)`, stage, tid, tpl.version, dev.brand || '', dev.model, dev.imei_serial || '', dev.ticket_ref || '', dev.customer_name || '', dev.customer_phone || '', tidy(by, 100));
+  W.emit('checkup.started', r.lastInsertRowid);
   return get(r.lastInsertRowid);
 }
 
@@ -215,6 +217,7 @@ function setResult(id, key, input, by = '', source = 'staff', detail = null) {
   const note = tidy(input.note, LIMITS.note);
   if (source === 'device' && item.kind !== 'web') throw new AppError('A phone can only answer phone tests', 403);
   const detailText = source === 'device' ? JSON.stringify(detail || {}) : null;
+  const before = db.get('SELECT outcome FROM results WHERE checkup_id = ? AND item_key = ?', id, item.key)?.outcome ?? null;
   if (outcome === null && !note) {
     db.run('DELETE FROM results WHERE checkup_id = ? AND item_key = ?', id, item.key); // cleared back to "no answer yet"
   } else {
@@ -224,6 +227,7 @@ function setResult(id, key, input, by = '', source = 'staff', detail = null) {
     id, item.key, outcome, value, note, source, tidy(by, 100), detailText, detailText);
   }
   db.run('UPDATE checkups SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', id);
+  if (outcome === 'fail' && before !== 'fail') W.emit('test.failed', id, { item_key: item.key });
   return get(id);
 }
 
@@ -243,6 +247,7 @@ function complete(id, by = '') {
     db.run("UPDATE test_sessions SET ended_at = ?, end_reason = 'completed' WHERE checkup_id = ? AND ended_at IS NULL", new Date().toISOString(), id);
     audit(id, 'completed', '', by);
   });
+  W.emit('checkup.completed', id);
   return get(id);
 }
 
@@ -256,6 +261,7 @@ function reopen(id, by = '') {
     db.run("UPDATE checkups SET status = 'open', completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
     audit(id, 'reopened', '', by);
   });
+  W.emit('checkup.reopened', id);
   return get(id);
 }
 

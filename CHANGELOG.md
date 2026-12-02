@@ -4,7 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
-Nothing yet.
+- Webhooks: an admin can add up to 10 webhooks on the new Webhooks page. Each one sends a signed JSON message to another app (Zapier, Make, n8n or your own server) when a checkup starts, a test fails, a checkup is completed or reopened, or the customer signs. Pick the events for each webhook.
+- The signing secret is shown once when you add a webhook; the receiving app uses it to check each message. Press Send a test to try it. Messages carry the device, the ticket reference, the counts and the failed items with their find this part links, never the customer's name or phone number.
+- Delivery log: every message, its tries, the answer and how long it took. A failed send is tried again after 1, 5, 30, 120 and 480 minutes. Send again sends the same message once more. See docs/webhooks.md.
 
 ## 0.1.0 (2026-12-02)
 
