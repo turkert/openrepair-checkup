@@ -100,7 +100,8 @@
       <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
       <p>You can also send the customer a private link to the report instead of paper.</p>
       <p>A manager can export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
-      <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. The MCP server for ChatGPT and Claude and the link to OpenRepairPOS tickets are not in this version yet. We're working on them.</p>
+      <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. The link to OpenRepairPOS tickets is not in this version yet. We're working on it.</p>
+      <p>An admin can also connect Claude, ChatGPT or another assistant through the MCP server with an API key, then ask it about checkups, start one or record results.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
@@ -365,7 +366,8 @@
     const shown = freshKey; freshKey = null;
     shell(`<h1>API keys</h1>
       <p class="hint">A key lets another program use this app's API as a manager. Send it as "Authorization: Bearer" followed by the key.</p>
-      ${shown ? `<p class="msg" role="status">Copy this key now. It is not shown again.<br><span class="key">${esc(shown)}</span></p>` : ''}
+      <p class="hint">The same key connects Claude, ChatGPT or another assistant through the MCP server at <span class="key">${esc(location.origin)}/mcp</span>. Give each assistant its own key. See docs/mcp.md in the project for the steps.</p>
+      ${shown ? `<p class="msg" role="status">Copy this key now. It is not shown again.<br><span class="key">${esc(shown)}</span><br>MCP address for clients that only take an address (treat it like a password):<br><span class="key">${esc(location.origin)}/mcp/${esc(shown)}</span></p>` : ''}
       <div class="table-wrap"><table>
         <thead><tr><th>Name</th><th>Starts with</th><th>Created</th><th>Last used</th><th>Remove</th></tr></thead>
         <tbody>${keys.length ? keys.map((k) => `<tr><td>${esc(k.name)}</td><td class="key">${esc(k.prefix)}</td><td>${esc(k.created_at)}</td><td>${esc(k.last_used_at || 'Never')}</td><td><button type="button" class="plain" data-del="${k.id}">Delete</button></td></tr>`).join('') : '<tr><td colspan="5">No keys yet.</td></tr>'}</tbody>

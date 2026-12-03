@@ -40,7 +40,7 @@ This project is at the start. The table shows what works today. Everything else 
 | Keep-photos rule: set how many months to keep photos and the app removes older photo files once a day. The record of each photo stays, so signed checkups still check | Works |
 | Webhooks: signed messages to your other apps (Zapier, Make, n8n or your own server) when a checkup starts, a test fails, a checkup is completed or reopened, or the customer signs. Pick the events, send a test, see every attempt in the delivery log and send a message again. Failed sends are tried again for about 10 hours. See [docs/webhooks.md](docs/webhooks.md) | Works |
 | REST API for your own programs, with API keys | Works. A full API reference is on the way; we're working on it |
-| MCP server for Claude and ChatGPT | We're working on it |
+| MCP server for Claude, ChatGPT and other assistants: connect with an API key, then ask about checkups, start a drop-off checkup, record results, complete it, make the phone test link, start the pickup or add a note. It cannot sign for the customer, change a signed checkup, delete anything or change settings, and its answers leave out the customer's phone number. See [docs/mcp.md](docs/mcp.md) | Works |
 | Link to OpenRepairPOS tickets | We're working on it |
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed and when.

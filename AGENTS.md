@@ -33,6 +33,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/exports.js` | Data export: JSON, CSV and the photos ZIP (its own small ZIP writer). Never loads `src/parts.js`; no parts links in any export |
 | `src/retention.js` | The keep-photos rule: run daily by the Cron Trigger (`scheduled()` in `src/worker.mjs`) and a timer in `server.js`. See rule 18 |
 | `src/webhooks.js` | Webhooks: events, the outbox of deliveries, sending with retries, the delivery log. See rule 19 |
+| `src/mcp.js` | The MCP server at `/mcp` for Claude, ChatGPT and other assistants: JSON-RPC by hand, no packages. See rule 20 |
 | `src/media.js` | The photo store and the JPEG check that removes metadata |
 | `src/sessions.js` | Phone test sessions: the one-time QR link and what the phone may see and send |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
@@ -47,6 +48,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `docs/PRODUCT.md` | Product truth. Keep it in sync with the code |
 | `docs/limits.md` | What a browser cannot test. Keep it in sync with the tests |
 | `docs/webhooks.md` | Webhook events, the message format and the signature check. Keep it in sync with `src/webhooks.js` |
+| `docs/mcp.md` | How to connect an assistant and what each MCP tool can and cannot do. Keep it in sync with `src/mcp.js` |
 
 ## Rules that must not be broken
 
@@ -72,6 +74,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 18. **The keep-photos rule keeps the record.** `src/retention.js` removes a photo's bytes from the photo store first and only then sets `purged_at`; the photo row, its SHA-256 and everything the signature covers stay. `purged_at` is not part of `content()` in `src/signatures.js`. On a signed checkup the database lets only `purged_at` change, once, and never deletes a photo row (migration 10). Each checkup that lost photos gets one `note` in its audit log. Exports (`src/exports.js`) carry no parts links, never return a share code, and quote CSV cells that start like a formula.
 
 19. **Webhooks only send what the server built, to addresses an admin typed in.** `src/webhooks.js` has one connector type, the webhook. Never add a supplier connector type, a field that holds a link or a template for the message, or anything that registers a parts supplier or changes a parts link; the parts links in a message are the ones `src/checkups.js` built. Fields are a whitelist (`name`, `url`, `events`, `active`). Messages never carry the customer's name or phone number, photos or the signature. Only https addresses on the public internet; redirects are never followed; the answer's body is never read or kept. The signing secret is made by the app and shown once. `emit()` never throws: a webhook problem must not stop a checkup. Webhooks are admin only. When you add an event, add it to `EVENTS`, call `emit()` after the action, and update `docs/webhooks.md`.
+20. **The MCP server acts through the same rules as the staff app.** `src/mcp.js` takes only the shop's own API keys (never a cookie) and acts as a manager under the key's name. Tools call the functions in `src/checkups.js`, `src/pickup.js`, `src/signatures.js` and friends, never the database directly. No tool may sign for the customer, delete anything, change a signed checkup, settings, users, API keys or webhooks, or take a link, URL, supplier or parts setting as input; inputs are checked against their schema and unknown arguments are refused. Answers pass through `scrub()`, which drops `customer_phone` and the signature `strokes`; add any new private field there. Results it records are staff answers. Keep `docs/mcp.md` and the tool list test in `test/mcp.test.js` in sync when you add a tool.
 
 ## When you change behaviour
 

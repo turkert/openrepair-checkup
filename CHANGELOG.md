@@ -4,6 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- MCP server: connect Claude, ChatGPT or another assistant to your own copy with an API key, at your address with /mcp on the end. Ask it which checkups are open, what failed, or what parts a checkup needs; it can also start a drop-off checkup, record what the technician tells it, complete the checkup, make the phone test link, start the pickup and add a note. See docs/mcp.md.
+- The assistant cannot sign for the customer, change a signed checkup, delete anything or change settings, staff, keys or webhooks. Its answers leave out the customer's phone number and the signature drawing.
+- The API keys page shows the MCP address, and a new key also shows the address form for clients that only take an address.
 - Webhooks: an admin can add up to 10 webhooks on the new Webhooks page. Each one sends a signed JSON message to another app (Zapier, Make, n8n or your own server) when a checkup starts, a test fails, a checkup is completed or reopened, or the customer signs. Pick the events for each webhook.
 - The signing secret is shown once when you add a webhook; the receiving app uses it to check each message. Press Send a test to try it. Messages carry the device, the ticket reference, the counts and the failed items with their find this part links, never the customer's name or phone number.
 - Delivery log: every message, its tries, the answer and how long it took. A failed send is tried again after 1, 5, 30, 120 and 480 minutes. Send again sends the same message once more. See docs/webhooks.md.
