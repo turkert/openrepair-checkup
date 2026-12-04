@@ -41,7 +41,7 @@ This project is at the start. The table shows what works today. Everything else 
 | Webhooks: signed messages to your other apps (Zapier, Make, n8n or your own server) when a checkup starts, a test fails, a checkup is completed or reopened, or the customer signs. Pick the events, send a test, see every attempt in the delivery log and send a message again. Failed sends are tried again for about 10 hours. See [docs/webhooks.md](docs/webhooks.md) | Works |
 | REST API for your own programs, with API keys | Works. A full API reference is on the way; we're working on it |
 | MCP server for Claude, ChatGPT and other assistants: connect with an API key, then ask about checkups, start a drop-off checkup, record results, complete it, make the phone test link, start the pickup or add a note. It cannot sign for the customer, change a signed checkup, delete anything or change settings, and its answers leave out the customer's phone number. See [docs/mcp.md](docs/mcp.md) | Works |
-| Link to OpenRepairPOS tickets | We're working on it |
+| Link to OpenRepairPOS tickets: when the customer signs, the passed and failed items go on the ticket's pre-repair or post-repair check with one note that sums up the result. Staff can also send a completed checkup by hand. See [docs/openrepairpos.md](docs/openrepairpos.md) | Works |
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
 
@@ -82,7 +82,7 @@ Your data is saved in `./data`. Back that folder up. Set the `SETUP_CODE` enviro
 ## Your data
 
 - OpenRepair Checkup collects nothing from your shop. There is no telemetry, no analytics and no call to any server of ours.
-- The only outbound calls are to services you set up yourself: your own webhooks. With no webhook set up, the app sends nothing anywhere.
+- The only outbound calls are to services you set up yourself: your own webhooks and your own OpenRepairPOS. With neither set up, the app sends nothing anywhere.
 - Everything can be exported from the Export page: JSON, CSV and a ZIP of the photos.
 
 ## Parts supplier
@@ -109,12 +109,14 @@ src/auth.js          staff logins, sessions and API keys
 src/templates.js     test templates and their versions
 src/checkups.js      checkups and their results
 src/webhooks.js      webhooks and their delivery log
+src/openrepairpos.js the link to OpenRepairPOS tickets
 src/parts.js         the built-in parts supplier links
 public/              the web app: plain HTML, CSS and JavaScript, no build step
 test/                end to end tests
 docs/PRODUCT.md      what the app does and does not do
 docs/limits.md       what a browser cannot test
 docs/webhooks.md     webhook events, message format and signature check
+docs/openrepairpos.md linking OpenRepairPOS and what goes on the ticket
 ```
 
 No framework and no build step on purpose: open a file in `public/`, change something, refresh.

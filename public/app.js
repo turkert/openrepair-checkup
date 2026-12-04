@@ -78,7 +78,7 @@
   }
 
   // ---- signed in
-  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['account', 'My account', 'tech']];
+  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['pos', 'OpenRepairPOS', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
     root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
@@ -100,7 +100,7 @@
       <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
       <p>You can also send the customer a private link to the report instead of paper.</p>
       <p>A manager can export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
-      <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. The link to OpenRepairPOS tickets is not in this version yet. We're working on it.</p>
+      <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. On the OpenRepairPOS page an admin can link this app to OpenRepairPOS, so the results of a signed checkup go on the matching ticket.</p>
       <p>An admin can also connect Claude, ChatGPT or another assistant through the MCP server with an API key, then ask it about checkups, start one or record results.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
@@ -358,6 +358,78 @@
         if (x.value !== '*' && x.checked) boxes.find((y) => y.value === '*').checked = false;
       });
     }
+  }
+
+  // ---- OpenRepairPOS link (admin)
+  // The shop's own OpenRepairPOS address and an API key made there. The key is never shown
+  // again; the page shows its last four characters.
+  const POS_STATE = { pending: 'Waiting', sent: 'Sent', failed: 'Not sent' };
+  const POS_REASON = { signed: 'Customer signed', staff: 'Sent by staff' };
+  let posCheck = null; // the answer of the last "Check the link"
+  async function posView() {
+    const [cfg, log] = await Promise.all([api('GET', '/openrepairpos'), api('GET', '/openrepairpos/log?limit=30')]);
+    const checked = posCheck; posCheck = null;
+    shell(`<h1>OpenRepairPOS</h1>
+      <p class="hint">Link this app to your own OpenRepairPOS. When the customer signs a checkup that has a ticket number, the passed and failed items go on that ticket's pre-repair check (drop-off) or post-repair check (pickup), with one note that sums up the result. Staff can also send a completed checkup from its screen. Nothing else is sent: no customer name or phone number, no photos, no signature and no parts links.</p>
+      <p class="hint">In OpenRepairPOS, make an API key in Settings and paste it here. The ticket number on the checkup must match the OpenRepairPOS ticket number.</p>
+      ${checked ? `<p class="msg${checked.ok ? '' : ' bad'}" role="status">${esc(checked.ok ? checked.message : checked.error)}</p>` : ''}
+      <p>State: ${cfg.active ? 'On' : 'Off'}${cfg.pending ? `, ${esc(cfg.pending)} waiting` : ''}${cfg.failed ? `, ${esc(cfg.failed)} not sent` : ''}${cfg.last_sent_at ? `. Last sent ${esc(when(cfg.last_sent_at))}` : ''}</p>
+      <form id="pos-form">
+        <label>OpenRepairPOS address <small>The address you open OpenRepairPOS at. Starts with https://</small><input name="url" type="url" maxlength="500" inputmode="url" autocomplete="off" value="${esc(cfg.url)}"></label>
+        <label>API key <small>${cfg.key_set ? `Saved, ends with <span class="key">${esc(cfg.key_hint.slice(3))}</span>. Leave empty to keep it.` : 'Starts with orp_'}</small><input name="api_key" type="password" autocomplete="off" maxlength="130"></label>
+        <label>Note on the ticket <select name="note_type">
+          <option value="internal"${cfg.note_type === 'internal' ? ' selected' : ''}>Internal: staff only</option>
+          <option value="diagnostic"${cfg.note_type === 'diagnostic' ? ' selected' : ''}>Diagnostic: the customer also sees it on the tracking page</option>
+        </select></label>
+        <label class="choice"><input type="checkbox" name="active"${cfg.active ? ' checked' : ''}> Send signed checkups to OpenRepairPOS</label>
+        <button type="submit">Save</button>
+      </form>
+      <p class="actions">${cfg.key_set ? '<button type="button" data-pos-act="check">Check the link</button>' : ''}${cfg.url || cfg.key_set ? ' <button type="button" data-pos-act="remove">Remove the link</button>' : ''}</p>
+      <h2>Last sends</h2>
+      <p class="hint">A send that cannot reach OpenRepairPOS is tried again after 1, 5, 30, 120 and 480 minutes. A missing ticket or a refused key is not tried again. The log keeps 90 days.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Made</th><th>Checkup</th><th>Ticket</th><th>Why</th><th>State</th></tr></thead>
+        <tbody>${log.length ? log.map((p) => `<tr><td>${esc(when(p.created_at))}</td><td>${esc(p.checkup_id)}</td><td>${esc(p.ticket_ref)}</td><td>${esc(POS_REASON[p.reason] || p.reason)}${p.created_by && p.reason === 'staff' ? `<br><small>${esc(p.created_by)}</small>` : ''}</td>
+          <td>${esc(POS_STATE[p.state] || p.state)}${p.last_error ? `<br><small>${esc(p.last_error)}</small>` : ''}${p.state === 'pending' && p.next_attempt_at ? `<br><small>Next try ${esc(when(p.next_attempt_at))}</small>` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Nothing sent yet.</td></tr>'}</tbody>
+      </table></div>`);
+    onSubmit('#pos-form', async (data, form) => {
+      const body = { url: data.url || '', note_type: data.note_type, active: form.elements.active.checked };
+      if (data.api_key) body.api_key = data.api_key;
+      if (!body.url && !cfg.url) delete body.url;
+      await api('PUT', '/openrepairpos', body);
+      notice(body.active ? 'Saved. Use "Check the link" to test it.' : 'Saved.');
+      render();
+    });
+    for (const b of root.querySelectorAll('[data-pos-act]')) b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        if (b.dataset.posAct === 'check') posCheck = await api('POST', '/openrepairpos/check', {});
+        else {
+          if (!window.confirm('Remove the OpenRepairPOS address and API key? Waiting sends are dropped. The log stays.')) { b.disabled = false; return; }
+          await api('DELETE', '/openrepairpos'); notice('Link removed.');
+        }
+      } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
+  }
+
+  // On a completed checkup: what was sent to the OpenRepairPOS ticket, and a button to send.
+  async function drawPos(c) {
+    const box = root.querySelector('#pos');
+    if (!box) return;
+    let r;
+    try { r = await api('GET', `/checkups/${c.id}/openrepairpos`); } catch { box.remove(); return; }
+    if (checkupId !== c.id) return;
+    if (!r.link_active && !r.sends.length) { box.remove(); return; }
+    box.innerHTML = `<h2>OpenRepairPOS ticket</h2>
+      ${r.ticket_ref ? `<p>Ticket ${esc(r.ticket_ref)}. ${c.signed_at ? 'The results were queued for the ticket when the customer signed.' : 'The results go on the ticket when the customer signs, or send them now.'}</p>` : '<p class="hint">Enter the ticket number under Device and customer to send the results to OpenRepairPOS.</p>'}
+      ${r.sends.length ? `<ul>${r.sends.map((p) => `<li>${esc(when(p.created_at))}: ${esc(POS_STATE[p.state] || p.state)}${p.last_error ? `. ${esc(p.last_error)}` : ''}</li>`).join('')}</ul>` : ''}
+      ${r.link_active && r.ticket_ref ? '<p class="row"><button type="button" data-action="pos-send">Send to the ticket now</button></p>' : ''}`;
+    const btn = box.querySelector('[data-action="pos-send"]');
+    if (btn) btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await api('POST', `/checkups/${c.id}/openrepairpos`, {}); setTimeout(() => { if (checkupId === c.id) drawPos(c); }, 1500); await drawPos(c); } catch (err) { btn.disabled = false; box.insertAdjacentHTML('beforeend', `<p class="msg bad" role="alert">${esc(err.message)}</p>`); }
+    });
   }
 
   let freshKey = null; // shown once, right after it is created
@@ -621,9 +693,10 @@
       <section id="signature" class="signature"></section>
       ${reportBlockHtml(c, open, pickup)}
       ${open ? '' : '<section id="shares" class="shares"></section>'}
+      ${open ? '' : '<section id="pos" class="shares"></section>'}
       ${!pickup && c.status === 'completed' ? pickupBlockHtml(c) : ''}`);
     drawCondition(c);
-    if (!open) drawShares(c);
+    if (!open) { drawShares(c); drawPos(c); }
     drawSignature(c);
     if (pickup) drawCompare(c.id, c.locked);
     for (const b of root.querySelectorAll('[data-open-pair]')) b.addEventListener('click', () => { stopPolling(); checkupId = Number(b.dataset.openPair); render(); });
@@ -894,7 +967,7 @@
     onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
   }
 
-  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, webhooks: webhooksView, account: accountView };
+  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, webhooks: webhooksView, pos: posView, account: accountView };
 
   async function render() {
     try {

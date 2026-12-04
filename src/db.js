@@ -193,6 +193,45 @@ const MIGRATIONS = [
   CREATE INDEX webhook_deliveries_due ON webhook_deliveries(next_attempt_at) WHERE state = 'pending';
   CREATE INDEX webhook_deliveries_hook ON webhook_deliveries(webhook_id, id);
   `,
+  // The OpenRepairPOS link (src/openrepairpos.js): one row with the shop's own address and
+  // API key, and the outbox of sends to tickets. A send is a log entry, not part of the
+  // signed record: only its state columns change, never what it is for or what it carries.
+  // next_attempt_at is in ms.
+  `
+  CREATE TABLE pos_link (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    url TEXT NOT NULL DEFAULT '',
+    api_key TEXT NOT NULL DEFAULT '',
+    note_type TEXT NOT NULL DEFAULT 'internal' CHECK (note_type IN ('internal', 'diagnostic')),
+    active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
+    updated_by TEXT NOT NULL DEFAULT '',
+    updated_at TEXT
+  );
+  CREATE TABLE pos_pushes (
+    id INTEGER PRIMARY KEY,
+    checkup_id INTEGER NOT NULL,
+    ticket_ref TEXT NOT NULL,
+    reason TEXT NOT NULL CHECK (reason IN ('signed', 'staff')),
+    payload TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'sent', 'failed')),
+    step INTEGER NOT NULL DEFAULT 0,
+    ticket_id INTEGER,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER,
+    last_error TEXT NOT NULL DEFAULT '',
+    last_attempt_at TEXT,
+    sent_at TEXT,
+    attempt_log TEXT NOT NULL DEFAULT '[]',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX pos_pushes_due ON pos_pushes(next_attempt_at) WHERE state = 'pending';
+  CREATE INDEX pos_pushes_checkup ON pos_pushes(checkup_id, id);
+  CREATE TRIGGER pos_pushes_fixed BEFORE UPDATE ON pos_pushes
+    WHEN NEW.id IS NOT OLD.id OR NEW.checkup_id IS NOT OLD.checkup_id OR NEW.ticket_ref IS NOT OLD.ticket_ref OR NEW.reason IS NOT OLD.reason
+      OR NEW.payload IS NOT OLD.payload OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at
+    BEGIN SELECT RAISE(ABORT, 'A send to OpenRepairPOS cannot be changed'); END;
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

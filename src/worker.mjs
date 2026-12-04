@@ -8,6 +8,7 @@ import { setStore } from './media.js';
 import { startup } from './services.js';
 import { run as runRetention } from './retention.js';
 import { setWaker, deliverDue } from './webhooks.js';
+import { setWaker as setPosWaker, deliverDue as deliverPos } from './openrepairpos.js';
 import { durableDriver } from './drivers/durable.js';
 import { durableMediaStore, mediaTable } from './drivers/durable-media.js';
 import { handle } from './app.js';
@@ -17,28 +18,35 @@ export class Shop extends DurableObject {
     super(ctx, env);
     setDriver(durableDriver(ctx.storage));
     setStore(durableMediaStore(env.MEDIA));
-    // Webhook messages are sent when this object's alarm rings. An alarm that already rang
-    // (cur in the past) counts as none, so a new one is always set.
-    setWaker((at) => {
+    // Webhook messages and sends to OpenRepairPOS tickets go out when this object's alarm
+    // rings. An alarm that already rang (cur in the past) counts as none, so a new one is
+    // always set.
+    const wake = (at) => {
       ctx.storage.getAlarm().then((cur) => {
         if (cur === null || cur > at || cur <= Date.now()) return ctx.storage.setAlarm(Math.max(at, Date.now()));
-      }).catch((e) => console.error('webhook alarm not set:', e.message));
-    });
+      }).catch((e) => console.error('alarm not set:', e.message));
+    };
+    setWaker(wake);
+    setPosWaker(wake);
     startup(); // migrations, the parts module check, then waiting webhook messages
   }
 
   // The daily keep-photos rule, called by the Cron Trigger below.
   retention() { return runRetention({ by: 'schedule' }); }
 
-  // Daily jobs: the keep-photos rule, then any webhook message still waiting.
+  // Daily jobs: the keep-photos rule, then anything still waiting to be sent.
   async daily() {
     const out = await this.retention();
     await deliverDue();
+    await deliverPos();
     return out;
   }
 
-  // Sends the webhook messages that are due; deliverDue() sets the next alarm itself.
-  async alarm() { await deliverDue(); }
+  // Sends what is due; each deliverDue() sets the next alarm itself.
+  async alarm() {
+    await deliverDue();
+    await deliverPos();
+  }
 
   fetch(request) {
     return handle(request, (pathname) => this.env.ASSETS.fetch(new URL(pathname, request.url)), request.headers.get('cf-connecting-ip') || '');

@@ -11,17 +11,22 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 setDriver(nodeDriver(process.env.DB_FILE || path.join(DATA_DIR, 'openrepair-checkup.db')));
 // Photo bytes go to a second SQLite file, like the monthly Media objects on Cloudflare.
 require('./src/media').setStore(require('./src/drivers/node-media').nodeMediaStore(path.join(DATA_DIR, 'openrepair-checkup-photos.db')));
-// Webhook messages are sent by a timer here (a Durable Object alarm on Cloudflare). One
-// timer at a time, set for the earliest message that is due.
+// Webhook messages and sends to OpenRepairPOS tickets go out on a timer here (a Durable
+// Object alarm on Cloudflare). One timer each, set for the earliest one that is due.
+function timerWaker(run) {
+  let timer = null; let due = Infinity;
+  return (at) => {
+    if (timer && due <= at) return;
+    clearTimeout(timer);
+    due = at;
+    timer = setTimeout(() => { timer = null; due = Infinity; run(); }, Math.min(Math.max(0, at - Date.now()), 2 ** 31 - 1));
+    timer.unref();
+  };
+}
 const webhooks = require('./src/webhooks');
-let webhookTimer = null; let webhookAt = Infinity;
-webhooks.setWaker((at) => {
-  if (webhookTimer && webhookAt <= at) return;
-  clearTimeout(webhookTimer);
-  webhookAt = at;
-  webhookTimer = setTimeout(() => { webhookTimer = null; webhookAt = Infinity; webhooks.deliverDue(); }, Math.min(Math.max(0, at - Date.now()), 2 ** 31 - 1));
-  webhookTimer.unref();
-});
+webhooks.setWaker(timerWaker(() => webhooks.deliverDue()));
+const pos = require('./src/openrepairpos');
+pos.setWaker(timerWaker(() => pos.deliverDue()));
 require('./src/services').startup(); // migrations, then the parts module check
 
 const { handle } = require('./src/app');

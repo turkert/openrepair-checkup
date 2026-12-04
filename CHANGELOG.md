@@ -4,6 +4,9 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- OpenRepairPOS link: on the new OpenRepairPOS page an admin pastes the shop's OpenRepairPOS address and an API key made there, then presses Check the link. When the customer signs a checkup with a ticket number, the passed and failed items go on that ticket's pre-repair check (drop-off) or post-repair check (pickup), next to the checks already there, with one note that sums up the result.
+- The note can be internal (staff only) or diagnostic (the customer also sees it on the tracking page). It never carries the customer's name or phone number, photos, the signature or parts links.
+- The checkup screen shows what was sent to the ticket and has a Send to the ticket now button. If OpenRepairPOS cannot be reached, the send is tried again for about 10 hours. See docs/openrepairpos.md.
 - MCP server: connect Claude, ChatGPT or another assistant to your own copy with an API key, at your address with /mcp on the end. Ask it which checkups are open, what failed, or what parts a checkup needs; it can also start a drop-off checkup, record what the technician tells it, complete the checkup, make the phone test link, start the pickup and add a note. See docs/mcp.md.
 - The assistant cannot sign for the customer, change a signed checkup, delete anything or change settings, staff, keys or webhooks. Its answers leave out the customer's phone number and the signature drawing.
 - The API keys page shows the MCP address, and a new key also shows the address form for clients that only take an address.

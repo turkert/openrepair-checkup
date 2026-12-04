@@ -31,6 +31,7 @@ function startup() {
   parts.selfCheck();
   require('./templates').ensureDefault(); // loaded here because templates.js uses AppError from this file
   require('./webhooks').resume(); // messages still waiting from before a restart
+  require('./openrepairpos').resume(); // sends to OpenRepairPOS tickets still waiting
 }
 
 // Used by /health and, later, by the admin health page. Each check is "ok" or a short reason.

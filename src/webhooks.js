@@ -351,5 +351,5 @@ function redeliver(webhookId, id) {
 module.exports = {
   EVENT_KEYS, PING, MAX_WEBHOOKS, MAX_ATTEMPTS, RETRY_MINUTES, HEADER,
   events, list, get, create, update, remove, rotateSecret, test, emit,
-  setWaker, resume, deliverDue, deliveries, delivery, redeliver, prune, signature, isLocalHost,
+  setWaker, resume, deliverDue, deliveries, delivery, redeliver, prune, signature, isLocalHost, cleanUrl,
 };

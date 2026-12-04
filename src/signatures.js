@@ -102,6 +102,7 @@ function sign(id, input, by = '') {
     C.audit(id, 'signed', `Signed by ${s.signer_name}. Record SHA-256 ${s.content_hash}`, by);
   });
   W.emit('checkup.signed', id);
+  require('./openrepairpos').onSigned(id); // loaded here: openrepairpos.js loads checkups.js
   return C.get(id);
 }
 

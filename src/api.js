@@ -14,6 +14,7 @@ const H = require('./shares');
 const E = require('./exports');
 const Z = require('./retention');
 const W = require('./webhooks');
+const O = require('./openrepairpos');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -151,6 +152,16 @@ add('POST', '/webhooks/:id/test', 'admin', (c) => W.test(c.id));
 add('GET', '/webhooks/:id/deliveries', 'admin', (c) => W.deliveries(c.id, { limit: c.query.get('limit') }));
 add('GET', '/webhooks/:id/deliveries/:did', 'admin', (c) => W.delivery(c.id, Number(c.params.did)));
 add('POST', '/webhooks/:id/deliveries/:did/redeliver', 'admin', (c) => W.redeliver(c.id, Number(c.params.did)));
+
+// The OpenRepairPOS link: an admin sets the address and API key; staff see the sends for a
+// checkup and can send a completed one to its ticket. The API key is never sent back.
+add('GET', '/openrepairpos', 'admin', () => O.config());
+add('PUT', '/openrepairpos', 'admin', (c) => O.save(c.body, who(c)));
+add('DELETE', '/openrepairpos', 'admin', () => O.remove());
+add('POST', '/openrepairpos/check', 'admin', () => O.check());
+add('GET', '/openrepairpos/log', 'admin', (c) => O.log({ limit: c.query.get('limit') }));
+add('GET', '/checkups/:id/openrepairpos', 'tech', (c) => O.forCheckup(c.id));
+add('POST', '/checkups/:id/openrepairpos', 'tech', (c) => O.sendNow(c.id, who(c)));
 
 // Parts links, for staff. The server builds the link from the model and a category key;
 // no other parameter is read.
