@@ -5,6 +5,7 @@ const S = require('./services');
 const A = require('./auth');
 const T = require('./templates');
 const C = require('./checkups');
+const D = require('./history');
 const P = require('./sessions');
 const F = require('./photos');
 const G = require('./signatures');
@@ -92,7 +93,10 @@ add('POST', '/templates/:id/copy', 'manager', (c) => T.copy(c.id, who(c)));
 
 // Checkups. Every signed in staff member can run them. The item key and the checkup id
 // come from the route, never from the body.
-add('GET', '/checkups', 'tech', (c) => C.list({ q: c.query.get('q') || '', status: c.query.get('status') || '', limit: c.query.get('limit') }));
+const LIST_QUERY = ['q', 'status', 'stage', 'signed', 'failed', 'from', 'to', 'limit'];
+add('GET', '/checkups', 'tech', (c) => C.list(Object.fromEntries(LIST_QUERY.map((k) => [k, c.query.get(k) || '']))));
+// Device history: every checkup of one IMEI or serial number (src/history.js).
+add('GET', '/devices/history', 'tech', (c) => D.device(c.query.get('imei_serial')));
 add('POST', '/checkups', 'tech', (c) => C.start(c.body, who(c)));
 add('GET', '/checkups/:id', 'tech', (c) => C.get(c.id));
 add('PUT', '/checkups/:id', 'tech', (c) => C.updateDevice(c.id, c.body));

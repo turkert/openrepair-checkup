@@ -24,6 +24,7 @@ const C = require('./checkups');
 const P = require('./sessions');
 const G = require('./signatures');
 const K = require('./pickup');
+const D = require('./history');
 
 // Newest first. An unknown version from a client gets the newest one we know.
 const PROTOCOL_VERSIONS = Object.freeze(['2025-06-18', '2025-03-26', '2024-11-05']);
@@ -64,8 +65,8 @@ const tools = [];
 const tool = (name, title, description, inputSchema, annotations, run) => tools.push({ name, title, description, inputSchema, annotations, run });
 
 // Compact list rows; the full record comes from get_checkup.
-const row = (c) => ({ id: c.id, stage: c.stage, status: c.status, pair_id: c.pair_id, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: c.failed, created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at });
-const listCheckups = (a) => C.list({ q: a.query || '', status: a.status || '', limit: a.limit || 25 }).map(row);
+const row = (c) => ({ id: c.id, stage: c.stage, status: c.status, signed_at: c.signed_at, pair_id: c.pair_id, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: c.failed, visits: c.visits, created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at });
+const listCheckups = (a) => C.list({ q: a.query || '', status: a.status || '', stage: a.stage || '', signed: a.signed || '', failed: a.failed || '', from: a.from || '', to: a.to || '', limit: a.limit || 25 }).map(row);
 // Where staff open it: the report page once the checkup is completed, else the staff app.
 const staffUrl = (c, origin) => (c.status === 'completed' ? `${origin}/report.html?id=${c.id}` : `${origin}/`);
 
@@ -96,8 +97,16 @@ tool('get_template', 'Get a test template', 'A template with its items: key, lab
   obj({ template_id: int('Template id') }, ['template_id']), READ,
   (a) => T.get(a.template_id));
 
-tool('list_checkups', 'List checkups', 'Newest first. Filter by words (model, IMEI or serial, ticket reference, customer name) and by status.',
-  obj({ query: str('Words to look for'), status: { type: 'string', enum: ['open', 'completed'], description: 'open or completed' }, limit: { type: 'integer', minimum: 1, maximum: 200, description: 'At most this many, 25 when left out' } }), READ,
+tool('list_checkups', 'List checkups', 'Newest first. Filter by words (model, IMEI or serial, ticket reference, customer name), status, stage, signed, failed and days. visits is how many checkups the shop has for the same IMEI or serial.',
+  obj({
+    query: str('Words to look for'),
+    status: { type: 'string', enum: ['open', 'completed'], description: 'open or completed' },
+    stage: { type: 'string', enum: ['intake', 'pickup'], description: 'intake (drop-off) or pickup' },
+    signed: { type: 'string', enum: ['yes', 'no'], description: 'Signed by the customer or not' },
+    failed: { type: 'string', enum: ['yes', 'no'], description: 'With at least one failed item, or none' },
+    from: str('First day, like 2026-12-01, in the shop time zone', 10),
+    to: str('Last day, like 2026-12-31, in the shop time zone', 10),
+    limit: { type: 'integer', minimum: 1, maximum: 200, description: 'At most this many, 25 when left out' } }), READ,
   listCheckups);
 tool('get_checkup', 'Get a checkup', 'Device details, every item with its result, the summary, photos (details only) and damage marks. Failed items carry the staff link to find the part.',
   obj({ checkup_id: int('Checkup id') }, ['checkup_id']), READ,
@@ -108,6 +117,9 @@ tool('parts_needed', 'Parts needed', 'The parts needed for the failed items of a
 tool('compare_pickup', 'Compare drop-off and pickup', 'For a pickup checkup: each item at drop-off and at pickup, what changed, and the staff explanations of items that passed at drop-off and do not pass now.',
   obj({ checkup_id: int('Pickup checkup id') }, ['checkup_id']), READ,
   (a) => K.compare(a.checkup_id));
+tool('device_history', 'Device history', 'Every checkup this shop has run on one IMEI or serial number, newest first, with the failed items of each, and each checklist item across those checkups (times_failed, failed_after_pass). Only this shop\'s own records.',
+  obj({ imei_serial: str('IMEI or serial number', 40) }, ['imei_serial']), READ,
+  (a) => D.device(a.imei_serial));
 tool('get_history', 'Checkup history', 'The audit log of a checkup: started, completed, reopened, signed and every correction note.',
   obj({ checkup_id: int('Checkup id') }, ['checkup_id']), READ,
   (a) => C.auditLog(a.checkup_id));

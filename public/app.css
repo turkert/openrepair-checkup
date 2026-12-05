@@ -137,3 +137,8 @@ section.hook { border: 1px solid var(--line); border-radius: .5rem; padding: .25
 section.hook h2 { font-size: 1.1rem; margin: .5rem 0 .25rem; }
 section.hook p { margin: .4rem 0; }
 p.actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Device history: each item across the checkups of one device. */
+table.history-grid td.is-fail { color: var(--bad); font-weight: 600; }
+table.history-grid td.is-pass { color: var(--good); }
+table.history-grid tr.is-flagged th, table.history-grid tr.is-flagged td { background: var(--soft); }
+#seen-before:empty, #device-history:empty { display: none; }

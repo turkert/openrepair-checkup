@@ -26,7 +26,8 @@ The assistant acts as a manager, with the name of the API key as the person who 
 | `search`, `fetch` | Find checkups by model, IMEI or serial, ticket reference, customer name or number, and read one in full |
 | `shop_info` | Shop name, version, active templates and how many checkups are open and completed |
 | `list_templates`, `get_template` | The test templates and their items |
-| `list_checkups`, `get_checkup` | Checkups, newest first, and one checkup with every result |
+| `list_checkups`, `get_checkup` | Checkups, newest first, with filters (status, drop-off or pickup, signed, with failed items, from and to days in the shop time zone), and one checkup with every result |
+| `device_history` | Every checkup the shop has run on one IMEI or serial number, newest first, with the failed items of each, and each item across those checkups (how often it failed, and whether it failed after passing before) |
 | `parts_needed` | The parts needed for the failed items, with the staff links to find each part |
 | `compare_pickup` | Drop-off and pickup side by side for a pickup checkup, with the staff explanations |
 | `get_history` | The history of a checkup: completed, reopened, signed and every note |

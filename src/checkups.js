@@ -136,22 +136,66 @@ function get(id) {
   };
 }
 
-function list({ q = '', status = '', limit = 50 } = {}) {
+// The first moment of a calendar day in the shop's time zone, as a UTC time in the form the
+// database keeps (YYYY-MM-DD HH:MM:SS). Staff pick days on their own clock, not in UTC.
+function dayStartUtc(day, timeZone) {
+  const [y, m, d] = day.split('-').map(Number);
+  const guess = Date.UTC(y, m - 1, d);
+  const offset = (t) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+  };
+  let t = guess - offset(guess);
+  t = guess - offset(t); // once more, for days when the clocks change
+  return new Date(t).toISOString().slice(0, 19).replace('T', ' ');
+}
+function cleanDay(v, name) {
+  const s = String(v);
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().startsWith(s);
+  if (!ok) throw new AppError(`${name} must be a date like 2026-12-31`);
+  return s;
+}
+const nextDay = (day) => new Date(Date.parse(day + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+
+const LIST_FILTERS = Object.freeze({ stage: ['intake', 'pickup'], signed: ['yes', 'no'], failed: ['yes', 'no'] });
+
+// Search: words (model, IMEI or serial, ticket, customer name or phone, checkup number) and
+// filters: status, stage, signed, failed, and days from and to (inclusive, shop time zone).
+// Each row says how many checkups this shop has for the same IMEI or serial (visits).
+function list({ q = '', status = '', stage = '', signed = '', failed = '', from = '', to = '', limit = 50 } = {}) {
   const where = []; const vals = [];
   if (status) {
     if (!['open', 'completed'].includes(status)) throw new AppError('status must be open or completed');
-    where.push('status = ?'); vals.push(status);
+    where.push('c.status = ?'); vals.push(status);
+  }
+  for (const [name, v] of Object.entries({ stage, signed, failed })) {
+    if (v && !LIST_FILTERS[name].includes(v)) throw new AppError(`${name} must be ${LIST_FILTERS[name].join(' or ')}`);
+  }
+  if (stage) { where.push('c.stage = ?'); vals.push(stage); }
+  if (signed) where.push(signed === 'yes' ? 'c.signed_at IS NOT NULL' : 'c.signed_at IS NULL');
+  if (failed) where.push(`${failed === 'yes' ? '' : 'NOT '}EXISTS (SELECT 1 FROM results r WHERE r.checkup_id = c.id AND r.outcome = 'fail')`);
+  if (from || to) {
+    const tz = require('./services').getSettings().timezone;
+    const f = from ? cleanDay(from, 'from') : ''; const t = to ? cleanDay(to, 'to') : '';
+    if (f && t && f > t) throw new AppError('The from day must come before the to day');
+    if (f) { where.push('c.created_at >= ?'); vals.push(dayStartUtc(f, tz)); }
+    if (t) { where.push('c.created_at < ?'); vals.push(dayStartUtc(nextDay(t), tz)); }
   }
   const term = tidy(q, 60);
   if (term) {
     const like = `%${term.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
-    where.push("(brand LIKE ? ESCAPE '\\' OR model LIKE ? ESCAPE '\\' OR imei_serial LIKE ? ESCAPE '\\' OR ticket_ref LIKE ? ESCAPE '\\' OR customer_name LIKE ? ESCAPE '\\' OR customer_phone LIKE ? ESCAPE '\\' OR CAST(id AS TEXT) = ?)");
-    vals.push(like, like, like, like, like, like, term.replace(/^#/, ''));
+    // An IMEI typed with spaces ("4901 5420 3237 518") still finds the stored one.
+    const compact = term.replace(/\s+/g, '').toUpperCase();
+    const likeCompact = `%${compact.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+    where.push("(c.brand LIKE ? ESCAPE '\\' OR c.model LIKE ? ESCAPE '\\' OR c.imei_serial LIKE ? ESCAPE '\\' OR c.imei_serial LIKE ? ESCAPE '\\' OR c.ticket_ref LIKE ? ESCAPE '\\' OR c.customer_name LIKE ? ESCAPE '\\' OR c.customer_phone LIKE ? ESCAPE '\\' OR CAST(c.id AS TEXT) = ?)");
+    vals.push(like, like, like, likeCompact, like, like, like, term.replace(/^#/, ''));
   }
   const n = Math.min(Math.max(Number(limit) || 50, 1), 200);
-  return db.all(`SELECT c.*, (SELECT COUNT(*) FROM results r WHERE r.checkup_id = c.id AND r.outcome = 'fail') AS failed
+  return db.all(`SELECT c.*, (SELECT COUNT(*) FROM results r WHERE r.checkup_id = c.id AND r.outcome = 'fail') AS failed,
+      CASE WHEN c.imei_serial = '' THEN 0 ELSE (SELECT COUNT(*) FROM checkups d WHERE d.imei_serial = c.imei_serial) END AS visits
     FROM checkups c ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY c.id DESC LIMIT ${n}`, ...vals)
-    .map((c) => ({ id: c.id, stage: c.stage, pair_id: c.pair_id ?? null, status: c.status, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: Number(c.failed), created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at }));
+    .map((c) => ({ id: c.id, stage: c.stage, pair_id: c.pair_id ?? null, status: c.status, signed_at: c.signed_at || null, brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref, customer_name: c.customer_name, failed: Number(c.failed), visits: Number(c.visits), created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at }));
 }
 
 // Starts a checkup from the current version of an active template.

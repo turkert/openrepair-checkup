@@ -598,24 +598,43 @@
   // is saved as soon as it is given. A failed item shows its "find this part" link, which
   // the server built (public/parts.js draws it).
   let checkupId = null;
-  let checkupQuery = '';
+  let historyKey = null; // the IMEI or serial whose device history is open
+  let checkupFind = {}; // q, status, stage, signed, failed, from, to
   const OUTCOME_LABEL = { pass: 'Pass', fail: 'Fail', not_tested: 'Not tested', not_supported: 'Not supported' };
   const outcomeText = (o) => (o ? OUTCOME_LABEL[o] : 'No answer yet');
+  const FILTERS = [
+    ['status', 'State', [['', 'Any'], ['open', 'Open'], ['completed', 'Completed']]],
+    ['stage', 'Stage', [['', 'Any'], ['intake', 'Drop-off'], ['pickup', 'Pickup']]],
+    ['signed', 'Signed', [['', 'Any'], ['yes', 'Signed'], ['no', 'Not signed']]],
+    ['failed', 'Failed items', [['', 'Any'], ['yes', 'At least one'], ['no', 'None']]],
+  ];
+  // Times from the database are UTC without a zone mark; show them on the staff clock.
+  const dbTime = (v) => shortTime(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(v)) ? `${String(v).replace(' ', 'T')}Z` : v);
+  const openHistory = (k) => { stopPolling(); historyKey = k; checkupId = null; render(); };
 
   async function checkupsView() {
+    if (historyKey) return historyView();
     if (checkupId) return checkupDetail();
+    const query = new URLSearchParams(Object.entries(checkupFind).filter(([, v]) => v)).toString();
+    const filtered = Object.entries(checkupFind).some(([k, v]) => v && k !== 'q');
     const [list, templates] = await Promise.all([
-      api('GET', `/checkups${checkupQuery ? `?q=${encodeURIComponent(checkupQuery)}` : ''}`),
+      api('GET', `/checkups${query ? `?${query}` : ''}`),
       api('GET', '/templates?active=1'),
     ]);
     shell(`<h1>Checkups</h1>
       <form id="find-checkup" class="inline" role="search">
-        <label>Find <small>Model, IMEI or serial, ticket, customer name or phone, or checkup number.</small><input name="q" type="search" maxlength="60" value="${esc(checkupQuery)}"></label>
+        <label>Find <small>Model, IMEI or serial, ticket, customer name or phone, or checkup number.</small><input name="q" type="search" maxlength="60" value="${esc(checkupFind.q || '')}"></label>
+        <details${filtered ? ' open' : ''}><summary>More filters</summary>
+          ${FILTERS.map(([name, label, opts]) => `<label>${label} <select name="${name}">${opts.map(([v, t]) => `<option value="${v}"${(checkupFind[name] || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
+          <label>From <small>First day it was started.</small><input name="from" type="date" value="${esc(checkupFind.from || '')}"></label>
+          <label>To <small>Last day it was started.</small><input name="to" type="date" value="${esc(checkupFind.to || '')}"></label>
+        </details>
         <button type="submit">Search</button>
+        ${query ? '<button type="button" class="plain" data-action="clear-find">Clear</button>' : ''}
       </form>
       <div class="table-wrap"><table>
         <thead><tr><th>No.</th><th>Device</th><th>IMEI or serial</th><th>Customer</th><th>Failed</th><th>State</th><th>Open</th></tr></thead>
-        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${c.stage === 'pickup' ? 'Pickup, ' : ''}${c.status === 'completed' ? 'Completed' : 'Open'}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">Open</button></td></tr>`).join('') : `<tr><td colspan="7">${checkupQuery ? 'Nothing found.' : 'No checkups yet.'}</td></tr>`}</tbody>
+        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}${c.visits > 1 ? ` <button type="button" class="plain" data-history="${esc(c.imei_serial)}">History (${esc(c.visits)})</button>` : ''}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${c.stage === 'pickup' ? 'Pickup, ' : ''}${c.status === 'completed' ? 'Completed' : 'Open'}${c.signed_at ? ', signed' : ''}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">Open</button></td></tr>`).join('') : `<tr><td colspan="7">${query ? 'Nothing found.' : 'No checkups yet.'}</td></tr>`}</tbody>
       </table></div>
       <h2>Start a checkup</h2>
       ${templates.length ? `<form id="start-checkup">
@@ -623,20 +642,69 @@
         <label>Brand <input name="brand" maxlength="60" autocomplete="off"></label>
         <label>Model <input name="model" required maxlength="80" autocomplete="off"></label>
         <label>IMEI or serial number <small>Type it or scan it with a barcode scanner.</small><input name="imei_serial" maxlength="40" autocomplete="off" inputmode="text"></label>
+        <p id="seen-before" class="hint" role="status"></p>
         <label>Ticket number <small>Optional. Your ticket or job number for this repair.</small><input name="ticket_ref" maxlength="40" autocomplete="off"></label>
         <label>Customer name <small>Optional.</small><input name="customer_name" maxlength="100" autocomplete="off"></label>
         <label>Customer phone <small>Optional.</small><input name="customer_phone" type="tel" maxlength="40" autocomplete="off"></label>
         <button type="submit">Start the checkup</button>
       </form>` : '<p>There is no template in use. Switch one on under Templates first.</p>'}`);
-    onSubmit('#find-checkup', async (data) => { checkupQuery = data.q.trim(); render(); });
+    onSubmit('#find-checkup', async (data) => {
+      checkupFind = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v));
+      render();
+    });
+    const clear = root.querySelector('[data-action="clear-find"]');
+    if (clear) clear.addEventListener('click', () => { checkupFind = {}; render(); });
     onSubmit('#start-checkup', async (data) => {
       const c = await api('POST', '/checkups', { ...data, template_id: Number(data.template_id), stage: 'intake' });
       checkupId = c.id;
       notice(`Checkup ${c.id} started.`);
       render();
     });
+    // Tells staff at drop-off when this shop has seen the device before.
+    const serial = root.querySelector('#start-checkup [name="imei_serial"]');
+    if (serial) serial.addEventListener('change', async () => {
+      const out = root.querySelector('#seen-before');
+      out.textContent = '';
+      const v = serial.value.trim();
+      if (v.length < 4) return;
+      let h;
+      try { h = await api('GET', `/devices/history?imei_serial=${encodeURIComponent(v)}`); } catch { return; }
+      if (!h.count || serial.value.trim() !== v) return;
+      out.innerHTML = `Seen before: ${esc(h.count)} checkup${h.count === 1 ? '' : 's'} here, last on ${esc(dbTime(h.last_seen))}. <button type="button" class="plain" data-history="${esc(h.imei_serial)}">Device history</button>`;
+      out.querySelector('[data-history]').addEventListener('click', () => openHistory(h.imei_serial));
+    });
     for (const b of root.querySelectorAll('[data-open-checkup]')) b.addEventListener('click', () => { checkupId = Number(b.dataset.openCheckup); render(); });
+    for (const b of root.querySelectorAll('[data-history]')) b.addEventListener('click', () => openHistory(b.dataset.history));
   }
+
+  // Device history: every checkup of one IMEI or serial number, and each item across them.
+  // Staff only. It shows no parts links: it is a record of the device, not a parts list.
+  const HISTORY_COLS = 6; // checkups shown side by side in the item table
+  const OUTCOME_SHORT = { pass: 'Pass', fail: 'Fail', not_tested: 'Not tested', not_supported: 'Not supported' };
+  async function historyView() {
+    let h;
+    try { h = await api('GET', `/devices/history?imei_serial=${encodeURIComponent(historyKey)}`); } catch (err) { historyKey = null; notice(err.message, 'bad'); return checkupsView(); }
+    const cols = h.checkups.slice(0, HISTORY_COLS);
+    const stageText = (v) => (v.stage === 'pickup' ? 'Pickup' : 'Drop-off');
+    const stateText = (v) => `${v.status === 'completed' ? 'Completed' : 'Open'}${v.signed_at ? ', signed' : ''}`;
+    shell(`<p><button type="button" class="plain" data-action="back">Back to checkups</button></p>
+      <h1>Device history: <span class="key">${esc(h.imei_serial)}</span></h1>
+      <p class="hint">Every checkup your shop has run on this IMEI or serial number, newest first. It comes from your own records only.</p>
+      ${h.count ? `<p>${esc(h.count)} checkup${h.count === 1 ? '' : 's'} over ${esc(h.repairs)} drop-off${h.repairs === 1 ? '' : 's'}. First seen ${esc(dbTime(h.first_seen))}, last seen ${esc(dbTime(h.last_seen))}.${h.models.length ? ` Recorded as ${esc(h.models.join(', '))}.` : ''}${h.more ? ' Only the newest are shown.' : ''}</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>No.</th><th>Started</th><th>Stage</th><th>Ticket</th><th>Customer</th><th>Results</th><th>Failed</th><th>State</th><th>Open</th></tr></thead>
+        <tbody>${h.checkups.map((v) => `<tr><td>${esc(v.id)}</td><td>${esc(dbTime(v.created_at))}</td><td>${stageText(v)}</td><td>${esc(v.ticket_ref)}</td><td>${esc(v.customer_name)}</td><td>${esc(v.summary.pass)} pass, ${esc(v.summary.fail)} fail${v.summary.not_tested ? `, ${esc(v.summary.not_tested)} not tested` : ''}</td><td>${v.failed.length ? esc(v.failed.map((f) => f.label).join(', ')) : 'None'}</td><td>${stateText(v)}${v.correction_notes ? `, ${esc(v.correction_notes)} note${v.correction_notes === 1 ? '' : 's'}` : ''}</td><td><button type="button" class="plain" data-open-checkup="${esc(v.id)}">Open</button></td></tr>`).join('')}</tbody>
+      </table></div>
+      <h2>Each item over time</h2>
+      <p class="hint">The newest ${esc(cols.length)} checkup${cols.length === 1 ? '' : 's'}, newest on the left. Items marked "failed after a pass" passed on an earlier checkup and failed on a later one.</p>
+      <div class="table-wrap"><table class="history-grid">
+        <thead><tr><th>Item</th>${cols.map((v) => `<th>No. ${esc(v.id)}<br><small>${stageText(v)}</small></th>`).join('')}</tr></thead>
+        <tbody>${h.items.map((it) => `<tr${it.failed_after_pass ? ' class="is-flagged"' : ''}><th scope="row">${esc(it.label)}${it.failed_after_pass ? ' <small>(failed after a pass)</small>' : ''}</th>${cols.map((v) => { const r = it.results.find((x) => x.checkup_id === v.id); return `<td class="${r && r.outcome ? `is-${esc(r.outcome)}` : ''}">${r ? esc(r.outcome ? OUTCOME_SHORT[r.outcome] : 'No answer') : 'Not on the list'}</td>`; }).join('')}</tr>`).join('')}</tbody>
+      </table></div>` : '<p>No checkups for this IMEI or serial number yet.</p>'}`);
+    root.querySelector('[data-action="back"]').addEventListener('click', () => { historyKey = null; render(); });
+    for (const b of root.querySelectorAll('[data-open-checkup]')) b.addEventListener('click', () => { historyKey = null; checkupId = Number(b.dataset.openCheckup); render(); });
+  }
+  // end of device history
 
   const summaryText = (s) => `${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not supported, ${s.no_answer} with no answer yet.`;
 
@@ -670,6 +738,7 @@
       ${pickup ? `<p class="row">Pickup checkup for drop-off checkup ${esc(c.intake_id)}. <button type="button" class="plain" data-open-pair="${esc(c.intake_id)}">Open checkup ${esc(c.intake_id)}</button></p>` : ''}
       <p>${pickup ? 'Pickup' : 'Intake'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}${c.signed_at ? ` Signed on ${esc(c.signed_at)} and locked.` : ''}</p>
       <p id="summary" class="msg" role="status">${esc(summaryText(c.summary))}</p>
+      ${c.imei_serial ? '<p id="device-history" class="row"></p>' : ''}
       <details${open && !c.model ? ' open' : ''}><summary>Device and customer</summary>
         <form id="device-form">
           ${pickup ? '<p class="hint">These come from the drop-off checkup and stay the same.</p>' : ''}
@@ -696,6 +765,7 @@
       ${open ? '' : '<section id="pos" class="shares"></section>'}
       ${!pickup && c.status === 'completed' ? pickupBlockHtml(c) : ''}`);
     drawCondition(c);
+    if (c.imei_serial) drawHistoryLine(c);
     if (!open) { drawShares(c); drawPos(c); }
     drawSignature(c);
     if (pickup) drawCompare(c.id, c.locked);
@@ -728,6 +798,17 @@
       qrBtn.addEventListener('click', () => startPhoneSession(c));
       api('GET', `/checkups/${c.id}/session`).then((s) => { if (s.active && checkupId === c.id) showSessionState(c, s); }).catch(() => {});
     }
+  }
+
+  // One line on the checkup screen: how many other checkups this device has here.
+  async function drawHistoryLine(c) {
+    const box = root.querySelector('#device-history');
+    let h;
+    try { h = await api('GET', `/devices/history?imei_serial=${encodeURIComponent(c.imei_serial)}`); } catch { box.remove(); return; }
+    if (checkupId !== c.id || !box.isConnected) return;
+    const others = h.count - 1;
+    box.innerHTML = `${others > 0 ? `This device has ${esc(others)} other checkup${others === 1 ? '' : 's'} here.` : 'This is the first checkup of this device here.'} <button type="button" class="plain" data-history="${esc(h.imei_serial)}">Device history</button>`;
+    box.querySelector('[data-history]').addEventListener('click', () => openHistory(h.imei_serial));
   }
 
   function reportBlockHtml(c, open, pickup) {

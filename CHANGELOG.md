@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Device history: open the history of an IMEI or serial number from the checkups list, from a checkup, or from the start form, which now says when the device has been in before. It lists every checkup of that device, newest first, with its ticket, customer, results, failed items and whether it was signed, then each item over time, marking items that passed before and failed later.
+- Search filters on the checkups list: state, drop-off or pickup, signed, with or without failed items, and from and to days in your shop's time zone. An IMEI typed with spaces is found too. The assistant tools gained the same filters and a device_history tool.
 - OpenRepairPOS link: on the new OpenRepairPOS page an admin pastes the shop's OpenRepairPOS address and an API key made there, then presses Check the link. When the customer signs a checkup with a ticket number, the passed and failed items go on that ticket's pre-repair check (drop-off) or post-repair check (pickup), next to the checks already there, with one note that sums up the result.
 - The note can be internal (staff only) or diagnostic (the customer also sees it on the tracking page). It never carries the customer's name or phone number, photos, the signature or parts links.
 - The checkup screen shows what was sent to the ticket and has a Send to the ticket now button. If OpenRepairPOS cannot be reached, the send is tried again for about 10 hours. See docs/openrepairpos.md.

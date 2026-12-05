@@ -116,7 +116,7 @@ test('initialize, notifications, bad messages and protocol versions', async () =
 test('the tool list is fixed: no tool signs, deletes, changes settings or takes a link or supplier', async () => {
   const { tools } = (await rpc('tools/list')).body.result;
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['add_note', 'compare_pickup', 'complete_checkup', 'fetch', 'get_checkup', 'get_history', 'get_template', 'list_checkups', 'list_templates', 'parts_needed', 'record_result', 'search', 'shop_info', 'start_checkup', 'start_phone_test', 'start_pickup']);
+  assert.deepEqual(names, ['add_note', 'compare_pickup', 'complete_checkup', 'device_history', 'fetch', 'get_checkup', 'get_history', 'get_template', 'list_checkups', 'list_templates', 'parts_needed', 'record_result', 'search', 'shop_info', 'start_checkup', 'start_phone_test', 'start_pickup']);
   for (const t of tools) {
     assert.equal(t.inputSchema.type, 'object', t.name);
     assert.equal(t.inputSchema.additionalProperties, false, t.name);
@@ -201,6 +201,15 @@ test('a full drop-off: start, record, parts needed, complete, and signed checkup
   const cmp = await good('compare_pickup', { checkup_id: p.id });
   assert.ok(Array.isArray(cmp.items));
   assert.doesNotMatch(JSON.stringify(cmp), /strokes|customer_phone/);
+
+  // The device history holds both checkups, with no phone number, drawing or parts link.
+  const dev = await good('device_history', { imei_serial: '4901 5420 3237 518' });
+  assert.equal(dev.imei_serial, '490154203237518');
+  assert.ok(dev.checkups.some((x) => x.id === c.id) && dev.checkups.some((x) => x.id === p.id));
+  assert.doesNotMatch(JSON.stringify(dev), new RegExp(`${PHONE}|strokes|customer_phone|parts4cells`));
+  await bad('device_history', { imei_serial: 'x', url: 'https://example.com' }, /Unknown argument/);
+  await bad('list_checkups', { signed: 'maybe' }, /must be one of/);
+  assert.ok((await good('list_checkups', { query: uniq, signed: 'yes', stage: 'intake' })).some((x) => x.id === c.id));
 });
 
 test('the docs describe the MCP server and its limits', () => {
