@@ -15,6 +15,11 @@
 // The same file draws the customer's copy behind a private share link (/r/<code>, page
 // public/share.html). That page does not load public/parts.js, the data has no parts needed
 // panel, and the staff links ("Back to the app") are left out.
+//
+// Both draw the shop's look from its settings: the logo (a checked PNG or JPEG sent inside
+// the data), the accent colour, the footer text and a QR code. The staff copy's code opens
+// the checkup on the staff screen, which needs a sign in; the customer's copy's code opens
+// its own share link.
 (() => {
   const box = document.getElementById('report');
   const shareMatch = /^\/r\/([A-Za-z0-9_-]{32})$/.exec(location.pathname);
@@ -104,12 +109,54 @@
     return `<section class="report-section"><h2>${esc(title)}</h2><ol class="history">${history.map((e) => `<li><strong>${esc(ACTION[e.action] || e.action)}</strong> <span class="muted">${esc(when(e.created_at, tz))}${e.actor ? `, ${esc(e.actor)}` : ''}</span>${e.detail ? `<p class="note-text">${esc(e.detail)}</p>` : ''}</li>`).join('')}</ol></section>`;
   }
 
+  // ---- the shop's look: logo, accent colour, footer text and the QR code
+  // The colour is set through the style object, which the content security policy allows.
+  function applyLook(shop) {
+    if (/^#[0-9a-f]{6}$/i.test(shop.accent || '')) document.documentElement.style.setProperty('--brand', shop.accent);
+  }
+  const logoHtml = (shop) => (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(shop.logo || '')
+    ? `<img class="report-logo" src="${esc(shop.logo)}" alt="${esc(shop.name)}"${shop.logo_width ? ` width="${esc(shop.logo_width)}" height="${esc(shop.logo_height)}"` : ''}>` : '');
+  function headHtml(r, meta) {
+    const contact = [r.shop.address, r.shop.phone, r.shop.email].filter(Boolean);
+    return `<header class="report-head">
+        <div class="report-brand">${logoHtml(r.shop)}<div><strong class="report-shop">${esc(r.shop.name)}</strong>${contact.length ? `<br><span>${contact.map(esc).join('<br>')}</span>` : ''}</div></div>
+        <div class="report-meta">${meta}</div>
+      </header>`;
+  }
+  // The staff copy points at the checkup on the staff screen (a sign in is needed). The
+  // customer's copy points at its own share link, so the paper copy leads back online.
+  function qrTarget(r) {
+    if (r.shop.show_qr === false) return null;
+    if (shareCode) return { url: `${location.origin}/r/${shareCode}`, text: 'Scan to open this report online. Keep it private.' };
+    return r.record_url ? { url: r.record_url, text: 'Shop record. Staff scan this to open the checkup.' } : null;
+  }
+  function footHtml(r) {
+    const tz = r.shop.timezone;
+    return `${r.shop.footer ? `<p class="report-terms">${esc(r.shop.footer)}</p>` : ''}
+      <div class="report-end">
+        <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>
+        <figure class="report-qr" data-qr hidden><figcaption></figcaption></figure>
+      </div>`;
+  }
+  function drawQr(r) {
+    const fig = box.querySelector('[data-qr]');
+    const q = qrTarget(r);
+    if (!fig || !q || !window.OrcQr) return;
+    try { fig.prepend(window.OrcQr.svg(q.url, q.text)); } catch { return; } // too long for a code: left out
+    fig.querySelector('figcaption').textContent = q.text;
+    fig.hidden = false;
+  }
+  function finish(r) {
+    applyLook(r.shop);
+    drawQr(r);
+    box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
+  }
+
   function draw(r) {
     if (r.kind === 'pickup') return drawPickup(r);
     const c = r.checkup;
     const tz = r.shop.timezone;
     const device = [c.brand, c.model].filter(Boolean).join(' ');
-    const contact = [r.shop.address, r.shop.phone, r.shop.email].filter(Boolean);
     const s = c.summary;
     const staff = !shareCode && !!r.parts_needed;
     document.title = `Checkup ${c.id} report`;
@@ -118,10 +165,7 @@
         <p class="hint">${staff ? 'The parts list below is for staff only. It is left out when you print.' : esc(shareHint(r))}</p>
       </div>
       ${staff ? '<div class="no-print" data-parts></div>' : ''}
-      <header class="report-head">
-        <div><strong class="report-shop">${esc(r.shop.name)}</strong>${contact.length ? `<br><span>${contact.map(esc).join('<br>')}</span>` : ''}</div>
-        <div class="report-meta"><span>Checkup ${esc(c.id)}</span>${c.ticket_ref ? `<br><span>Ticket ${esc(c.ticket_ref)}</span>` : ''}<br><span>${esc(when(c.completed_at, tz))}</span></div>
-      </header>
+      ${headHtml(r, `<span>Checkup ${esc(c.id)}</span>${c.ticket_ref ? `<br><span>Ticket ${esc(c.ticket_ref)}</span>` : ''}<br><span>${esc(when(c.completed_at, tz))}</span>`)}
       <h1>Device check at drop-off</h1>
       <table class="report-device"><tbody>
         <tr><th>Device</th><td>${esc(device)}</td></tr>
@@ -135,7 +179,7 @@
       ${conditionHtml(c)}
       ${signatureHtml(r.signature, tz)}
       ${historyHtml(r.history, tz)}
-      <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>`;
+      ${footHtml(r)}`;
 
     if (staff) {
       const parts = box.querySelector('[data-parts]');
@@ -143,7 +187,7 @@
       window.OrcParts.bind(parts, r.parts_needed);
     }
     if (r.signature) box.querySelector('[data-signature]').innerHTML = window.OrcSignature.strokesSvg(r.signature.strokes, `Signature of ${r.signature.signer_name}`);
-    box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
+    finish(r);
   }
 
   // ---- before and after report (pickup)
@@ -175,17 +219,13 @@
     const cmp = r.comparison;
     const tz = r.shop.timezone;
     const device = [b.brand, b.model].filter(Boolean).join(' ');
-    const contact = [r.shop.address, r.shop.phone, r.shop.email].filter(Boolean);
     const k = cmp.counts;
     document.title = `Checkup ${b.id} before and after report`;
     box.innerHTML = `<div class="report-tools no-print">
         <p class="row"><button type="button" class="primary" data-action="print">Print or save as PDF</button>${backLink()}</p>
         <p class="hint">${shareCode ? esc(shareHint(r)) : 'This report carries no parts links, so the whole page can go to the customer.'}</p>
       </div>
-      <header class="report-head">
-        <div><strong class="report-shop">${esc(r.shop.name)}</strong>${contact.length ? `<br><span>${contact.map(esc).join('<br>')}</span>` : ''}</div>
-        <div class="report-meta"><span>Drop-off checkup ${esc(a.id)}, pickup checkup ${esc(b.id)}</span>${b.ticket_ref ? `<br><span>Ticket ${esc(b.ticket_ref)}</span>` : ''}<br><span>${esc(when(b.completed_at, tz))}</span></div>
-      </header>
+      ${headHtml(r, `<span>Drop-off checkup ${esc(a.id)}, pickup checkup ${esc(b.id)}</span>${b.ticket_ref ? `<br><span>Ticket ${esc(b.ticket_ref)}</span>` : ''}<br><span>${esc(when(b.completed_at, tz))}</span>`)}
       <h1>Device check before and after the repair</h1>
       <table class="report-device"><tbody>
         <tr><th>Device</th><td>${esc(device)}</td></tr>
@@ -206,12 +246,12 @@
       ${signatureHtml(r.pickup.signature, tz, 'Customer signature at pickup', 'signature-pickup')}
       ${historyHtml(r.intake.history, tz, 'History at drop-off')}
       ${historyHtml(r.pickup.history, tz, 'History at pickup')}
-      <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>`;
+      ${footHtml(r)}`;
 
     for (const [slot, s] of [['signature-intake', r.intake.signature], ['signature-pickup', r.pickup.signature]]) {
       if (s) box.querySelector(`[data-${slot}]`).innerHTML = window.OrcSignature.strokesSvg(s.strokes, `Signature of ${s.signer_name}`);
     }
-    box.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
+    finish(r);
   }
 
   // The line at the top of the customer's copy.

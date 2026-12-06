@@ -1,0 +1,37 @@
+/* The printable label (public/label.html). On screen it shows the label at its real size.
+   Printed, only the label prints, on a page the size of the label chosen in Shop settings.
+   Each size is a named page, so the printer gets the right size when its driver allows it. */
+.label-page main { max-width: 40rem; }
+article.label { display: flex; gap: 1.5mm; align-items: center; box-sizing: border-box; overflow: hidden; background: #fff; color: #000; border: 1px dashed #999; padding: 1.5mm 2mm; font-family: system-ui, sans-serif; line-height: 1.15; }
+.label-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.label-text > span, .label-shop { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label-shop { font-size: 9pt; }
+.label-no { font-size: 11pt; font-weight: 700; }
+.label-text > span { font-size: 7.5pt; }
+.label-qr { flex: 0 0 auto; }
+.label-qr svg { display: block; }
+
+body.size-62x29mm article.label { width: 62mm; height: 29mm; }
+body.size-62x29mm .label-qr svg { width: 24mm; height: 24mm; }
+body.size-57x32mm article.label { width: 57mm; height: 32mm; }
+body.size-57x32mm .label-qr svg { width: 26mm; height: 26mm; }
+body.size-89x36mm article.label { width: 89mm; height: 36mm; }
+body.size-89x36mm .label-qr svg { width: 30mm; height: 30mm; }
+body.size-89x36mm .label-shop { font-size: 11pt; }
+body.size-89x36mm .label-no { font-size: 14pt; }
+body.size-89x36mm .label-text > span { font-size: 9pt; }
+
+@page label-62x29mm { size: 62mm 29mm; margin: 0; }
+@page label-57x32mm { size: 57mm 32mm; margin: 0; }
+@page label-89x36mm { size: 89mm 36mm; margin: 0; }
+@media print {
+  :root { color-scheme: light; }
+  /* The whole printed document uses the label's named page, so nothing else adds a page. */
+  body.size-62x29mm { page: label-62x29mm; }
+  body.size-57x32mm { page: label-57x32mm; }
+  body.size-89x36mm { page: label-89x36mm; }
+  body { margin: 0; background: #fff; }
+  .no-print, .label-tools, button { display: none !important; }
+  .label-page main { max-width: none; padding: 0; margin: 0; }
+  article.label { border: 0; break-inside: avoid; }
+}

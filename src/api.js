@@ -16,16 +16,18 @@ const E = require('./exports');
 const Z = require('./retention');
 const W = require('./webhooks');
 const O = require('./openrepairpos');
+const B = require('./branding');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
 const routes = [];
 // access: 'public' | 'tech' | 'manager' | 'admin'
 // opts.photo: the body is a JPEG image (Content-Type image/jpeg), handed over as c.bytes.
+// opts.logo: the body is a PNG or JPEG logo, handed over as c.bytes with its type as c.type.
 const add = (method, path, access, fn, opts = {}) => {
   const keys = [];
   const re = new RegExp('^' + path.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
-  routes.push({ method, re, keys, access, fn, photo: !!opts.photo });
+  routes.push({ method, re, keys, access, fn, photo: !!opts.photo, logo: !!opts.logo });
 };
 
 // ---- public (no login)
@@ -72,6 +74,9 @@ add('PUT', '/me/password', 'tech', (c) => {
 
 add('GET', '/settings', 'tech', () => S.getSettings());
 add('PUT', '/settings', 'admin', (c) => S.updateSettings(c.body));
+add('GET', '/settings/logo', 'tech', () => B.logoInfo());
+add('PUT', '/settings/logo', 'admin', (c) => B.setLogo(c.bytes, c.type, who(c)), { logo: true });
+add('DELETE', '/settings/logo', 'admin', () => B.removeLogo());
 
 add('GET', '/users', 'manager', () => A.listUsers());
 add('POST', '/users', 'admin', (c) => A.saveUser(c.body));
@@ -116,7 +121,8 @@ add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));
 // The report of a completed checkup, for staff. The intake report includes the parts needed
 // panel, which the report page shows on screen only and hides when printed. The before and
 // after report of a pickup checkup has no supplier links.
-add('GET', '/checkups/:id/report', 'tech', (c) => R.report(c.id));
+add('GET', '/checkups/:id/report', 'tech', (c) => R.report(c.id, c.origin));
+add('GET', '/checkups/:id/label', 'tech', (c) => B.label(c.id, c.origin));
 // Private share links for the customer's copy of a completed checkup's report. The link is
 // shown once when made; staff can list and revoke links.
 add('POST', '/checkups/:id/shares', 'tech', (c) => H.create(c.id, c.body, who(c), c.origin));
@@ -217,6 +223,13 @@ async function handleApi(request, path, ip = '') {
       const buf = await request.arrayBuffer();
       if (buf.byteLength > MAX_PHOTO_BODY) throw new S.AppError('That photo is too large. The limit is 1 MB.', 413);
       c.bytes = new Uint8Array(buf);
+    } else if (route.logo) {
+      const type = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!B.LOGO_TYPES.includes(type)) { await request.arrayBuffer().catch(() => {}); throw new S.AppError('Send the logo as image/png or image/jpeg', 415); }
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength > B.LOGO_MAX) throw new S.AppError(`That logo is too large. The limit is ${B.LOGO_MAX / 1000} KB.`, 413);
+      c.bytes = new Uint8Array(buf);
+      c.type = type;
     } else if (!['GET', 'HEAD'].includes(request.method)) {
       const raw = await request.text();
       if (raw.length > MAX_BODY) throw new S.AppError('Request too large', 413);

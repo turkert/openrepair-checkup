@@ -142,3 +142,4 @@ table.history-grid td.is-fail { color: var(--bad); font-weight: 600; }
 table.history-grid td.is-pass { color: var(--good); }
 table.history-grid tr.is-flagged th, table.history-grid tr.is-flagged td { background: var(--soft); }
 #seen-before:empty, #device-history:empty { display: none; }
+img.logo-preview { max-height: 4rem; max-width: 12rem; width: auto; height: auto; border: 1px solid var(--line); background: #fff; padding: .25rem; }

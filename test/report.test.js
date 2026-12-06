@@ -58,7 +58,7 @@ test('the report has the shop, the device, every item, the history and the parts
   assert.equal(r.kind, 'intake');
   assert.equal(r.shop.name, `Fix Shop ${uniq}`);
   assert.equal(r.shop.phone, '555 0100');
-  assert.deepEqual(Object.keys(r.shop).sort(), ['address', 'email', 'name', 'phone', 'timezone']);
+  assert.deepEqual(Object.keys(r.shop).sort(), ['accent', 'address', 'email', 'footer', 'logo', 'logo_height', 'logo_width', 'name', 'phone', 'show_qr', 'timezone']);
   assert.equal(r.checkup.id, c.id);
   assert.equal(r.checkup.imei_serial, '490154203237518');
   assert.equal(r.checkup.items.length, c.items.length);
@@ -111,7 +111,7 @@ test('the printed copy carries no supplier links: the panel and buttons are hidd
   assert.doesNotMatch(js, /findPartHtml|parts_link/, 'no find-part links on the report');
   const html = read('public/report.html');
   const order = [...html.matchAll(/<script src="\/([^"]+)"><\/script>/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['parts.js', 'photos.js', 'signature.js', 'report.js']);
+  assert.deepEqual(order, ['parts.js', 'qr.js', 'photos.js', 'signature.js', 'report.js']);
   assert.doesNotMatch(html, /<script>|onclick=|style="/);
   assert.match(read('public/app.js'), /href="\/report\.html\?id=\$\{esc\(c\.id\)\}"/);
 });
@@ -151,7 +151,7 @@ test('the report page escapes every text and draws the panel only in the staff-o
   };
   context.window = context;
   vm.createContext(context);
-  for (const f of ['parts.js', 'photos.js', 'signature.js', 'report.js']) vm.runInContext(read(`public/${f}`), context, { filename: f });
+  for (const f of ['parts.js', 'qr.js', 'photos.js', 'signature.js', 'report.js']) vm.runInContext(read(`public/${f}`), context, { filename: f });
   await new Promise((r) => setImmediate(r));
   const page = box.innerHTML;
   assert.match(page, /Device check at drop-off/);

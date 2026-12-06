@@ -3,7 +3,16 @@
 .report-tools { margin-bottom: 1rem; }
 .report-tools .row { align-items: center; }
 a.plain-link { padding: .35rem .2rem; }
-.report-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; padding-bottom: .75rem; border-bottom: 2px solid currentColor; }
+.report-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; padding-bottom: .75rem; border-bottom: 3px solid var(--brand, currentColor); }
+.report-brand { display: flex; gap: .75rem; align-items: flex-start; }
+img.report-logo { max-height: 3.5rem; max-width: 10rem; width: auto; height: auto; object-fit: contain; }
+.report-page h1, .report-page h2 { color: var(--brand, inherit); }
+.report-terms { margin-top: 1.5rem; white-space: pre-line; font-size: .9rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+.report-end { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; }
+.report-end .report-foot { flex: 1 1 20rem; }
+figure.report-qr { margin: 1rem 0 0; text-align: center; max-width: 8rem; }
+figure.report-qr svg { width: 6rem; height: 6rem; display: block; margin: 0 auto; }
+figure.report-qr figcaption { font-size: .75rem; }
 .report-shop { font-size: 1.25rem; }
 .report-meta { text-align: right; }
 .report-page h1 { margin: 1rem 0 .5rem; }
@@ -48,6 +57,10 @@ section.parts-panel ul { padding-left: 1.25rem; }
   .no-print, [data-placement="parts-needed"], [data-placement="find-part"], .report-tools, button { display: none !important; }
   .report-page main { max-width: none; padding: 0; }
   .report-page h1 { font-size: 15pt; }
+  .report-head, .report-page h1, .report-page h2 { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  img.report-logo { max-height: 1.6cm; max-width: 5cm; }
+  figure.report-qr { break-inside: avoid; }
+  figure.report-qr svg { width: 2.4cm; height: 2.4cm; }
   .report-page h2 { font-size: 12pt; margin-top: 1rem; }
   tr, .report-section ol li, ul.photos li, .signature-box, figure.outline { break-inside: avoid; }
   .report-signature { break-inside: avoid; }

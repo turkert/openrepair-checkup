@@ -74,7 +74,7 @@
         <button type="submit">Sign in</button>
       </form>
     </main>`;
-    onSubmit('#login', async (data) => { state.user = await api('POST', '/login', data); state.page = 'home'; render(); });
+    onSubmit('#login', async (data) => { state.user = await api('POST', '/login', data); state.page = checkupId ? 'checkups' : 'home'; render(); });
   }
 
   // ---- signed in
@@ -120,13 +120,75 @@
         <label>Public address <small>The address your customers reach this app at. It is used for QR codes and report links.</small><input name="public_url" value="${esc(s.public_url)}"${off}></label>
         <label>Text above the signature <textarea name="terms_text" maxlength="5000"${off}>${esc(s.terms_text)}</textarea></label>
         <label>Keep photos for <small>Months. 0 keeps them until you delete them.</small><input name="photo_retention_months" type="number" min="0" max="120" step="1" value="${esc(s.photo_retention_months)}"${off}></label>
+        <h2>Reports and labels</h2>
+        <p class="hint">Your logo, colour and footer appear on the intake report, the before and after report and the customer's copy behind a share link.</p>
+        <label class="choice"><input type="checkbox" name="use_accent"${s.report_accent ? ' checked' : ''}${off}> Use an accent colour for headings and the line under the shop name</label>
+        <label>Accent colour <input name="accent_value" type="color" value="${esc(s.report_accent || '#1a6bcc')}"${off}></label>
+        <label>Footer text <small>Printed at the end of every report, for example your warranty terms. Up to 1,000 characters.</small><textarea name="report_footer" maxlength="1000"${off}>${esc(s.report_footer)}</textarea></label>
+        <label class="choice"><input type="checkbox" name="report_qr"${s.report_qr !== false ? ' checked' : ''}${off}> Print a QR code on reports and labels. On your copy and the label it opens the checkup here, after a staff sign in. On the customer's copy it opens their share link.</label>
+        <label>Label size <small>For the label you stick on the device or its bag.</small><select name="label_size"${off}>${LABEL_SIZES.map(([v, t]) => `<option value="${v}"${s.label_size === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         ${can('admin') ? '<button type="submit">Save</button>' : ''}
-      </form>`);
-    onSubmit('#settings', async (data) => {
+      </form>
+      <h2>Logo</h2>
+      <div id="logo"><p class="hint">Loading...</p></div>`);
+    onSubmit('#settings', async (data, form) => {
       data.photo_retention_months = Number(data.photo_retention_months);
+      data.report_accent = form.querySelector('[name="use_accent"]').checked ? data.accent_value : '';
+      data.report_qr = form.querySelector('[name="report_qr"]').checked;
+      delete data.use_accent; delete data.accent_value;
       const saved = await api('PUT', '/settings', data);
       state.status.shop_name = saved.shop_name;
       notice('Saved.');
+      render();
+    });
+    drawLogo();
+  }
+
+  // The shop's logo for reports. PNG or JPEG; a large picture is made smaller here first.
+  const LABEL_SIZES = [['62x29mm', '62 by 29 mm (Brother 62 mm tape)'], ['57x32mm', '57 by 32 mm (2.25 by 1.25 inch)'], ['89x36mm', '89 by 36 mm (large address label)']];
+  const LOGO_MAX = 150000;
+  async function logoBlob(file) {
+    if (['image/png', 'image/jpeg'].includes(file.type) && file.size <= LOGO_MAX) return file;
+    const img = await createImageBitmap(file).catch(() => { throw new Error('That file is not a picture this browser can read. Use a PNG or JPEG.'); });
+    const scale = Math.min(1, 800 / img.width, 400 / img.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+    const g = canvas.getContext('2d');
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = (type, q) => new Promise((resolve) => canvas.toBlob(resolve, type, q));
+    let out = await blob('image/png');
+    if (out && out.size <= LOGO_MAX) return out;
+    g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+    out = await blob('image/jpeg', 0.85);
+    if (!out || out.size > LOGO_MAX) throw new Error('That logo is still too large after making it smaller. Try a simpler picture.');
+    return out;
+  }
+  async function drawLogo() {
+    const box = root.querySelector('#logo');
+    if (!box) return;
+    let l;
+    try { l = await api('GET', '/settings/logo'); } catch (err) { box.innerHTML = `<p class="msg bad">${esc(err.message)}</p>`; return; }
+    box.innerHTML = `${l.logo ? `<p><img class="logo-preview" src="${esc(l.logo)}" alt="Your logo" width="${esc(l.width)}" height="${esc(l.height)}"></p><p class="hint">${esc(l.width)} by ${esc(l.height)} pixels${l.updated_by ? `, set by ${esc(l.updated_by)}` : ''}.</p>` : '<p>No logo yet. The reports show the shop name only.</p>'}
+      ${can('admin') ? `<label>Choose a logo <small>PNG or JPEG. Pictures over 150 KB are made smaller first. Its hidden details (like the camera or place) are removed when it is saved.</small><input type="file" accept="image/png,image/jpeg" data-logo-file></label>
+      <p class="row">${l.logo ? '<button type="button" class="plain" data-action="remove-logo">Remove the logo</button>' : ''}</p>
+      <p class="msg" role="status" data-logo-status></p>` : ''}`;
+    const input = box.querySelector('[data-logo-file]');
+    const status = box.querySelector('[data-logo-status]');
+    if (input) input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      status.textContent = 'Saving...'; status.classList.remove('bad');
+      try {
+        const body = await logoBlob(file);
+        const res = await fetch('/api/settings/logo', { method: 'PUT', headers: { 'Content-Type': body.type }, body });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error((data && data.error) || 'The app did not answer. Try again.');
+        notice('Logo saved.'); render();
+      } catch (err) { status.textContent = err.message; status.classList.add('bad'); }
+    });
+    const rm = box.querySelector('[data-action="remove-logo"]');
+    if (rm) rm.addEventListener('click', async () => {
+      try { await api('DELETE', '/settings/logo'); notice('Logo removed.'); } catch (err) { notice(err.message, 'bad'); }
       render();
     });
   }
@@ -760,6 +822,7 @@
       <section id="condition" class="condition"></section>
       <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : c.signed_at ? '' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
       <section id="signature" class="signature"></section>
+      <p class="row"><a class="button-link" data-action="label" href="/label.html?id=${esc(c.id)}" target="_blank" rel="noopener">Print a label</a></p>
       ${reportBlockHtml(c, open, pickup)}
       ${open ? '' : '<section id="shares" class="shares"></section>'}
       ${open ? '' : '<section id="pos" class="shares"></section>'}
@@ -1065,6 +1128,12 @@
   }
 
   (async () => {
+    // A QR code on a report or label opens /?checkup=N: show that checkup after sign in.
+    const wanted = Number(new URLSearchParams(location.search).get('checkup'));
+    if (Number.isInteger(wanted) && wanted > 0) {
+      checkupId = wanted; state.page = 'checkups';
+      try { history.replaceState(null, '', '/'); } catch { /* the address keeps the number */ }
+    }
     try { state.user = await api('GET', '/me'); } catch { state.user = null; }
     state.notice = null;
     render();

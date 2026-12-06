@@ -61,6 +61,9 @@ function health(partsScript) {
 // (AGENTS.md rules 2 and 12). Each entry has a default and a function that tidies a new
 // value or throws.
 const text = (max) => (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
+// Label sizes the label page knows (public/label.css): Brother 62 mm tape, the common
+// 2.25 by 1.25 inch thermal label, and the large address label.
+const LABEL_SIZES = Object.freeze(['62x29mm', '57x32mm', '89x36mm']);
 const SETTINGS = Object.freeze({
   shop_name: { def: 'My Repair Shop', tidy: (v) => text(100)(v) || 'My Repair Shop' },
   shop_phone: { def: '', tidy: text(40) },
@@ -80,6 +83,28 @@ const SETTINGS = Object.freeze({
   terms_text: { def: 'I confirm that the test results and the condition notes describe my device as it is now.', tidy: text(5000) },
   // Months to keep photos. 0 keeps them until the shop deletes them.
   photo_retention_months: { def: 0, tidy: (v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 120) throw new AppError('Photo retention must be a whole number of months from 0 to 120'); return n; } },
+  // The look of the reports and labels (src/branding.js). The accent colour is a plain
+  // #rrggbb value or empty for the app's own colours.
+  report_accent: { def: '', tidy: (v) => {
+    const s = text(20)(v).toLowerCase();
+    if (s && !/^#[0-9a-f]{6}$/.test(s)) throw new AppError('The accent colour must look like #1a6bcc');
+    return s;
+  } },
+  // Printed at the foot of every report, for example the shop's warranty terms.
+  report_footer: { def: '', tidy: text(1000) },
+  // A QR code on the report and the label that opens the checkup on the staff screen.
+  report_qr: { def: true, tidy: (v) => {
+    if (v === true || v === false) return v;
+    const s = String(v ?? '').trim().toLowerCase();
+    if (['1', 'true', 'on', 'yes'].includes(s)) return true;
+    if (['0', 'false', 'off', 'no', ''].includes(s)) return false;
+    throw new AppError('report_qr must be true or false');
+  } },
+  label_size: { def: '62x29mm', tidy: (v) => {
+    const s = String(v ?? '');
+    if (!LABEL_SIZES.includes(s)) throw new AppError(`Pick a label size: ${LABEL_SIZES.join(', ')}`);
+    return s;
+  } },
 });
 const SETTING_KEYS = Object.freeze(Object.keys(SETTINGS));
 
@@ -123,4 +148,4 @@ const partCategories = () => parts.categories();
 // read; anything else a caller sends is ignored.
 const partLink = (model, category) => parts.findPart(model, category);
 
-module.exports = { AppError, friendlyError, version, startup, health, SETTING_KEYS, getSettings, updateSettings, setup, partCategories, partLink };
+module.exports = { LABEL_SIZES, AppError, friendlyError, version, startup, health, SETTING_KEYS, getSettings, updateSettings, setup, partCategories, partLink };

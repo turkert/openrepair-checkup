@@ -35,6 +35,8 @@ This project is at the start. The table shows what works today. Everything else 
 | Intake report: one page with the shop, the device, every result, the damage outline and photos, the customer's signature with the record hash and the history. Print it or save it as PDF on A4 or Letter | Works |
 | Before and after report at pickup: each item at drop-off and at pickup side by side with the change, the staff explanations, the condition and both signatures. It carries no supplier links, so the whole page can go to the customer | Works |
 | Private share link for reports: staff makes a link to the intake report or the before and after report and sends it to the customer instead of paper. Read only, no supplier links, no customer phone number, the IMEI or serial shortened to its last four characters, photos only when staff ticks the box, an end date of 1 day to 1 year or none, and Revoke at any time. Search engines are told not to list it | Works |
+| Your logo, an accent colour and footer text (for example warranty terms) on every report, and a QR code that opens the checkup for staff (on the customer's copy it opens their share link) | Works |
+| Printable label for the device or its bag: checkup number, ticket, device, customer name and a QR code, on 62 mm Brother tape, 2.25 by 1.25 inch or large address labels | Works |
 | "Find this part" on every failed item of a checkup | Works |
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
 | Data export for managers: everything as JSON, one row per checklist item as CSV, and the photos as a ZIP with their SHA-256 values, for all dates or a date range. Parts links are not part of the export | Works |

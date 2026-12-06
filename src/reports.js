@@ -11,16 +11,18 @@
 const C = require('./checkups');
 const G = require('./signatures');
 const K = require('./pickup');
+const B = require('./branding');
 const { AppError, getSettings } = require('./services');
 
 // The shop details printed at the top. Only these settings are read.
 const SHOP_FIELDS = Object.freeze(['shop_name', 'shop_phone', 'shop_email', 'shop_address', 'timezone']);
 
+// Also the shop's look: logo, accent colour, footer text and whether to draw the QR code.
 function shopDetails() {
   const settings = getSettings();
   const shop = {};
   for (const k of SHOP_FIELDS) shop[k.replace(/^shop_/, '')] = settings[k];
-  return shop;
+  return { ...shop, ...B.look(settings) };
 }
 
 // One checkup as the report shows it. The results carry no links.
@@ -40,7 +42,7 @@ function checkupPart(c) {
 // includes intact: the record hash checked again now
 const signatureOf = (c) => (c.signed_at ? G.get(c.id) : null);
 
-function intake(id) {
+function intake(id, origin = '') {
   const c = C.get(id); // 404 when the checkup does not exist
   if (c.stage !== 'intake') throw new AppError('This is not an intake checkup', 409);
   if (c.status !== 'completed') throw new AppError('Complete the checkup before you open its report', 409);
@@ -54,13 +56,15 @@ function intake(id) {
     signature: signatureOf(c),
     history: C.auditLog(id),
     parts_needed: C.partsNeeded(id),
+    // The QR code on the staff copy: this checkup on the staff screen (needs a sign in).
+    record_url: B.recordUrl(id, origin),
   };
 }
 
 // The before and after report of a completed pickup checkup: both checkups, the side by
 // side comparison with the staff explanations, and both signatures. It has no parts
 // needed panel and no supplier links at all, so the whole page can go to the customer.
-function pickup(id) {
+function pickup(id, origin = '') {
   const p = C.get(id);
   if (p.stage !== 'pickup') throw new AppError('This is not a pickup checkup', 409);
   if (p.status !== 'completed') throw new AppError('Complete the checkup before you open its report', 409);
@@ -72,12 +76,13 @@ function pickup(id) {
     intake: { checkup: checkupPart(i), signature: signatureOf(i), history: C.auditLog(i.id) },
     pickup: { checkup: checkupPart(p), signature: signatureOf(p), history: C.auditLog(p.id) },
     comparison: K.compare(id),
+    record_url: B.recordUrl(id, origin),
   };
 }
 
 // The report of any completed checkup: the intake report or the before and after report.
-function report(id) {
-  return C.get(id).stage === 'pickup' ? pickup(id) : intake(id);
+function report(id, origin = '') {
+  return C.get(id).stage === 'pickup' ? pickup(id, origin) : intake(id, origin);
 }
 
 module.exports = { SHOP_FIELDS, intake, pickup, report };

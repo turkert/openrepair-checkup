@@ -213,7 +213,7 @@ test('writes made with the cookie from another site are blocked', async () => {
 test('settings are a whitelist with no supplier key', async () => {
   const before = (await call(base, 'GET', '/api/settings', undefined, { cookie: owner })).body;
   const keys = Object.keys(before).sort();
-  assert.deepEqual(keys, ['photo_retention_months', 'public_url', 'shop_address', 'shop_email', 'shop_name', 'shop_phone', 'terms_text', 'timezone']);
+  assert.deepEqual(keys, ['label_size', 'photo_retention_months', 'public_url', 'report_accent', 'report_footer', 'report_qr', 'shop_address', 'shop_email', 'shop_name', 'shop_phone', 'terms_text', 'timezone']);
   // No setting may name, switch, hide or replace the parts supplier (AGENTS.md rules 2 and 12).
   for (const k of keys) assert.doesNotMatch(k, /part|supplier|vendor|p4c|utm|affiliate|link|store_url|catalog/i, k);
   if (app) assert.deepEqual([...require('../src/services').SETTING_KEYS].sort(), keys);
