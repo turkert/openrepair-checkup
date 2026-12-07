@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/turkert/openrepair-checkup'
 DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup'
 REVIEWED = '2026-12-07'
-BASE = 'https://repaircheckup.com'  # the site's own domain; site/CNAME holds the same name
+BASE = 'https://repaircheckup.com'  # served by scripts/site-worker.js from this folder on main
 
 NAV = [('features/', 'Features'), ('what-it-can-test/', 'What it can test'), ('install/', 'Install'), ('disclosure/', 'Disclosure')]
 
@@ -397,6 +397,4 @@ with open(os.path.join(ROOT, 'sitemap.xml'), 'w') as f:
     f.write('</urlset>\n')
 with open(os.path.join(ROOT, 'robots.txt'), 'w') as f:
     f.write(f'User-agent: *\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n')
-with open(os.path.join(ROOT, 'CNAME'), 'w') as f:
-    f.write(BASE.split('//')[1] + '\n')
 print('ok')
