@@ -27,6 +27,8 @@ test('the website pages exist and carry no scripts, tracking or supplier host', 
     assert.doesNotMatch(html, /googletagmanager|google-analytics|clarity\.ms|plausible|facebook\.net|hotjar/i, `${name}: no analytics`);
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<meta name="viewport"/);
+    const address = `https://repaircheckup.com/${name.replace(/index\.html$/, '')}`;
+    if (!name.startsWith('404')) assert.ok(html.includes(`<link rel="canonical" href="${address}">`), `${name}: canonical address`);
   }
 });
 
@@ -40,6 +42,8 @@ test('internal links and images point at files that exist, and the deploy button
       assert.ok(fs.existsSync(file), `${path.relative(SITE, p)} links to ${ref}`);
     }
   }
+  assert.equal(fs.readFileSync(path.join(SITE, 'CNAME'), 'utf8').trim(), 'repaircheckup.com');
+  assert.match(fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/repaircheckup\.com\/install\/<\/loc>/);
   const install = fs.readFileSync(path.join(SITE, 'install', 'index.html'), 'utf8');
   assert.ok(install.includes('https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup'));
 });

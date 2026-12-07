@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/turkert/openrepair-checkup'
 DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup'
 REVIEWED = '2026-12-07'
+BASE = 'https://repaircheckup.com'  # the site's own domain; site/CNAME holds the same name
 
 NAV = [('features/', 'Features'), ('what-it-can-test/', 'What it can test'), ('install/', 'Install'), ('disclosure/', 'Disclosure')]
 
@@ -28,6 +29,8 @@ def page(path, title, desc, body, depth):
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="{BASE}/{path}">
+<link rel="canonical" href="{BASE}/{path}">
 <link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}assets/site.css">
 </head>
@@ -385,5 +388,15 @@ write('what-it-can-test/', 'What a browser can and cannot test | OpenRepair Chec
 write('install/', 'Install on Cloudflare | OpenRepair Checkup', 'Deploy OpenRepair Checkup to your own free Cloudflare account in one click, or run it on Node.js.', INSTALL)
 write('disclosure/', 'Funding and disclosure | OpenRepair Checkup', 'How OpenRepair Checkup is funded, the built-in Parts4Cells links, and why the app collects no data.', DISCLOSURE)
 with open(os.path.join(ROOT, '404.html'), 'w') as f:
-    f.write(page('', 'Page not found | OpenRepair Checkup', 'Page not found.', NOT_FOUND, 0).replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/'))
+    f.write(page('', 'Page not found | OpenRepair Checkup', 'Page not found.', NOT_FOUND, 0).replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/').replace(f'<link rel="canonical" href="{BASE}/">\n', '<meta name="robots" content="noindex">\n'))
+PAGES = ['', 'features/', 'what-it-can-test/', 'install/', 'disclosure/']
+with open(os.path.join(ROOT, 'sitemap.xml'), 'w') as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+    for p in PAGES:
+        f.write(f'  <url><loc>{BASE}/{p}</loc><lastmod>{REVIEWED}</lastmod></url>\n')
+    f.write('</urlset>\n')
+with open(os.path.join(ROOT, 'robots.txt'), 'w') as f:
+    f.write(f'User-agent: *\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n')
+with open(os.path.join(ROOT, 'CNAME'), 'w') as f:
+    f.write(BASE.split('//')[1] + '\n')
 print('ok')
