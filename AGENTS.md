@@ -49,6 +49,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `public/label.html`, `public/label.js`, `public/label.css` | The printable label, one named page per label size in `LABEL_SIZES` (`src/services.js`). Never loads `public/parts.js` |
 | `public/tests-kit.js`, `public/tests-*.js` | The phone tests. Each file registers tests in `window.OrcPhoneTests` and is loaded by `public/test.html` after `tests-kit.js` and before `test.js` |
 | `test/` | End to end tests over HTTP |
+| `site/` | The project website: static pages written by `site/build.py`, published to GitHub Pages by `.github/workflows/pages.yml`. Edit `build.py`, run it, commit both. Every claim matches `docs/PRODUCT.md`; no scripts, analytics or cookies; the supplier host never appears there (`test/site.test.js`) |
 | `docs/PRODUCT.md` | Product truth. Keep it in sync with the code |
 | `docs/limits.md` | What a browser cannot test. Keep it in sync with the tests |
 | `docs/webhooks.md` | Webhook events, the message format and the signature check. Keep it in sync with `src/webhooks.js` |

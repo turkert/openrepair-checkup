@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install on Cloudflare | OpenRepair Checkup</title>
+<meta name="description" content="Deploy OpenRepair Checkup to your own free Cloudflare account in one click, or run it on Node.js.">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:title" content="Install on Cloudflare | OpenRepair Checkup">
+<meta property="og:description" content="Deploy OpenRepair Checkup to your own free Cloudflare account in one click, or run it on Node.js.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="wordmark" href="../"><img src="../assets/favicon.svg" alt="" width="28" height="28">OpenRepair Checkup</a>
+  <nav class="site-nav" aria-label="Main"><a href="../features/">Features</a><a href="../what-it-can-test/">What it can test</a><a href="../install/" aria-current="page">Install</a><a href="../disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a class="btn btn-primary btn-small" href="../install/">Deploy free</a></nav>
+  <details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="../features/">Features</a><a href="../what-it-can-test/">What it can test</a><a href="../install/" aria-current="page">Install</a><a href="../disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a href="../install/">Deploy free</a></nav></details>
+</div></header>
+<main id="main">
+
+<div class="wrap narrow page">
+<p class="breadcrumb"><a href="../">Home</a> &gt; Install on Cloudflare</p>
+<h1>Install OpenRepair Checkup on Cloudflare.</h1>
+<p class="lead">It runs on Cloudflare's free Workers plan, in your own account. There is nothing else to set up and nothing to pay for.</p>
+
+<h2>Before you start</h2>
+<ul><li>A free Cloudflare account (you can create it during the steps)</li><li>A free GitHub account (the deploy button puts a copy of the code there, so you can update it later)</li></ul>
+
+<h2>Deploy in four steps</h2>
+<ol>
+  <li><p><strong>Click the button.</strong></p><p><a class="btn btn-primary" href="https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup">Deploy to Cloudflare</a></p></li>
+  <li><p><strong>Sign in</strong> to Cloudflare and connect GitHub when it asks.</p></li>
+  <li><p><strong>Click Deploy.</strong> Cloudflare copies OpenRepair Checkup to your account and gives you an address like <code>https://openrepair-checkup.your-name.workers.dev</code>.</p></li>
+  <li><p><strong>Open that address</strong> and create the owner account.</p></li>
+</ol>
+<div class="callout"><strong>Make sure you are the owner.</strong> The first person to open a new copy becomes its admin. To be safe, add a secret called <code>SETUP_CODE</code> in the Cloudflare dashboard (your Worker, Settings, Variables and Secrets) before you open the address. Setup then asks for that code.</div>
+
+<h2>After you sign in</h2>
+<ol>
+  <li>In <strong>Shop settings</strong>, check your shop name and time zone, and set the public address to your app's address so the QR codes work on customers' phones.</li>
+  <li>Add your logo, colour and warranty text for the reports.</li>
+  <li>Add your staff under <strong>Staff</strong>.</li>
+  <li>Look over the default phone checklist under <strong>Templates</strong> and change what you like.</li>
+  <li>Start your first checkup.</li>
+</ol>
+
+<h2>Updates</h2>
+<p>The deploy button made a copy of the code in your GitHub account, and Cloudflare deploys again whenever that copy changes. When a new version comes out, pull it into your copy and Cloudflare updates your app. Your data stays where it is. <a href="https://github.com/turkert/openrepair-checkup/blob/main/CHANGELOG.md">See what changed</a>.</p>
+
+<h2>Your own server instead</h2>
+<p>OpenRepair Checkup also runs on Node.js 22.5 or newer, with nothing to compile:</p>
+<pre><code>git clone https://github.com/turkert/openrepair-checkup.git
+cd openrepair-checkup
+npm install
+npm start</code></pre>
+<p>Data is saved in the <code>data</code> folder. Back it up. Set <code>SETUP_CODE</code> before you create the owner account if others can reach the server. The phone tests need an https address for the camera and microphone.</p>
+
+<h2>Need help?</h2>
+<p><a href="https://github.com/turkert/openrepair-checkup/issues">Open an issue on GitHub</a>.</p>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="foot-grid">
+    <div><a class="wordmark" href="../"><span style="color:#fff">OpenRepair Checkup</span></a>
+      <p>Free, open source device checkup for phone repair shops. Test at drop-off, test at pickup, get it signed. An independent project, MIT licensed.</p></div>
+    <div><h3>Product</h3><ul><li><a href="../features/">Features</a></li><li><a href="../what-it-can-test/">What a browser can test</a></li><li><a href="../install/">Install on Cloudflare</a></li><li><a href="../#faq">Questions</a></li></ul></div>
+    <div><h3>Project</h3><ul><li><a href="https://github.com/turkert/openrepair-checkup">Source code (GitHub)</a></li><li><a href="https://github.com/turkert/openrepair-checkup/issues">Report a problem</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/CHANGELOG.md">What changed</a></li><li><a href="https://openrepairpos.com/">OpenRepairPOS</a></li></ul></div>
+    <div><h3>Trust</h3><ul><li><a href="../disclosure/">Funding and disclosure</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/LICENSE">MIT license</a></li></ul></div>
+  </div>
+  <div class="legal">
+    <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed 2026-12-07. This website uses no cookies and no analytics.</p>
+    <p>Not affiliated with Cloudflare, GitHub, Apple, Samsung, Google, Anthropic, OpenAI or any diagnostic software vendor. Claude is a trademark of Anthropic; ChatGPT is a trademark of OpenAI.</p>
+  </div>
+</div></footer>
+</body>
+</html>

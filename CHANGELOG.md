@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Project website in `site/`: home, features, what a browser can and cannot test, install and disclosure pages, with screenshots from sample data. It is published to GitHub Pages from the main branch.
+- The before and after report now says "1 item that failed at drop-off now passes" instead of "now pass".
 - Your shop's look on reports: in Shop settings an admin can add a logo (PNG or JPEG; large pictures are made smaller first and hidden details like the camera or place are removed), pick an accent colour and write footer text such as your warranty terms. They show on the intake report, the before and after report and the customer's copy behind a share link.
 - QR code on reports: staff scan it to open the checkup in the app after signing in. On the customer's copy it opens their share link. It can be switched off in Shop settings.
 - Printable label: Print a label on any checkup gives a small label for the device or its bag with the checkup number, ticket, device, customer name, the last four characters of the IMEI or serial and the QR code. Pick 62 by 29 mm, 57 by 32 mm (2.25 by 1.25 inch) or 89 by 36 mm in Shop settings. It never shows the customer's phone number.

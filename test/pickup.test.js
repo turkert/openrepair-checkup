@@ -306,7 +306,7 @@ test('the before and after page escapes every text, shows the flags and draws no
   assert.match(page, /Passed at drop-off, not now/);
   assert.match(page, /Staff explanation/);
   assert.match(page, /1 item passed at drop-off and did not pass at pickup/);
-  assert.match(page, /1 item that failed at drop-off now pass/);
+  assert.match(page, /1 item that failed at drop-off now passes\./);
   assert.match(page, /b{64}/);
   assert.match(page, /c{64}/);
   assert.doesNotMatch(page, /<img src=x/, 'user text is escaped');

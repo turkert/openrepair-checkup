@@ -238,7 +238,7 @@
       <p class="msg report-summary">${esc(`At drop-off: ${summaryLine(a.summary)}. At pickup: ${summaryLine(b.summary)}.`)}</p>
       <p class="msg report-summary ${k.flagged ? 'bad' : 'good'}" data-flagged>${esc(k.flagged
     ? `${k.flagged} ${k.flagged === 1 ? 'item' : 'items'} passed at drop-off and did not pass at pickup. The staff explanation is next to each one.`
-    : 'Nothing that passed at drop-off fails at pickup.')}${k.better ? esc(` ${k.better} ${k.better === 1 ? 'item' : 'items'} that failed at drop-off now pass.`) : ''}</p>
+    : 'Nothing that passed at drop-off fails at pickup.')}${k.better ? esc(` ${k.better} ${k.better === 1 ? 'item that failed at drop-off now passes' : 'items that failed at drop-off now pass'}.`) : ''}</p>
       <section class="report-section"><h2>Before and after</h2>${compareHtml(cmp)}</section>
       ${conditionHtml(a, 'Condition at drop-off')}
       ${conditionHtml(b, 'Condition at pickup')}

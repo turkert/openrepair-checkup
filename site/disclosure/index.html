@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funding and disclosure | OpenRepair Checkup</title>
+<meta name="description" content="How OpenRepair Checkup is funded, the built-in Parts4Cells links, and why the app collects no data.">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:title" content="Funding and disclosure | OpenRepair Checkup">
+<meta property="og:description" content="How OpenRepair Checkup is funded, the built-in Parts4Cells links, and why the app collects no data.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="wordmark" href="../"><img src="../assets/favicon.svg" alt="" width="28" height="28">OpenRepair Checkup</a>
+  <nav class="site-nav" aria-label="Main"><a href="../features/">Features</a><a href="../what-it-can-test/">What it can test</a><a href="../install/">Install</a><a href="../disclosure/" aria-current="page">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a class="btn btn-primary btn-small" href="../install/">Deploy free</a></nav>
+  <details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="../features/">Features</a><a href="../what-it-can-test/">What it can test</a><a href="../install/">Install</a><a href="../disclosure/" aria-current="page">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a href="../install/">Deploy free</a></nav></details>
+</div></header>
+<main id="main">
+
+<div class="wrap narrow page">
+<p class="breadcrumb"><a href="../">Home</a> &gt; Funding and disclosure</p>
+<h1>Funding and disclosure</h1>
+<p class="lead">OpenRepair Checkup is free and has no paid plan. The app links to one parts supplier on staff screens. It collects no data and sends nothing to us.</p>
+
+<h2>Money</h2>
+<p>OpenRepair Checkup has no paid plans, no ads and no data sales. There are no hosting costs to cover either: each shop runs its own copy in its own Cloudflare account or on its own server.</p>
+
+<h2>The built-in parts supplier</h2>
+<p>Parts4Cells, a wholesale phone parts supplier, is the built-in parts supplier, as it is in OpenRepairPOS. When a test fails, the staff screen offers a "find this part" link that searches the Parts4Cells catalog for that model, and the intake report has a parts needed panel with the same links for staff.</p>
+<ul>
+  <li><strong>It is always on.</strong> It is part of the app, with no setting to switch it off, hide it or replace it, and no way to add another supplier. The code is in one readable file, <a href="https://github.com/turkert/openrepair-checkup/blob/main/src/parts.js">src/parts.js</a>.</li>
+  <li><strong>It is on staff screens only.</strong> The phone test pages, the customer's signed copy, the before and after report, printed reports and share links carry no supplier links.</li>
+  <li><strong>Buying is up to you.</strong> The links are plain catalog searches. Nothing is ordered automatically.</li>
+  <li><strong>No shop data goes with them.</strong> Each link carries the same fixed tag (<code>utm_source=openrepair-checkup</code>), identical for every shop, so Parts4Cells can see a visit came from the app. Nothing about your shop, staff, customers or their devices is added.</li>
+</ul>
+
+<h2>Data collection</h2>
+<p>The app collects nothing: no usage statistics, no analytics, no error reports and no calls to any server of ours. The only connections it makes are the ones you set up yourself, such as your own webhooks or your own OpenRepairPOS. This website uses no cookies and no analytics.</p>
+
+<h2>Your data</h2>
+<p>Everything stays in your own Cloudflare account or your own server. We cannot see it. You can export all of it at any time.</p>
+
+<h2>What we publish</h2>
+<p>Feature claims on this site match the code and the product docs in the repository. Anything not built yet says "we're working on it". We publish no reviews, testimonials or ratings we cannot check. OpenRepair Checkup is an independent project and is not affiliated with any diagnostic software vendor.</p>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="foot-grid">
+    <div><a class="wordmark" href="../"><span style="color:#fff">OpenRepair Checkup</span></a>
+      <p>Free, open source device checkup for phone repair shops. Test at drop-off, test at pickup, get it signed. An independent project, MIT licensed.</p></div>
+    <div><h3>Product</h3><ul><li><a href="../features/">Features</a></li><li><a href="../what-it-can-test/">What a browser can test</a></li><li><a href="../install/">Install on Cloudflare</a></li><li><a href="../#faq">Questions</a></li></ul></div>
+    <div><h3>Project</h3><ul><li><a href="https://github.com/turkert/openrepair-checkup">Source code (GitHub)</a></li><li><a href="https://github.com/turkert/openrepair-checkup/issues">Report a problem</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/CHANGELOG.md">What changed</a></li><li><a href="https://openrepairpos.com/">OpenRepairPOS</a></li></ul></div>
+    <div><h3>Trust</h3><ul><li><a href="../disclosure/">Funding and disclosure</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/LICENSE">MIT license</a></li></ul></div>
+  </div>
+  <div class="legal">
+    <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed 2026-12-07. This website uses no cookies and no analytics.</p>
+    <p>Not affiliated with Cloudflare, GitHub, Apple, Samsung, Google, Anthropic, OpenAI or any diagnostic software vendor. Claude is a trademark of Anthropic; ChatGPT is a trademark of OpenAI.</p>
+  </div>
+</div></footer>
+</body>
+</html>

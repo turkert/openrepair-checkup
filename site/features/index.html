@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features | OpenRepair Checkup</title>
+<meta name="description" content="Every feature of OpenRepair Checkup: phone tests by QR code, checklist, photos, signatures, before and after report, labels, history, webhooks and more.">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:title" content="Features | OpenRepair Checkup">
+<meta property="og:description" content="Every feature of OpenRepair Checkup: phone tests by QR code, checklist, photos, signatures, before and after report, labels, history, webhooks and more.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="wordmark" href="../"><img src="../assets/favicon.svg" alt="" width="28" height="28">OpenRepair Checkup</a>
+  <nav class="site-nav" aria-label="Main"><a href="../features/" aria-current="page">Features</a><a href="../what-it-can-test/">What it can test</a><a href="../install/">Install</a><a href="../disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a class="btn btn-primary btn-small" href="../install/">Deploy free</a></nav>
+  <details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="../features/" aria-current="page">Features</a><a href="../what-it-can-test/">What it can test</a><a href="../install/">Install</a><a href="../disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a href="../install/">Deploy free</a></nav></details>
+</div></header>
+<main id="main">
+
+<div class="wrap narrow page">
+<p class="breadcrumb"><a href="../">Home</a> &gt; Features</p>
+<h1>Every check a repair counter needs. All of it free.</h1>
+<p class="lead">This page lists what works today. Anything not built yet says "we're working on it".</p>
+
+<h2 id="phone-tests">Phone tests by QR code</h2>
+<p>Show the QR code on the staff screen. The customer scans it with the phone camera and the tests open in the phone's browser. No app, no login, no cable. The link works once and ends after 30 minutes. Results appear on the staff screen as they arrive.</p>
+<ul>
+  <li><strong>Touch screen:</strong> every square of a grid must turn green, then two or more fingers at once.</li>
+  <li><strong>Display:</strong> six solid colour screens for dead pixels, lines and patches. The person looks and confirms.</li>
+  <li><strong>Loudspeaker:</strong> the phone plays 2 to 5 beeps and the customer counts them.</li>
+  <li><strong>Microphone:</strong> a sound level check, then a short recording played back on the phone. The recording never leaves the phone.</li>
+  <li><strong>Front and rear cameras:</strong> a live preview and one photo the customer judges. The photo is sent to the shop only if the customer ticks the box.</li>
+  <li><strong>Motion sensors, vibration, battery and charging, location and network.</strong> The location test keeps only the accuracy, never where the phone is.</li>
+</ul>
+<figure><div class="shot"><img src="../assets/img/phone-tests.webp" width="600" height="1022" alt="The phone test page" loading="lazy" style="max-width:320px"></div><figcaption>The phone test page on the customer's phone (sample data).</figcaption></figure>
+
+<h2 id="checklist">Guided manual checklist</h2>
+<p>Everything a browser cannot reach is a checklist item with help text: ear speaker, power and volume buttons, mute switch or Action button, proximity sensor, Face ID or fingerprint, wired and wireless charging, Bluetooth, SIM and signal, battery health and cycle count, account lock and parts messages. Each item gets pass, fail, not tested or not supported, and a note.</p>
+<p>Templates are yours to edit: add, remove or reword items, and every change is kept as a new version so old checkups still show the checklist they used.</p>
+
+<h2 id="condition">Photos and damage marks</h2>
+<p>Take photos of the front, back, sides and any damage. The staff screen shrinks them before they are sent, and the app removes their hidden details, such as where they were taken. Mark cracks, scratches, dents, chips and missing parts on a plain front and back outline. Set how many months to keep photos and older ones are removed once a day; the record of each photo stays.</p>
+
+<h2 id="signatures">Signatures that lock the record</h2>
+<p>The customer reads your shop's text and signs on the counter screen with a finger or the mouse. Signing locks the checkup for good: no result, photo or detail can change afterwards, and the database itself refuses it. Each signed record carries a fingerprint (SHA-256), and the report shows whether the record still matches. Corrections are added as notes in the checkup's history.</p>
+
+<h2 id="pickup">Pickup checkup and the before and after report</h2>
+<p>At pickup, one button starts the same checklist on the same device. Anything that passed at drop-off and fails now is flagged, and staff must explain each one before the customer signs. The explanations are part of what the customer signs.</p>
+<p>The before and after report shows every item side by side with the change. It carries no supplier links, so the whole page can go to the customer.</p>
+<figure><div class="shot"><img src="../assets/img/report-before-after.webp" width="1200" height="1031" alt="Before and after report" loading="lazy"></div><figcaption>The before and after report (sample data).</figcaption></figure>
+
+<h2 id="reports">Your look, share links and labels</h2>
+<ul>
+  <li><strong>Your logo, colour and footer</strong> (for example warranty terms) on every report.</li>
+  <li><strong>Print or save as PDF</strong> on A4 or Letter.</li>
+  <li><strong>Private share links:</strong> send the customer their copy instead of paper. Read only, no customer phone number, the IMEI shortened to its last four characters, photos only if you tick the box, an end date you choose, and revoke at any time.</li>
+  <li><strong>QR code on the report:</strong> on your copy it opens the checkup for staff after they sign in; on the customer's copy it opens their share link.</li>
+  <li><strong>Labels</strong> for the device or its bag: checkup number, ticket, device, customer name and a QR code, on 62 mm Brother tape, 2.25 by 1.25 inch or large address labels.</li>
+</ul>
+<figure><div class="shot" style="max-width:420px"><img src="../assets/img/label.webp" width="470" height="222" alt="A printed checkup label" loading="lazy"></div><figcaption>A 62 by 29 mm label (sample data).</figcaption></figure>
+
+<h2 id="history">Device history and search</h2>
+<p>Find any checkup by model, IMEI or serial, ticket, customer or number, with filters for state, signed, failed items and dates. Open the history of an IMEI to see every checkup of that device and the items that failed after passing before. The start form tells you when a device has been in before.</p>
+
+<h2 id="team">Staff and roles</h2>
+<p>Unlimited staff logins with three roles: tech, manager and admin. Managers export data; admins change settings, staff, API keys and connections.</p>
+
+<h2 id="connect">Connect your other tools</h2>
+<ul>
+  <li><strong>OpenRepairPOS:</strong> when the customer signs, the passed and failed items go on the matching ticket with one note. <a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/openrepairpos.md">How it works</a>.</li>
+  <li><strong>Webhooks:</strong> signed messages to Zapier, Make, n8n or your own server when a checkup starts, a test fails, a checkup is completed or the customer signs, with a delivery log and retries. <a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/webhooks.md">Details</a>.</li>
+  <li><strong>Claude, ChatGPT and other assistants</strong> through the built-in MCP server. <a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/mcp.md">How to connect</a>.</li>
+  <li><strong>REST API</strong> with API keys. A full API reference is on the way; we're working on it.</li>
+  <li><strong>Export</strong> everything as JSON, one row per item as CSV, and the photos as a ZIP.</li>
+</ul>
+
+<h2 id="parts">Find this part</h2>
+<p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Read the disclosure</a>.</p>
+
+<h2 id="next">What we're working on</h2>
+<p>Statistics (fail rates by model, test and technician), templates for tablets, watches and laptops, a self-test the customer runs from home before drop-off, more phone tests, and translations. We're working on it.</p>
+
+<p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="foot-grid">
+    <div><a class="wordmark" href="../"><span style="color:#fff">OpenRepair Checkup</span></a>
+      <p>Free, open source device checkup for phone repair shops. Test at drop-off, test at pickup, get it signed. An independent project, MIT licensed.</p></div>
+    <div><h3>Product</h3><ul><li><a href="../features/">Features</a></li><li><a href="../what-it-can-test/">What a browser can test</a></li><li><a href="../install/">Install on Cloudflare</a></li><li><a href="../#faq">Questions</a></li></ul></div>
+    <div><h3>Project</h3><ul><li><a href="https://github.com/turkert/openrepair-checkup">Source code (GitHub)</a></li><li><a href="https://github.com/turkert/openrepair-checkup/issues">Report a problem</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/CHANGELOG.md">What changed</a></li><li><a href="https://openrepairpos.com/">OpenRepairPOS</a></li></ul></div>
+    <div><h3>Trust</h3><ul><li><a href="../disclosure/">Funding and disclosure</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/LICENSE">MIT license</a></li></ul></div>
+  </div>
+  <div class="legal">
+    <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed 2026-12-07. This website uses no cookies and no analytics.</p>
+    <p>Not affiliated with Cloudflare, GitHub, Apple, Samsung, Google, Anthropic, OpenAI or any diagnostic software vendor. Claude is a trademark of Anthropic; ChatGPT is a trademark of OpenAI.</p>
+  </div>
+</div></footer>
+</body>
+</html>

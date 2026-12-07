@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a browser can and cannot test | OpenRepair Checkup</title>
+<meta name="description" content="Which device tests run in the phone browser on iPhone and Android, and which stay on the technician checklist.">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:title" content="What a browser can and cannot test | OpenRepair Checkup">
+<meta property="og:description" content="Which device tests run in the phone browser on iPhone and Android, and which stay on the technician checklist.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="wordmark" href="../"><img src="../assets/favicon.svg" alt="" width="28" height="28">OpenRepair Checkup</a>
+  <nav class="site-nav" aria-label="Main"><a href="../features/">Features</a><a href="../what-it-can-test/" aria-current="page">What it can test</a><a href="../install/">Install</a><a href="../disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a class="btn btn-primary btn-small" href="../install/">Deploy free</a></nav>
+  <details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="../features/">Features</a><a href="../what-it-can-test/" aria-current="page">What it can test</a><a href="../install/">Install</a><a href="../disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a href="../install/">Deploy free</a></nav></details>
+</div></header>
+<main id="main">
+
+<div class="wrap narrow page">
+<p class="breadcrumb"><a href="../">Home</a> &gt; What it can test</p>
+<h1>What a browser can and cannot test.</h1>
+<p class="lead">The tests run in the phone's web browser. That is why there is nothing to install. It also means some things cannot be tested from a web page. This page says plainly which is which.</p>
+<div class="callout">When a test cannot run on a phone, the app records "not possible on this phone" and the item moves to the technician's checklist. It never records a pass for something it did not test.</div>
+<p class="note">Checked in November 2026 against iOS Safari 26 and 27, Chrome for Android 157, Samsung Internet 29 to 31 and Firefox for Android 160. Every browser on an iPhone uses the same engine as Safari.</p>
+
+<h2>Tests that run on the phone</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Test</th><th>iPhone</th><th>Android</th><th>Good to know</th></tr></thead>
+<tbody>
+<tr><td>Touch grid and multitouch</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>On iPhone thin strips at the top and bottom sit under the browser bars; the technician checks those by hand and the note says so.</td></tr>
+<tr><td>Display colours and dead pixels</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>A person looks at six colour screens and confirms. The app cannot see the screen.</td></tr>
+<tr><td>Loudspeaker</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>The customer counts 2 to 5 beeps. The earpiece is a separate check by hand.</td></tr>
+<tr><td>Microphone</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>A level check and a short recording played back on the phone. The browser picks which microphone it uses.</td></tr>
+<tr><td>Front and rear camera</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Live preview and one photo. On phones with several rear lenses the browser picks one; the others are checked by hand.</td></tr>
+<tr><td>Motion sensors</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Tilt and turn. Compass direction is not tested.</td></tr>
+<tr><td>Vibration</td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td><td>Not available in iPhone browsers or Firefox.</td></tr>
+<tr><td>Battery level and charging</td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td><td>Not available in iPhone browsers or Firefox. Battery health is never available to a web page.</td></tr>
+<tr><td>Location</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Keeps only the accuracy, never where the phone is.</td></tr>
+<tr><td>Network</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Checks Wi-Fi and mobile data reach your own app. Not signal strength.</td></tr>
+</tbody></table></div>
+
+<div class="cols2">
+  <div class="box good"><h3>Checked by the technician</h3><p>These cannot be tested from a web page on any phone, so they are checklist items:</p>
+    <ul><li>Battery health and cycle count (read from the phone's settings)</li><li>Volume, power, mute and Action buttons</li><li>Earpiece speaker</li><li>Proximity and ambient light sensors</li><li>Face ID and fingerprint</li><li>Wired and wireless charging</li><li>Bluetooth and NFC</li><li>SIM, calls and signal</li><li>True Tone, LiDAR, stylus and fold hinge</li></ul></div>
+  <div class="box bad"><h3>Not possible in this app</h3>
+    <ul><li>Reading the IMEI or serial from the phone (staff types or scans it)</li><li>Detecting genuine or replaced parts</li><li>Detecting iCloud lock, MDM, FRP or carrier lock (manual checklist items)</li><li>IMEI blacklist checks (they need paid lookup services)</li><li>Storage health</li><li>Certified data erasure</li></ul>
+    <p class="note">If you need those, a desktop diagnostic tool with a cable is the right tool. OpenRepair Checkup documents a device's working condition at the counter, before and after a repair.</p></div>
+</div>
+<p style="margin-top:1.5rem"><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/limits.md">The full technical list on GitHub</a></p>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="foot-grid">
+    <div><a class="wordmark" href="../"><span style="color:#fff">OpenRepair Checkup</span></a>
+      <p>Free, open source device checkup for phone repair shops. Test at drop-off, test at pickup, get it signed. An independent project, MIT licensed.</p></div>
+    <div><h3>Product</h3><ul><li><a href="../features/">Features</a></li><li><a href="../what-it-can-test/">What a browser can test</a></li><li><a href="../install/">Install on Cloudflare</a></li><li><a href="../#faq">Questions</a></li></ul></div>
+    <div><h3>Project</h3><ul><li><a href="https://github.com/turkert/openrepair-checkup">Source code (GitHub)</a></li><li><a href="https://github.com/turkert/openrepair-checkup/issues">Report a problem</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/CHANGELOG.md">What changed</a></li><li><a href="https://openrepairpos.com/">OpenRepairPOS</a></li></ul></div>
+    <div><h3>Trust</h3><ul><li><a href="../disclosure/">Funding and disclosure</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/LICENSE">MIT license</a></li></ul></div>
+  </div>
+  <div class="legal">
+    <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed 2026-12-07. This website uses no cookies and no analytics.</p>
+    <p>Not affiliated with Cloudflare, GitHub, Apple, Samsung, Google, Anthropic, OpenAI or any diagnostic software vendor. Claude is a trademark of Anthropic; ChatGPT is a trademark of OpenAI.</p>
+  </div>
+</div></footer>
+</body>
+</html>

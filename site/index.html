@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenRepair Checkup: free device checkup for phone repair shops</title>
+<meta name="description" content="Test the phone at drop-off and pickup, get it signed, keep a before and after report. Free, open source, no app on the customer phone.">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:title" content="OpenRepair Checkup: free device checkup for phone repair shops">
+<meta property="og:description" content="Test the phone at drop-off and pickup, get it signed, keep a before and after report. Free, open source, no app on the customer phone.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="wordmark" href=""><img src="assets/favicon.svg" alt="" width="28" height="28">OpenRepair Checkup</a>
+  <nav class="site-nav" aria-label="Main"><a href="features/">Features</a><a href="what-it-can-test/">What it can test</a><a href="install/">Install</a><a href="disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a class="btn btn-primary btn-small" href="install/">Deploy free</a></nav>
+  <details class="menu"><summary>Menu</summary><nav aria-label="Main"><a href="features/">Features</a><a href="what-it-can-test/">What it can test</a><a href="install/">Install</a><a href="disclosure/">Disclosure</a><a href="https://github.com/turkert/openrepair-checkup">GitHub</a><a href="install/">Deploy free</a></nav></details>
+</div></header>
+<main id="main">
+
+<section class="hero"><div class="wrap hero-grid">
+  <div>
+    <p class="eyebrow">Free and open source</p>
+    <h1>Prove the phone worked before you touched it.</h1>
+    <p class="lead">OpenRepair Checkup tests the device when the customer drops it off and again at pickup, gets a signature both times, and keeps a before and after report with the ticket. The customer's phone runs the tests from a QR code. Nothing to install.</p>
+    <div class="actions"><a class="btn btn-primary" href="install/">Deploy free in one click</a><a class="btn btn-ghost" href="#how">See how it works</a></div>
+    <ul class="checks"><li>Every feature included</li><li>No app on the customer's phone</li><li>Your data in your own account</li><li>Open source (MIT)</li></ul>
+  </div>
+  <figure class="shot-stack">
+    <div class="shot"><img src="assets/img/report-hero.webp" width="1100" height="960" alt="Before and after report: each item at drop-off and at pickup side by side, with the display marked Better"></div>
+    <img class="phone" src="assets/img/phone-tests.webp" width="600" height="1022" alt="The phone test page on a customer's phone">
+    <figcaption>The before and after report, and the phone test page on the customer's phone (sample data).</figcaption>
+  </figure>
+</div></section>
+
+<section class="alt" id="how"><div class="wrap">
+  <p class="eyebrow">How it works</p>
+  <h2>Three steps at the counter.</h2>
+  <p class="lead">Every check is recorded with who did it and when. Once the customer signs, the record is locked.</p>
+  <ol class="steps">
+    <li><h3>Test at drop-off</h3><p>Start a checkup, show the QR code, and the customer's phone runs the touch, screen, speaker, microphone, camera and sensor tests in its browser. Your technician works through the rest of the checklist and adds photos and damage marks.</p></li>
+    <li><h3>The customer signs</h3><p>The customer reads your text and signs on the counter screen. The checkup is locked for good, and the screen shows if the record ever stops matching what was signed.</p></li>
+    <li><h3>Test again at pickup</h3><p>One button starts the same checklist again. Anything that passed at drop-off and fails now is flagged and must be explained before the customer signs. Print the before and after report or send a private link.</p></li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <p class="eyebrow">Everything included</p>
+  <h2>The checks paid diagnostic tools charge for, built for one shop counter.</h2>
+  <div class="cards">
+    <div class="card"><h3>Phone tests by QR code</h3><p>Touch grid and multitouch, dead pixels, loudspeaker, microphone, both cameras, motion sensors, vibration, charging, location and network. No app, no cable.</p></div>
+    <div class="card"><h3>Guided manual checklist</h3><p>Buttons, earpiece, Face ID, wireless charging, battery health and the rest, with help text for each item. Edit the checklist to match your shop.</p></div>
+    <div class="card"><h3>Photos and damage marks</h3><p>Photos of every side, stored without their location data, and cracks, scratches and dents marked on a front and back outline.</p></div>
+    <div class="card"><h3>Signatures that lock the record</h3><p>A finger signature at drop-off and pickup. Signed checkups cannot be changed; corrections are added as notes.</p></div>
+    <div class="card"><h3>Before and after report</h3><p>Every item side by side, with your logo, colour and warranty text. Print it, save it as PDF or send a private link that you can revoke.</p></div>
+    <div class="card"><h3>Device history</h3><p>Every checkup you have run on an IMEI or serial number, and the items that failed after passing before.</p></div>
+    <div class="card"><h3>Labels with a QR code</h3><p>A small label for the device or its bag, on Brother 62 mm tape or common thermal labels.</p></div>
+    <div class="card"><h3>Webhooks, API, export</h3><p>Signed webhooks for Zapier, Make or n8n, a REST API with keys, and a full export as JSON, CSV and a ZIP of the photos.</p></div>
+    <div class="card"><h3>Works with OpenRepairPOS</h3><p>When the customer signs, the passed and failed items go on the matching OpenRepairPOS ticket with one note.</p></div>
+  </div>
+  <p class="actions"><a class="btn btn-ghost" href="features/">See every feature</a></p>
+</div></section>
+
+<section class="alt"><div class="wrap split">
+  <div>
+    <p class="eyebrow">Honest about limits</p>
+    <h2>It never shows a pass for something it could not test.</h2>
+    <p>A web page can test a lot: the touch screen, the display, sound, the cameras and the sensors. It cannot read battery health, the IMEI, lock status or whether a part is genuine. Those stay on the technician's checklist. When a test cannot run on a phone, the app records "not possible on this phone", never a pass.</p>
+    <p><a class="btn btn-ghost" href="what-it-can-test/">What a browser can and cannot test</a></p>
+  </div>
+  <figure><div class="shot"><img src="assets/img/staff-checkup.webp" width="1200" height="938" alt="The staff checkup screen showing the QR code for the phone tests" loading="lazy"></div><figcaption>The staff screen shows the QR code. Results appear as the phone sends them (sample data).</figcaption></figure>
+</div></section>
+
+<section><div class="wrap split flip">
+  <div>
+    <p class="eyebrow">No upsell</p>
+    <h2>One version. Everything in it. $0.</h2>
+    <p>No per-device fee, no monthly plan, no feature held back for a higher tier. You deploy your own copy to your own free Cloudflare account. We run no server for it, so there is nothing for us to charge for.</p>
+    <p class="price">$0</p>
+    <p class="note">per device, per month, per user</p>
+  </div>
+  <div class="box">
+    <h3>What you need</h3>
+    <ul>
+      <li>A free Cloudflare account</li>
+      <li>A free GitHub account (the deploy button copies the code there)</li>
+      <li>A computer or tablet at the counter, and the customer's phone</li>
+    </ul>
+    <p class="note">Rather run it on your own server? It also runs on Node.js 22.5 or newer.</p>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap split">
+  <div>
+    <p class="eyebrow">Claude and ChatGPT</p>
+    <h2>Ask your checkups questions in plain English.</h2>
+    <p>OpenRepair Checkup has a built-in MCP server. Create an API key, add your app's address to Claude, ChatGPT or another assistant, and ask what is still open, what failed, or what parts a checkup needs.</p>
+    <p>The assistant can start a checkup and record what your technician tells it. It cannot sign for the customer, change a signed checkup, delete anything or change settings.</p>
+    <p><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/mcp.md">How to connect an assistant</a></p>
+  </div>
+  <div class="chat" aria-label="Example conversation">
+    <p class="you">Which checkups are still open today?</p>
+    <p class="ai">Two: a Galaxy S23 (ticket 1047) with the ear speaker failed, and an iPhone 12 that has not been tested yet.</p>
+    <p class="you">What parts does the S23 need?</p>
+    <p class="ai">One: an ear speaker for the Galaxy S23. Here is the link to find it.</p>
+    <p class="note">An example of the kind of answers you get, from sample data.</p>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <p class="eyebrow">One click deploy</p>
+  <h2>Running in your own Cloudflare account in a few minutes.</h2>
+  <ol class="steps four">
+    <li><h3>Click Deploy</h3><p>Press the Deploy to Cloudflare button.</p></li>
+    <li><h3>Sign in</h3><p>Sign in to Cloudflare and GitHub, or create free accounts.</p></li>
+    <li><h3>Deploy</h3><p>Cloudflare copies the app to your account and gives you an address.</p></li>
+    <li><h3>Create your account</h3><p>Open the address and create the owner account.</p></li>
+  </ol>
+  <p class="actions"><a class="btn btn-primary" href="install/">Deploy free</a></p>
+</div></section>
+
+<section class="alt" id="faq"><div class="wrap narrow">
+  <h2>Questions shop owners ask</h2>
+  <details class="faq"><summary>Is it really free?</summary><p>Yes. There is one version with every feature in it and no paid plan. The app runs on Cloudflare's free Workers plan in your own account, so there is no hosting bill from us.</p></details>
+  <details class="faq"><summary>Does the customer have to install an app?</summary><p>No. The customer scans a QR code with the phone camera and the tests run in the phone's web browser. The link works once and ends after 30 minutes.</p></details>
+  <details class="faq"><summary>Does it work on iPhone?</summary><p>Yes, with a few limits that every iPhone browser shares: vibration and the charging test are not available, and thin strips under the browser bars cannot be coloured. Those are checked by hand and the report says so. <a href="what-it-can-test/">See the full list</a>.</p></details>
+  <details class="faq"><summary>Can it read battery health or check if a phone is blacklisted?</summary><p>No web page can read battery health, cycle count or the IMEI. Your technician reads battery health from the phone's settings and types it in. Blacklist checks need a paid lookup service, so they are not built in.</p></details>
+  <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
+  <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
+  <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Read the disclosure</a>.</p></details>
+  <details class="faq"><summary>What are you working on next?</summary><p>Statistics such as fail rates by model, test and technician, more device types such as tablets and watches, and a self-test the customer can run from home before drop-off. We're working on it.</p></details>
+</div></section>
+
+<section><div class="wrap narrow" style="text-align:center">
+  <h2>End the "it worked before you touched it" argument.</h2>
+  <p class="lead" style="margin:0 auto 1rem">Free, open source, and yours to keep.</p>
+  <div class="actions" style="justify-content:center"><a class="btn btn-primary" href="install/">Deploy free</a><a class="btn btn-ghost" href="https://github.com/turkert/openrepair-checkup">View source</a></div>
+</div></section>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="foot-grid">
+    <div><a class="wordmark" href=""><span style="color:#fff">OpenRepair Checkup</span></a>
+      <p>Free, open source device checkup for phone repair shops. Test at drop-off, test at pickup, get it signed. An independent project, MIT licensed.</p></div>
+    <div><h3>Product</h3><ul><li><a href="features/">Features</a></li><li><a href="what-it-can-test/">What a browser can test</a></li><li><a href="install/">Install on Cloudflare</a></li><li><a href="#faq">Questions</a></li></ul></div>
+    <div><h3>Project</h3><ul><li><a href="https://github.com/turkert/openrepair-checkup">Source code (GitHub)</a></li><li><a href="https://github.com/turkert/openrepair-checkup/issues">Report a problem</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/CHANGELOG.md">What changed</a></li><li><a href="https://openrepairpos.com/">OpenRepairPOS</a></li></ul></div>
+    <div><h3>Trust</h3><ul><li><a href="disclosure/">Funding and disclosure</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="https://github.com/turkert/openrepair-checkup/blob/main/LICENSE">MIT license</a></li></ul></div>
+  </div>
+  <div class="legal">
+    <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed 2026-12-07. This website uses no cookies and no analytics.</p>
+    <p>Not affiliated with Cloudflare, GitHub, Apple, Samsung, Google, Anthropic, OpenAI or any diagnostic software vendor. Claude is a trademark of Anthropic; ChatGPT is a trademark of OpenAI.</p>
+  </div>
+</div></footer>
+</body>
+</html>
