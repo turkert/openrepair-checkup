@@ -316,4 +316,4 @@ function partsNeeded(id) {
   return parts.partsNeeded(c.model, c.items.filter((i) => i.outcome === 'fail').map((i) => ({ key: i.key, label: i.label, part_category: i.part_category })));
 }
 
-module.exports = { STAGES, OUTCOMES, LIMITS, AUDIT_ACTIONS, luhnOk, list, get, start, updateDevice, setResult, complete, reopen, partsNeeded, notOpen, audit, auditLog };
+module.exports = { STAGES, OUTCOMES, LIMITS, AUDIT_ACTIONS, luhnOk, dayStartUtc, cleanDay, nextDay, list, get, start, updateDevice, setResult, complete, reopen, partsNeeded, notOpen, audit, auditLog };

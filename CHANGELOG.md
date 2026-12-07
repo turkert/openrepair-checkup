@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Reports page for managers: pick a period (the last 30 days to start with, up to a year) and see how many checkups were run, which tests fail most with their fail rate, which models come in with the most faults and their most failed tests, each technician's checkups, failed items found, "not tested" share and items flagged at pickup, the median time to complete, and checkups per day. Show drop-off, pickup or both, and download it all as CSV. A fail rate counts only passed and failed tests; "not tested" and "not supported" are counted apart. No customer details are in it.
+- The assistant tools gained shop_stats with the same numbers.
 - Project website in `site/`: home, features, what a browser can and cannot test, install and disclosure pages, with screenshots from sample data. It is live at repaircheckup.com and updates from the main branch.
 - The before and after report now says "1 item that failed at drop-off now passes" instead of "now pass".
 - Your shop's look on reports: in Shop settings an admin can add a logo (PNG or JPEG; large pictures are made smaller first and hidden details like the camera or place are removed), pick an accent colour and write footer text such as your warranty terms. They show on the intake report, the before and after report and the customer's copy behind a share link.

@@ -78,7 +78,7 @@
   }
 
   // ---- signed in
-  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['pos', 'OpenRepairPOS', 'admin'], ['account', 'My account', 'tech']];
+  const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['reports', 'Reports', 'manager'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['pos', 'OpenRepairPOS', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
     root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
@@ -99,7 +99,7 @@
       <p id="health" role="status">${esc(health)}</p>
       <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
       <p>You can also send the customer a private link to the report instead of paper.</p>
-      <p>A manager can export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
+      <p>A manager can see which tests fail most, by model and by technician, on the Reports page, export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
       <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. On the OpenRepairPOS page an admin can link this app to OpenRepairPOS, so the results of a signed checkup go on the matching ticket.</p>
       <p>An admin can also connect Claude, ChatGPT or another assistant through the MCP server with an API key, then ask it about checkups, start one or record results.</p>
       <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
@@ -739,6 +739,73 @@
     for (const b of root.querySelectorAll('[data-history]')) b.addEventListener('click', () => openHistory(b.dataset.history));
   }
 
+  // Reports and statistics (src/stats.js), for managers: which tests fail most, which models
+  // come in with faults, how each technician works, and checkups per day. Only this shop's
+  // own numbers; no customer details and no parts links.
+  let reportQuery = ''; // the last period asked for, kept while the app is open
+  const pct = (v) => (v === null || v === undefined ? 'No tests' : `${v}%`);
+  const mins = (v) => (v === null || v === undefined ? 'None yet' : v < 120 ? `${v} min` : `${Math.round(v / 6) / 10} h`);
+  async function reportsView() {
+    const q = new URLSearchParams(reportQuery);
+    let r;
+    try { r = await api('GET', `/stats?${q}`); } catch (err) { reportQuery = ''; notice(err.message, 'bad'); r = await api('GET', '/stats'); }
+    const t = r.totals;
+    const few = (row, rateText) => (row.few ? `${rateText} <small>(few tests)</small>` : rateText);
+    const peak = Math.max(1, ...r.by_day.map((d) => d.checkups));
+    shell(`<h1>Reports</h1>
+      <p class="hint">Your own checkups, counted by the day they were started (${esc(r.time_zone)}). A fail rate is failed / (passed + failed); "not tested" and "not supported" are counted apart and never as a pass or a fail. A rate from fewer than ${esc(r.few_below)} tests is marked "few tests".</p>
+      <form id="report-form" class="inline-form">
+        <label>From <input name="from" type="date" value="${esc(r.from)}"></label>
+        <label>To <input name="to" type="date" value="${esc(r.to)}"></label>
+        <label>Checkups <select name="stage"><option value="">Drop-off and pickup</option><option value="intake"${r.stage === 'intake' ? ' selected' : ''}>Drop-off only</option><option value="pickup"${r.stage === 'pickup' ? ' selected' : ''}>Pickup only</option></select></label>
+        <button type="submit">Show</button>
+      </form>
+      <p><a href="/api/stats.csv?${esc(new URLSearchParams({ from: r.from, to: r.to, ...(r.stage === 'all' ? {} : { stage: r.stage }) }))}" download>Download as CSV</a></p>
+      <h2>${esc(r.from)} to ${esc(r.to)}</h2>
+      <div class="table-wrap"><table>
+        <tbody>
+          <tr><th scope="row">Checkups started</th><td>${esc(t.checkups)} (${esc(t.intake)} drop-off, ${esc(t.pickup)} pickup)</td></tr>
+          <tr><th scope="row">Completed</th><td>${esc(t.completed)}, of which ${esc(t.signed)} signed. ${esc(t.open)} still open.</td></tr>
+          <tr><th scope="row">Completed with a failed item</th><td>${esc(t.with_fail)} (${esc(pct(t.with_fail_rate))})</td></tr>
+          <tr><th scope="row">Tests failed</th><td>${esc(t.items.fail)} of ${esc(t.items.pass + t.items.fail)} (${esc(pct(t.fail_rate))})</td></tr>
+          <tr><th scope="row">Not tested</th><td>${esc(t.items.not_tested)} of ${esc(t.items.answered)} answers (${esc(pct(t.not_tested_rate))})</td></tr>
+          <tr><th scope="row">Not supported by the phone</th><td>${esc(t.items.not_supported)}</td></tr>
+          <tr><th scope="row">Flagged at pickup</th><td>${esc(t.flagged_at_pickup)} <small>Items that passed at drop-off and did not pass at pickup.</small></td></tr>
+          <tr><th scope="row">Median time to complete</th><td>${esc(mins(t.median_minutes))}</td></tr>
+        </tbody>
+      </table></div>
+      <h2>Checkups per day</h2>
+      <div class="day-bars" role="img" aria-label="Checkups per day, from ${esc(r.from)} to ${esc(r.to)}. Busiest day: ${esc(peak)}.">${r.by_day.map((d) => `<span title="${esc(d.day)}: ${esc(d.checkups)} checkup${d.checkups === 1 ? '' : 's'}, ${esc(d.with_fail)} with a failed item" data-h="${esc(Math.round((d.checkups / peak) * 100))}" data-f="${esc(d.checkups ? Math.round((d.with_fail / d.checkups) * 100) : 0)}"><i></i></span>`).join('')}</div>
+      <p class="hint">Each bar is one day; the darker part is checkups completed with a failed item. Busiest day: ${esc(peak)}.</p>
+      <h2>Tests</h2>
+      ${r.tests.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>Test</th><th>Tested</th><th>Failed</th><th>Fail rate</th><th>Not tested</th><th>Not supported</th><th>By the phone</th><th>Flagged at pickup</th></tr></thead>
+        <tbody>${r.tests.map((x) => `<tr><th scope="row">${esc(x.label)}</th><td>${esc(x.tested)}</td><td>${esc(x.fail)}</td><td>${few(x, esc(pct(x.fail_rate)))}</td><td>${esc(x.not_tested)}</td><td>${esc(x.not_supported)}</td><td>${esc(x.by_phone)}</td><td>${esc(x.flagged_at_pickup)}</td></tr>`).join('')}</tbody>
+      </table></div>` : '<p>No test results in this period.</p>'}
+      <h2>Models</h2>
+      ${r.models.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>Model</th><th>Checkups</th><th>Completed with a failed item</th><th>Most failed tests</th></tr></thead>
+        <tbody>${r.models.map((m) => `<tr><th scope="row">${esc(m.model)}</th><td>${esc(m.checkups)}</td><td>${esc(m.with_fail)} of ${esc(m.completed)}${m.completed ? ` (${esc(pct(m.with_fail_rate))})` : ''}</td><td>${m.top_fails.length ? esc(m.top_fails.map((f) => `${f.label} (${f.fails})`).join(', ')) : 'None'}</td></tr>`).join('')}</tbody>
+      </table></div>${r.models_total > r.models.length ? `<p class="hint">The ${esc(r.models.length)} models with the most checkups are shown. The CSV has them too.</p>` : ''}` : '<p>No checkups in this period.</p>'}
+      <h2>Technicians</h2>
+      ${r.technicians.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>Started by</th><th>Checkups</th><th>Completed</th><th>Signed</th><th>Failed items found</th><th>Not tested</th><th>Flagged at pickup</th><th>Median time</th></tr></thead>
+        <tbody>${r.technicians.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${esc(x.checkups)}</td><td>${esc(x.completed)}</td><td>${esc(x.signed)}</td><td>${esc(x.items.fail)} (${esc(pct(x.fail_rate))})</td><td>${esc(x.items.not_tested)} (${esc(pct(x.not_tested_rate))})</td><td>${esc(x.flagged_at_pickup)}</td><td>${esc(mins(x.median_minutes))}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="hint">A checkup counts for the person who started it. Checkups started through an API key or an assistant count under the key's name. A high "not tested" share can mean tests are being skipped.</p>` : '<p>No checkups in this period.</p>'}`);
+    // Bar heights are set here, not in the HTML: the page allows no inline style attributes.
+    for (const b of root.querySelectorAll('.day-bars span')) {
+      b.style.height = `${Math.max(Number(b.dataset.h), 1)}%`;
+      b.querySelector('i').style.height = `${Number(b.dataset.f)}%`;
+    }
+    onSubmit('#report-form', async (data) => {
+      if (data.from && data.to && data.from > data.to) throw new Error('The from day must not be after the to day.');
+      reportQuery = new URLSearchParams(Object.entries(data).filter(([, v]) => v)).toString();
+      render();
+    });
+  }
+  // end of reports
+
   // Device history: every checkup of one IMEI or serial number, and each item across them.
   // Staff only. It shows no parts links: it is a record of the device, not a parts list.
   const HISTORY_COLS = 6; // checkups shown side by side in the item table
@@ -1111,7 +1178,7 @@
     onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
   }
 
-  const VIEWS = { home: homeView, checkups: checkupsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, webhooks: webhooksView, pos: posView, account: accountView };
+  const VIEWS = { home: homeView, checkups: checkupsView, reports: reportsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, webhooks: webhooksView, pos: posView, account: accountView };
 
   async function render() {
     try {

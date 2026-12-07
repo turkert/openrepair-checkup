@@ -116,7 +116,7 @@ test('initialize, notifications, bad messages and protocol versions', async () =
 test('the tool list is fixed: no tool signs, deletes, changes settings or takes a link or supplier', async () => {
   const { tools } = (await rpc('tools/list')).body.result;
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['add_note', 'compare_pickup', 'complete_checkup', 'device_history', 'fetch', 'get_checkup', 'get_history', 'get_template', 'list_checkups', 'list_templates', 'parts_needed', 'record_result', 'search', 'shop_info', 'start_checkup', 'start_phone_test', 'start_pickup']);
+  assert.deepEqual(names, ['add_note', 'compare_pickup', 'complete_checkup', 'device_history', 'fetch', 'get_checkup', 'get_history', 'get_template', 'list_checkups', 'list_templates', 'parts_needed', 'record_result', 'search', 'shop_info', 'shop_stats', 'start_checkup', 'start_phone_test', 'start_pickup']);
   for (const t of tools) {
     assert.equal(t.inputSchema.type, 'object', t.name);
     assert.equal(t.inputSchema.additionalProperties, false, t.name);

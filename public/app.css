@@ -143,3 +143,8 @@ table.history-grid td.is-pass { color: var(--good); }
 table.history-grid tr.is-flagged th, table.history-grid tr.is-flagged td { background: var(--soft); }
 #seen-before:empty, #device-history:empty { display: none; }
 img.logo-preview { max-height: 4rem; max-width: 12rem; width: auto; height: auto; border: 1px solid var(--line); background: #fff; padding: .25rem; }
+/* Reports: checkups per day. Heights are set by app.js from data-h and data-f. */
+.inline-form { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); max-width: none; align-items: end; }
+.day-bars { display: flex; align-items: flex-end; gap: 2px; height: 8rem; padding: .25rem; border: 1px solid var(--line); border-radius: .4rem; }
+.day-bars span { flex: 1 1 0; min-width: 2px; height: 1%; background: var(--soft); border-top: 2px solid var(--accent); display: flex; align-items: flex-end; }
+.day-bars span i { display: block; width: 100%; height: 0; background: var(--bad); opacity: .7; }

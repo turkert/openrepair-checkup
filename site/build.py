@@ -108,6 +108,7 @@ HOME = f'''
     <div class="card"><h3>Signatures that lock the record</h3><p>A finger signature at drop-off and pickup. Signed checkups cannot be changed; corrections are added as notes.</p></div>
     <div class="card"><h3>Before and after report</h3><p>Every item side by side, with your logo, colour and warranty text. Print it, save it as PDF or send a private link that you can revoke.</p></div>
     <div class="card"><h3>Device history</h3><p>Every checkup you have run on an IMEI or serial number, and the items that failed after passing before.</p></div>
+    <div class="card"><h3>Reports and fail rates</h3><p>Which tests fail most, which models come in with faults, and how each technician works, for any period up to a year, with a CSV download.</p></div>
     <div class="card"><h3>Labels with a QR code</h3><p>A small label for the device or its bag, on Brother 62 mm tape or common thermal labels.</p></div>
     <div class="card"><h3>Webhooks, API, export</h3><p>Signed webhooks for Zapier, Make or n8n, a REST API with keys, and a full export as JSON, CSV and a ZIP of the photos.</p></div>
     <div class="card"><h3>Works with OpenRepairPOS</h3><p>When the customer signs, the passed and failed items go on the matching OpenRepairPOS ticket with one note.</p></div>
@@ -182,7 +183,7 @@ HOME = f'''
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
   <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Read the disclosure</a>.</p></details>
-  <details class="faq"><summary>What are you working on next?</summary><p>Statistics such as fail rates by model, test and technician, more device types such as tablets and watches, and a self-test the customer can run from home before drop-off. We're working on it.</p></details>
+  <details class="faq"><summary>What are you working on next?</summary><p>More device types such as tablets and watches, and a self-test the customer can run from home before drop-off. We're working on it.</p></details>
 </div></section>
 
 <section><div class="wrap narrow" style="text-align:center">
@@ -239,8 +240,11 @@ FEATURES = f'''
 <h2 id="history">Device history and search</h2>
 <p>Find any checkup by model, IMEI or serial, ticket, customer or number, with filters for state, signed, failed items and dates. Open the history of an IMEI to see every checkup of that device and the items that failed after passing before. The start form tells you when a device has been in before.</p>
 
+<h2 id="reports">Reports and statistics</h2>
+<p>Managers pick a period and see which tests fail most and how often, which models come in with the most faults and their most failed tests, each technician's checkups, failed items found and "not tested" share, items flagged at pickup and checkups per day. Download it all as CSV. A fail rate counts only passed and failed tests, and a rate from fewer than 5 tests is marked as such. No customer details are in it.</p>
+
 <h2 id="team">Staff and roles</h2>
-<p>Unlimited staff logins with three roles: tech, manager and admin. Managers export data; admins change settings, staff, API keys and connections.</p>
+<p>Unlimited staff logins with three roles: tech, manager and admin. Managers see reports and export data; admins change settings, staff, API keys and connections.</p>
 
 <h2 id="connect">Connect your other tools</h2>
 <ul>
@@ -255,7 +259,7 @@ FEATURES = f'''
 <p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Read the disclosure</a>.</p>
 
 <h2 id="next">What we're working on</h2>
-<p>Statistics (fail rates by model, test and technician), templates for tablets, watches and laptops, a self-test the customer runs from home before drop-off, more phone tests, and translations. We're working on it.</p>
+<p>Templates for tablets, watches and laptops, a self-test the customer runs from home before drop-off, more phone tests, and translations. We're working on it.</p>
 
 <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
 </div>

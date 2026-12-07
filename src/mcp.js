@@ -25,6 +25,7 @@ const P = require('./sessions');
 const G = require('./signatures');
 const K = require('./pickup');
 const D = require('./history');
+const N = require('./stats');
 
 // Newest first. An unknown version from a client gets the newest one we know.
 const PROTOCOL_VERSIONS = Object.freeze(['2025-06-18', '2025-03-26', '2024-11-05']);
@@ -120,6 +121,12 @@ tool('compare_pickup', 'Compare drop-off and pickup', 'For a pickup checkup: eac
 tool('device_history', 'Device history', 'Every checkup this shop has run on one IMEI or serial number, newest first, with the failed items of each, and each checklist item across those checkups (times_failed, failed_after_pass). Only this shop\'s own records.',
   obj({ imei_serial: str('IMEI or serial number', 40) }, ['imei_serial']), READ,
   (a) => D.device(a.imei_serial));
+tool('shop_stats', 'Shop statistics', 'Counts and rates for a period (the last 30 days when left out, at most 366 days, days in the shop time zone): totals, each test with its fail rate (failed / (passed + failed); not tested and not supported are counted apart), models with their most failed tests, each technician, and checkups per day. A rate marked few rests on fewer than 5 tests. No customer details.',
+  obj({
+    from: str('First day, like 2026-12-01, in the shop time zone', 10),
+    to: str('Last day, like 2026-12-31, in the shop time zone', 10),
+    stage: { type: 'string', enum: ['intake', 'pickup'], description: 'Only drop-off (intake) or only pickup checkups; both when left out' } }), READ,
+  (a) => N.report(Object.fromEntries(['from', 'to', 'stage'].filter((k) => a[k]).map((k) => [k, a[k]]))));
 tool('get_history', 'Checkup history', 'The audit log of a checkup: started, completed, reopened, signed and every correction note.',
   obj({ checkup_id: int('Checkup id') }, ['checkup_id']), READ,
   (a) => C.auditLog(a.checkup_id));

@@ -26,6 +26,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/templates.js` | Test templates, versions and the default phone template |
 | `src/checkups.js` | Checkups and results; failed items get their parts link here |
 | `src/branding.js` | The shop's look on reports: the logo check (PNG chunks, JPEG through `src/media.js`), the accent colour, footer and QR settings, the QR address and the label data. No parts links on the label |
+| `src/stats.js` | Reports and statistics for managers: totals, fail rates by test and model, per technician and per day, and the CSV. Reads only; no customer details, IMEI or serial numbers, or parts links |
 | `src/history.js` | Device history by IMEI or serial: every checkup of one device and each item across them. Staff only; no parts links, no customer phone |
 | `src/photos.js` | Condition photos and damage marks |
 | `src/signatures.js` | Customer signature, locking and correction notes; the record hash |

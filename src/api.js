@@ -17,6 +17,7 @@ const Z = require('./retention');
 const W = require('./webhooks');
 const O = require('./openrepairpos');
 const B = require('./branding');
+const N = require('./stats');
 
 const COOKIE = 'orc_session';
 const rank = { tech: 1, manager: 2, admin: 3 };
@@ -146,6 +147,12 @@ add('PUT', '/checkups/:id/marks', 'tech', (c) => F.setMarks(c.id, c.body));
 add('GET', '/export/checkups.json', 'manager', (c) => E.json(c.query, who(c)));
 add('GET', '/export/checkups.csv', 'manager', (c) => E.csv(c.query));
 add('GET', '/export/photos.zip', 'manager', (c) => E.photos(c.query));
+// Reports and statistics for managers: fail rates by test and model, per technician and per
+// day (src/stats.js). Days in the shop time zone; no customer details, no parts links.
+const STATS_QUERY = ['from', 'to', 'stage'];
+const statsQuery = (c) => Object.fromEntries(STATS_QUERY.filter((k) => c.query.get(k)).map((k) => [k, c.query.get(k)]));
+add('GET', '/stats', 'manager', (c) => N.report(statsQuery(c)));
+add('GET', '/stats.csv', 'manager', (c) => N.csv(statsQuery(c)));
 add('GET', '/retention', 'manager', () => Z.status());
 add('POST', '/retention/run', 'admin', (c) => Z.run({ by: who(c) || 'API key' }));
 
