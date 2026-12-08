@@ -57,7 +57,7 @@
     return parts.join(', ');
   }
 
-  const sourceText = (i) => (i.source === 'device' ? "Customer's phone" : i.source === 'staff' ? (i.updated_by || 'Staff') : '');
+  const sourceText = (i) => (i.source === 'device' ? (i.remote ? "Customer's phone, at home before drop-off" : "Customer's phone") : i.source === 'staff' ? (i.updated_by || 'Staff') : '');
 
   function itemsHtml(items) {
     return `<table class="report-items">
@@ -202,7 +202,7 @@
     return `<table class="report-items report-compare">
       <thead><tr><th>Item</th><th>At drop-off</th><th>At pickup</th><th>Change</th></tr></thead>
       <tbody>${cmp.items.map((i) => {
-        const notes = (a) => [a.note, a.source === 'device' ? "customer's phone" : a.updated_by].filter(Boolean).map((n) => `<span class="report-note">${esc(n)}</span>`).join('');
+        const notes = (a) => [a.note, a.source === 'device' ? (a.remote ? "customer's phone, at home before drop-off" : "customer's phone") : a.updated_by].filter(Boolean).map((n) => `<span class="report-note">${esc(n)}</span>`).join('');
         return `<tr class="is-${esc(i.change)}" data-item="${esc(i.key)}">
           <td>${esc(i.label)}${i.required ? '' : ' <small>(optional)</small>'}</td>
           <td data-label="At drop-off"><strong>${esc(answerText(i.intake, i.unit))}</strong>${notes(i.intake)}</td>

@@ -39,7 +39,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/openrepairpos.js` | The OpenRepairPOS link: puts a signed checkup's results and one note on the matching OpenRepairPOS ticket, through an outbox with retries. See rule 21 |
 | `src/mcp.js` | The MCP server at `/mcp` for Claude, ChatGPT and other assistants: JSON-RPC by hand, no packages. See rule 20 |
 | `src/media.js` | The photo store and the JPEG check that removes metadata |
-| `src/sessions.js` | Phone test sessions: the one-time QR link and what the phone may see and send |
+| `src/sessions.js` | Phone test sessions: the one-time QR link, the remote self-test link for before drop-off (staff sends it; the app sends nothing), and what the phone may see and send |
 | `src/parts.js` | The built-in parts supplier module. See rule 2 |
 | `src/db.js` | Driver-neutral helpers (`all`, `get`, `run`, `tx`) and schema migrations |
 | `src/drivers/node.js`, `src/drivers/durable.js` | SQLite drivers for Node.js and Cloudflare Durable Objects |

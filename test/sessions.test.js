@@ -299,3 +299,72 @@ test('QR: finder patterns, timing lines and the dark module are in place', () =>
   const bits = first.reduce((a, b, i) => a | ((b ? 1 : 0) << i), 0);
   assert.equal(bits, QR._internal.formatBits(q.mask));
 });
+
+test('a remote self-test link works for hours, marks its answers and ends when the counter QR starts', async () => {
+  const c = await newCheckup();
+  const [a, b] = webItems(c);
+  const t0 = Date.now();
+  const s = await ok(as(tech)('POST', `/api/checkups/${c.id}/session`, { remote: true }));
+  assert.equal(s.mode, 'remote');
+  assert.equal(s.minutes, 24 * 60);
+  const hrs = (Date.parse(s.expires_at) - t0) / 3600000;
+  assert.ok(hrs > 23.9 && hrs < 24.1, `expires in ${hrs} hours`);
+  const st = await ok(as(tech)('GET', `/api/checkups/${c.id}/session`));
+  assert.equal(st.mode, 'remote');
+  assert.equal(st.active, true);
+  assert.equal(JSON.stringify(st).includes(tokenOf(s.url)), false, 'the token is never shown again');
+
+  const t = tokenOf(s.url);
+  const view = await ok(anon('GET', `/api/t/${t}`));
+  assert.equal(view.remote, true);
+  assert.equal(JSON.stringify(view).includes('Secret Customer'), false);
+  assert.equal(JSON.stringify(view).includes('490154203237518'), false);
+  await ok(anon('POST', `/api/t/${t}/results/${a.key}`, { outcome: 'pass' }));
+  await ok(anon('POST', `/api/t/${t}/results/${b.key}`, { outcome: 'fail' }));
+  let now = await ok(as(tech)('GET', `/api/checkups/${c.id}`));
+  const ra = now.items.find((i) => i.key === a.key);
+  assert.equal(ra.source, 'device');
+  assert.equal(ra.remote, true);
+  assert.equal(ra.updated_by, 'Customer phone, before drop-off');
+
+  // Staff answering at the counter clears the mark; a counter QR answer is not remote.
+  await ok(as(tech)('PUT', `/api/checkups/${c.id}/results/${a.key}`, { outcome: 'pass', note: 'checked again' }));
+  now = await ok(as(tech)('GET', `/api/checkups/${c.id}`));
+  assert.equal(now.items.find((i) => i.key === a.key).remote, false);
+  assert.equal(now.items.find((i) => i.key === b.key).remote, true);
+
+  const qr = await ok(as(tech)('POST', `/api/checkups/${c.id}/session`, {}));
+  assert.equal(qr.mode, 'counter');
+  assert.equal(qr.minutes, 30);
+  await refused(anon('GET', `/api/t/${t}`), 410, /ended/);
+  const t2 = tokenOf(qr.url);
+  assert.equal((await ok(anon('GET', `/api/t/${t2}`))).remote, false);
+  await ok(anon('POST', `/api/t/${t2}/results/${b.key}`, { outcome: 'pass' }));
+  const item = (await ok(as(tech)('GET', `/api/checkups/${c.id}`))).items.find((i) => i.key === b.key);
+  assert.equal(item.remote, false);
+  assert.equal(item.updated_by, 'Customer phone');
+});
+
+test('a remote link takes 1 to 72 whole hours and no other options', async () => {
+  const c = await newCheckup();
+  const post = (body) => as(tech)('POST', `/api/checkups/${c.id}/session`, body);
+  const s = await ok(post({ remote: true, hours: 72 }));
+  assert.equal(s.minutes, 72 * 60);
+  assert.equal((await ok(post({ remote: true, hours: 1 }))).minutes, 60);
+  for (const hours of [0, 73, 1.5, 'x', -2]) await refused(post({ remote: true, hours }), 400, /hours must be a whole number from 1 to 72/);
+  await refused(post({ remote: 'yes' }), 400, /remote must be true or false/);
+  await refused(post({ hours: 5 }), 400, /only for a remote/);
+  await refused(post({ remote: true, url: 'https://example.com' }), 400, /Unknown field/);
+  await refused(post({ remote: true, checkup_id: 1 }), 400, /Unknown field/);
+});
+
+test('the phone page and staff screen say when a test was run at home', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'public', 'test.js'), 'utf8');
+  assert.match(page, /before you bring it in/);
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  assert.match(app, /this app sends nothing/);
+  assert.match(app, /at home, before drop-off/);
+  assert.doesNotMatch(app, /sms:|mailto:|wa\.me/, 'staff sends the link with their own app; we build no messaging links');
+  const report = fs.readFileSync(path.join(ROOT, 'public', 'report.js'), 'utf8');
+  assert.match(report, /at home before drop-off/);
+});

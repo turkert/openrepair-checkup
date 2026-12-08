@@ -25,6 +25,8 @@ Every test in the table below is built. See the README for the rest of the app.
 
 The camera and microphone tests need the app on a secure https address (a Cloudflare deploy always is) and the customer's permission on the phone. If the customer says no, or another app is using the camera or microphone, the item is recorded as not possible on this phone and the technician checks it at the counter. Only a phone that reports no camera or microphone at all is recorded as a fail.
 
+The same tests can run at home before drop-off through a self-test link the shop sends. The app cannot prove that the phone that ran them is the one handed in later: the staff screen shows only the browser and system that opened the link, and the report marks those answers as run at home before drop-off. Check the IMEI or serial at the counter, and redo any test that matters there; a counter answer replaces the one from home.
+
 ## Checked by the technician
 
 These cannot be tested from a web page on any phone. They are items in the manual checklist, with pass, fail or not tested and a note.

@@ -851,7 +851,7 @@
       ${item.kind === 'value' ? `<label>Value${item.unit ? ` (${esc(item.unit)})` : ''} <input data-r="value" type="number" inputmode="decimal" min="0" step="any" value="${item.value === null ? '' : esc(item.value)}"${off}></label>` : ''}
       <label>Note <input data-r="note" maxlength="1000" value="${esc(item.note)}"${off}></label>
       ${item.outcome === 'fail' && item.parts_link ? `<p>${window.OrcParts.findPartHtml(item.parts_link)}</p>` : ''}
-      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome))}. ${item.source === 'device' ? 'Sent by the customer\'s phone' : `Saved by ${esc(item.updated_by)}`}${item.source === 'device' && item.note ? `: ${esc(item.note)}` : ''}.` : ''}</p>
+      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome))}. ${item.source === 'device' ? (item.remote ? 'Sent by the customer\'s phone at home, before drop-off' : 'Sent by the customer\'s phone') : `Saved by ${esc(item.updated_by)}`}${item.source === 'device' && item.note ? `: ${esc(item.note)}` : ''}.` : ''}</p>
     </fieldset>`;
   }
 
@@ -882,7 +882,12 @@
       </details>
       ${open && c.items.some((i) => i.kind === 'web') ? `<h2>Phone tests</h2>
       <div id="phone-session"><p>Let the customer run the phone tests on their own phone: no app, no login. Results appear below as they arrive.</p>
-        <p class="row"><button type="button" class="primary" data-action="session">Show the QR code</button></p></div>` : ''}
+        <p class="row"><button type="button" class="primary" data-action="session">Show the QR code</button></p>
+        ${pickup ? '' : `<details class="remote-test"><summary>Self-test at home before drop-off</summary>
+          <p class="hint">Make a link the customer opens on the phone at home, before bringing it in. You send it yourself, for example by text message; this app sends nothing. Their answers are marked as run before drop-off on the report.</p>
+          <p class="row"><label>Link works for <select name="remote-hours"><option value="4">4 hours</option><option value="24" selected>24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option></select></label>
+          <button type="button" data-action="remote-session">Make the link</button></p>
+        </details>`}</div>` : ''}
       <h2>Checklist</h2>
       <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
       ${pickup ? '<section id="compare" class="compare" aria-live="polite"></section>' : ''}
@@ -924,6 +929,8 @@
     });
     if (open) for (const fs of root.querySelectorAll('fieldset.result')) bindResult(c.id, fs);
     const qrBtn = root.querySelector('[data-action="session"]');
+    const remoteBtn = root.querySelector('[data-action="remote-session"]');
+    if (remoteBtn) remoteBtn.addEventListener('click', () => startRemoteSession(c, Number(root.querySelector('[name="remote-hours"]').value)));
     if (qrBtn) {
       qrBtn.addEventListener('click', () => startPhoneSession(c));
       api('GET', `/checkups/${c.id}/session`).then((s) => { if (s.active && checkupId === c.id) showSessionState(c, s); }).catch(() => {});
@@ -1091,12 +1098,49 @@
     poll(c);
   }
 
+  // Remote self-test: the link is shown once with a ready message staff can copy into their
+  // own text or chat app. Nothing is sent from here.
+  const dayTime = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  async function startRemoteSession(c, hours) {
+    const box = root.querySelector('#phone-session');
+    let s;
+    try { s = await api('POST', `/checkups/${c.id}/session`, { remote: true, hours }); } catch (err) { notice(err.message, 'bad'); return render(); }
+    // Plain text for the customer's message; it is escaped where it is shown below.
+    const shopName = String(state.status.shop_name || '');
+    const message = `${shopName}: before you bring in your ${c.model || 'phone'}, please open this link on it and run the quick tests. ${s.url} The link works until ${dayTime(s.expires_at)}.`;
+    box.innerHTML = `<div class="qr-box">
+        <p>Send this link to the customer. It works until ${esc(dayTime(s.expires_at))}, for this checkup only, and stops when you show the QR code or make a new link.</p>
+        <p><span class="key" data-remote-url>${esc(s.url)}</span></p>
+        <label>Message you can send <textarea rows="4" readonly data-remote-message>${esc(message)}</textarea></label>
+        <p class="row"><button type="button" class="primary" data-action="copy-remote">Copy the message</button>
+          ${navigator.share ? '<button type="button" data-action="share-remote">Share</button>' : ''}</p>
+        <p class="muted" data-session-state role="status">Waiting for the customer to open the link.</p>
+        <p class="row"><button type="button" class="plain" data-action="end-session">End the link</button></p>
+      </div>`;
+    if (/^http:\/\/(localhost|127\.)/.test(s.url)) box.querySelector('[data-session-state]').insertAdjacentHTML('beforebegin', '<p class="msg bad">This address only works on this computer. Set the public address under Settings so a phone can reach it.</p>');
+    box.querySelector('[data-action="copy-remote"]').addEventListener('click', async () => {
+      const area = box.querySelector('[data-remote-message]');
+      try { await navigator.clipboard.writeText(area.value); notice('Message copied.'); } catch { area.select(); notice('Select the message and copy it.', 'bad'); }
+    });
+    const shareBtn = box.querySelector('[data-action="share-remote"]');
+    if (shareBtn) shareBtn.addEventListener('click', () => { navigator.share({ text: message }).catch(() => {}); });
+    box.querySelector('[data-action="end-session"]').addEventListener('click', async () => {
+      stopPolling();
+      try { await api('DELETE', `/checkups/${c.id}/session`); notice('Link ended.'); } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
+    poll(c);
+  }
+
   // A session started earlier (for example before the page was reloaded) is shown without
   // its link, which is never stored.
   function showSessionState(c, s) {
     const box = root.querySelector('#phone-session');
     if (!box) return;
-    box.insertAdjacentHTML('afterbegin', `<p class="msg" role="status">A phone session is running until ${esc(clock(s.expires_at))}${s.device ? ` on ${esc(s.device)}` : ''}. Show the QR code again to make a new link; the old one then stops working.</p>`);
+    const text = s.mode === 'remote'
+      ? `A self-test link for home is open until ${esc(dayTime(s.expires_at))}${s.opened_at ? `; the customer opened it on ${esc(s.device || 'an unknown browser')}` : ''}. Showing the QR code or making a new link ends it.`
+      : `A phone session is running until ${esc(clock(s.expires_at))}${s.device ? ` on ${esc(s.device)}` : ''}. Show the QR code again to make a new link; the old one then stops working.`;
+    box.insertAdjacentHTML('afterbegin', `<p class="msg" role="status">${text}</p>`);
     poll(c);
   }
 
@@ -1108,7 +1152,7 @@
       try {
         const [s, fresh] = await Promise.all([api('GET', `/checkups/${c.id}/session`), api('GET', `/checkups/${c.id}`)]);
         const state = root.querySelector('[data-session-state]');
-        if (state) state.textContent = s.active ? (s.opened_at ? `The phone is connected (${s.device || 'unknown browser'}).` : 'Waiting for the phone to open the link.') : (s.end_reason === 'finished' ? 'The customer finished the phone tests.' : 'The phone session has ended.');
+        if (state) state.textContent = s.active ? (s.opened_at ? `The phone is connected (${s.device || 'unknown browser'}).` : (s.mode === 'remote' ? 'Waiting for the customer to open the link.' : 'Waiting for the phone to open the link.')) : (s.end_reason === 'finished' ? 'The customer finished the phone tests.' : 'The phone session has ended.');
         for (const item of fresh.items) {
           const sig = `${item.outcome}|${item.updated_at}`;
           if (seen.get(item.key) === sig) continue;

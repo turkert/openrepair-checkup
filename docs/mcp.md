@@ -35,7 +35,7 @@ The assistant acts as a manager, with the name of the API key as the person who 
 | `start_checkup` | Start a drop-off checkup from an active template |
 | `record_result` | Record the staff answer for one item: pass, fail, not tested or not supported, a note, and the value for number items |
 | `complete_checkup` | Complete an open checkup once every required item has an answer |
-| `start_phone_test` | Make a new one-time link for the phone tests (the same link as the QR code) |
+| `start_phone_test` | Make a new one-time link for the phone tests (the same link as the QR code). With `remote: true` (and `hours`, 1 to 72, 24 when left out) it makes the self-test link the customer opens at home before drop-off, for a drop-off checkup only; staff sends it to the customer |
 | `start_pickup` | Start the pickup checkup from a signed drop-off checkup |
 | `add_note` | Add a correction note to a checkup's history |
 

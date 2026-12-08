@@ -64,6 +64,14 @@ async function signedIntake(model = `iPhone 12 ${uniq}`) {
   });
 }
 
+test('a remote self-test link is only for a drop-off checkup', async () => {
+  const intake = await signedIntake(`iPhone 13 remote ${uniq}`);
+  const p = await ok(as(tech)('POST', `/api/checkups/${intake.id}/pickup`, {}));
+  await refused(as(tech)('POST', `/api/checkups/${p.id}/session`, { remote: true }), 400, /only for a drop-off checkup/);
+  const qr = await ok(as(tech)('POST', `/api/checkups/${p.id}/session`, {}));
+  assert.equal(qr.mode, 'counter');
+});
+
 test('a pickup checkup starts only from a signed intake checkup, once, with the same list and device', async () => {
   const open = await ok(as(tech)('POST', '/api/checkups', { template_id: tpl.id, model: `Pixel 8 ${uniq}` }));
   await refused(as(tech)('POST', `/api/checkups/${open.id}/pickup`, {}), 409, /has to sign the intake checkup/);

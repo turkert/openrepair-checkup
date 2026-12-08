@@ -4,6 +4,7 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Self-test at home before drop-off: on a drop-off checkup, open Self-test at home before drop-off, pick how long the link works (4 to 72 hours) and copy the ready message or share it. The customer runs the phone tests at home before bringing the phone in, and the answers appear on the checkup as they arrive. You send the link yourself; the app sends nothing. Reports mark those answers as run at home before drop-off, and any test can be done again at the counter. Showing the QR code ends the home link. The assistant tool start_phone_test can make this link too.
 - Reports page for managers: pick a period (the last 30 days to start with, up to a year) and see how many checkups were run, which tests fail most with their fail rate, which models come in with the most faults and their most failed tests, each technician's checkups, failed items found, "not tested" share and items flagged at pickup, the median time to complete, and checkups per day. Show drop-off, pickup or both, and download it all as CSV. A fail rate counts only passed and failed tests; "not tested" and "not supported" are counted apart. No customer details are in it.
 - The assistant tools gained shop_stats with the same numbers.
 - Project website in `site/`: home, features, what a browser can and cannot test, install and disclosure pages, with screenshots from sample data. It is live at repaircheckup.com and updates from the main branch.

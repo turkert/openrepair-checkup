@@ -8,6 +8,11 @@
 // A session ends after 30 minutes, when staff ends it or starts a new one, when the phone
 // says it is finished, or when the checkup is completed. An ended link never works again.
 //
+// A remote self-test is the same link with a longer life (1 to 72 hours, 24 by default), for
+// a drop-off checkup only. Staff sends it to the customer by their own means (the app sends
+// nothing), the customer runs the phone tests at home before drop-off, and each answer is
+// marked remote so the report says it was run before the shop had the device.
+//
 // The phone sees only what it needs: the shop name, the device model and its list of phone
 // tests. It never sees customer details, staff notes or parts links, and it can only answer
 // phone test items. It never changes an answer staff already gave.
@@ -17,6 +22,8 @@ const C = require('./checkups');
 const { AppError, getSettings } = require('./services');
 
 const TTL_MINUTES = 30;
+const REMOTE_HOURS = Object.freeze({ min: 1, max: 72, default: 24 });
+const START_FIELDS = Object.freeze(['remote', 'hours']);
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/; // 32 random bytes, base64url
 const DEVICE_OUTCOMES = Object.freeze(['pass', 'fail', 'not_supported']);
 const MAX_DETAIL = 4000; // characters of JSON
@@ -43,17 +50,36 @@ function baseUrl(origin) {
 // Staff: starts a session for an open checkup that has phone tests. Any earlier session of
 // the same checkup ends, so only one phone link works at a time. The token is returned
 // once, inside the link, and never stored.
-function start(checkupId, by = '', origin = '') {
+// options: { remote: true, hours } makes a remote self-test link instead of the counter QR.
+function startOptions(input) {
+  if (input === undefined || input === null) return { remote: false, minutes: TTL_MINUTES };
+  if (typeof input !== 'object' || Array.isArray(input)) throw new AppError('Send the options as a JSON object');
+  for (const f of Object.keys(input)) if (!START_FIELDS.includes(f)) throw new AppError(`Unknown field: ${String(f).slice(0, 40)}`);
+  if (input.remote !== undefined && input.remote !== null && typeof input.remote !== 'boolean') throw new AppError('remote must be true or false');
+  const remote = input.remote === true;
+  if (!remote) {
+    if (input.hours !== undefined && input.hours !== null) throw new AppError('hours is only for a remote self-test link');
+    return { remote: false, minutes: TTL_MINUTES };
+  }
+  const hours = input.hours === undefined || input.hours === null || input.hours === '' ? REMOTE_HOURS.default : Number(input.hours);
+  if (!Number.isInteger(hours) || hours < REMOTE_HOURS.min || hours > REMOTE_HOURS.max) throw new AppError(`hours must be a whole number from ${REMOTE_HOURS.min} to ${REMOTE_HOURS.max}`);
+  return { remote: true, minutes: hours * 60 };
+}
+
+function start(checkupId, by = '', origin = '', options = undefined) {
+  const opt = startOptions(options);
   const c = C.get(checkupId);
   if (c.status !== 'open') throw C.notOpen(c, 'run phone tests');
   if (!c.items.some((i) => i.kind === 'web')) throw new AppError('This checkup has no phone tests. Add them to the template to use the QR code.');
+  if (opt.remote && c.stage !== 'intake') throw new AppError('A self-test at home is only for a drop-off checkup. At pickup the device is at the counter: use the QR code.');
   const token = crypto.randomBytes(32).toString('base64url');
-  const expires = new Date(now().getTime() + TTL_MINUTES * 60000).toISOString();
+  const expires = new Date(now().getTime() + opt.minutes * 60000).toISOString();
+  const mode = opt.remote ? 'remote' : 'counter';
   const r = db.tx(() => {
     endAll(c.id, 'replaced');
-    return db.run('INSERT INTO test_sessions (checkup_id, token_hash, created_by, expires_at) VALUES (?, ?, ?, ?)', c.id, sha(token), String(by).slice(0, 100), expires);
+    return db.run('INSERT INTO test_sessions (checkup_id, token_hash, created_by, expires_at, mode) VALUES (?, ?, ?, ?, ?)', c.id, sha(token), String(by).slice(0, 100), expires, mode);
   });
-  return { id: Number(r.lastInsertRowid), checkup_id: c.id, url: `${baseUrl(origin)}/t/${token}`, expires_at: expires, minutes: TTL_MINUTES };
+  return { id: Number(r.lastInsertRowid), checkup_id: c.id, mode, url: `${baseUrl(origin)}/t/${token}`, expires_at: expires, minutes: opt.minutes };
 }
 
 // Staff: the state of the newest session of a checkup, without its token.
@@ -62,7 +88,7 @@ function status(checkupId) {
   const s = db.get('SELECT * FROM test_sessions WHERE checkup_id = ? ORDER BY id DESC LIMIT 1', checkupId);
   if (!s) return { active: false };
   return {
-    active: isLive(s), id: s.id, created_by: s.created_by, created_at: s.created_at, expires_at: s.expires_at,
+    active: isLive(s), id: s.id, mode: s.mode || 'counter', created_by: s.created_by, created_at: s.created_at, expires_at: s.expires_at,
     opened_at: s.opened_at, ended_at: s.ended_at, end_reason: s.end_reason || (isLive(s) ? null : 'expired'), device: s.device_summary,
   };
 }
@@ -103,6 +129,7 @@ function view(token, ua = '') {
     shop_name: getSettings().shop_name,
     device: [c.brand, c.model].filter(Boolean).join(' '),
     stage: c.stage,
+    remote: s.mode === 'remote',
     expires_at: s.expires_at,
     tests: c.items.filter((i) => i.kind === 'web').map((i) => ({
       key: i.key, label: i.label, web_test: i.web_test, help: i.help, required: i.required,
@@ -145,7 +172,8 @@ function record(token, key, input) {
   if (!item || item.kind !== 'web') throw new AppError('That is not a phone test in this checkup', 404);
   // An answer staff gave at the counter always stands.
   if (item.outcome && item.source === 'staff') return { key: item.key, saved: false, reason: 'answered_by_staff' };
-  C.setResult(c.id, item.key, { outcome, note }, 'Customer phone', 'device', detail);
+  const remote = s.mode === 'remote';
+  C.setResult(c.id, item.key, { outcome, note }, remote ? 'Customer phone, before drop-off' : 'Customer phone', 'device', detail, remote);
   return { key: item.key, saved: true, outcome };
 }
 
@@ -169,4 +197,4 @@ function finish(token) {
   return { ok: true };
 }
 
-module.exports = { TTL_MINUTES, DEVICE_OUTCOMES, CAMERA_TESTS, start, status, stop, view, record, photo, finish, deviceSummary, cleanDetail, _sha: sha };
+module.exports = { TTL_MINUTES, REMOTE_HOURS, DEVICE_OUTCOMES, CAMERA_TESTS, start, status, stop, view, record, photo, finish, deviceSummary, cleanDetail, _sha: sha };

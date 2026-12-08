@@ -115,7 +115,8 @@ add('POST', '/checkups/:id/signature', 'tech', (c) => G.sign(c.id, c.body, who(c
 add('GET', '/checkups/:id/signature', 'tech', (c) => G.get(c.id));
 add('GET', '/checkups/:id/audit', 'tech', (c) => C.auditLog(c.id));
 add('POST', '/checkups/:id/notes', 'tech', (c) => G.addNote(c.id, c.body, who(c)));
-add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.origin));
+// The body may ask for a remote self-test link: { remote: true, hours } (src/sessions.js).
+add('POST', '/checkups/:id/session', 'tech', (c) => P.start(c.id, who(c), c.origin, c.body));
 add('GET', '/checkups/:id/session', 'tech', (c) => P.status(c.id));
 add('DELETE', '/checkups/:id/session', 'tech', (c) => P.stop(c.id));
 add('GET', '/checkups/:id/parts-needed', 'tech', (c) => C.partsNeeded(c.id));

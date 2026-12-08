@@ -169,6 +169,12 @@ test('a full drop-off: start, record, parts needed, complete, and signed checkup
   await bad('complete_checkup', { checkup_id: c.id }, /Answer every required item first/);
   const link = await good('start_phone_test', { checkup_id: c.id });
   assert.match(link.url, /\/t\/[A-Za-z0-9_-]{40,}$/);
+  const home = await good('start_phone_test', { checkup_id: c.id, remote: true, hours: 48 });
+  assert.equal(home.mode, 'remote');
+  assert.equal(home.minutes, 48 * 60);
+  await bad('start_phone_test', { checkup_id: c.id, remote: true, hours: 100 }, /at most 72/);
+  await bad('start_phone_test', { checkup_id: c.id, remote: 'yes' }, /true or false/);
+  await bad('start_phone_test', { checkup_id: c.id, hours: 5 }, /only for a remote/);
   await good('record_result', { checkup_id: c.id, item_key: k('Touch screen and multitouch'), outcome: 'not_supported', note: 'no touch on this screen' });
   const done = await good('complete_checkup', { checkup_id: c.id });
   assert.equal(done.status, 'completed');

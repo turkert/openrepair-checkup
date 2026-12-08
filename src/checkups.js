@@ -113,6 +113,7 @@ function get(id) {
       detail: r ? parseDetail(r.detail) : null,
       updated_by: r ? r.updated_by : null,
       updated_at: r ? r.updated_at : null,
+      remote: r ? Number(r.remote) === 1 : false,
     };
     if (out.outcome === 'fail') out.parts_link = parts.findPart(c.model, out.part_category);
     return out;
@@ -236,7 +237,9 @@ const RESULT_FIELDS = Object.freeze(['outcome', 'value', 'note']);
 // source is 'staff' for the staff route and 'device' for the phone test pages
 // (src/sessions.js), which also pass detail: what the phone test measured. Staff answers
 // keep any detail the phone stored, so the report can still show what the phone saw.
-function setResult(id, key, input, by = '', source = 'staff', detail = null) {
+// remote is true only for an answer the customer's phone sent through a remote self-test link
+// (src/sessions.js), before the device reached the shop.
+function setResult(id, key, input, by = '', source = 'staff', detail = null, remote = false) {
   checkFields(input, RESULT_FIELDS, 'result');
   if (!SOURCES.includes(source)) throw new AppError('Unknown result source');
   const c = need(id);
@@ -265,10 +268,10 @@ function setResult(id, key, input, by = '', source = 'staff', detail = null) {
   if (outcome === null && !note) {
     db.run('DELETE FROM results WHERE checkup_id = ? AND item_key = ?', id, item.key); // cleared back to "no answer yet"
   } else {
-    db.run(`INSERT INTO results (checkup_id, item_key, outcome, value, note, source, updated_by, detail, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, '{}'), CURRENT_TIMESTAMP)
+    db.run(`INSERT INTO results (checkup_id, item_key, outcome, value, note, source, updated_by, detail, remote, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, '{}'), ?, CURRENT_TIMESTAMP)
       ON CONFLICT(checkup_id, item_key) DO UPDATE SET outcome = excluded.outcome, value = excluded.value, note = excluded.note, source = excluded.source, updated_by = excluded.updated_by,
-        detail = CASE WHEN ? IS NULL THEN results.detail ELSE excluded.detail END, updated_at = CURRENT_TIMESTAMP`,
-    id, item.key, outcome, value, note, source, tidy(by, 100), detailText, detailText);
+        detail = CASE WHEN ? IS NULL THEN results.detail ELSE excluded.detail END, remote = excluded.remote, updated_at = CURRENT_TIMESTAMP`,
+    id, item.key, outcome, value, note, source, tidy(by, 100), detailText, source === 'device' && remote ? 1 : 0, detailText);
   }
   db.run('UPDATE checkups SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', id);
   if (outcome === 'fail' && before !== 'fail') W.emit('test.failed', id, { item_key: item.key });

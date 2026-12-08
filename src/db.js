@@ -232,6 +232,13 @@ const MIGRATIONS = [
       OR NEW.payload IS NOT OLD.payload OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at
     BEGIN SELECT RAISE(ABORT, 'A send to OpenRepairPOS cannot be changed'); END;
   `,
+  // Remote self-test: a phone test link the customer opens at home before drop-off. mode
+  // tells it apart from the QR code at the counter, and results.remote marks an answer the
+  // customer's phone sent through such a link, so the report can say so.
+  `
+  ALTER TABLE test_sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'counter' CHECK (mode IN ('counter', 'remote'));
+  ALTER TABLE results ADD COLUMN remote INTEGER NOT NULL DEFAULT 0 CHECK (remote IN (0, 1));
+  `,
 ];
 
 // Brings the database up to date and returns the schema version it is now at.

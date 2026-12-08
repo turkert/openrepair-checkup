@@ -53,6 +53,8 @@ function checkArgs(schema, args) {
     if (p.type === 'string' && p.maxLength && v.length > p.maxLength) throw new S.AppError(`${k} is too long`);
     if (p.type === 'integer' && (!Number.isInteger(v) || v < (p.minimum ?? -Infinity))) throw new S.AppError(`${k} must be a whole number${p.minimum ? ` from ${p.minimum}` : ''}`);
     if (p.type === 'number' && (typeof v !== 'number' || !Number.isFinite(v))) throw new S.AppError(`${k} must be a number`);
+    if (p.type === 'integer' && p.maximum !== undefined && v > p.maximum) throw new S.AppError(`${k} must be at most ${p.maximum}`);
+    if (p.type === 'boolean' && typeof v !== 'boolean') throw new S.AppError(`${k} must be true or false`);
     if (p.enum && !p.enum.includes(v)) throw new S.AppError(`${k} must be one of ${p.enum.join(', ')}`);
   }
   return args;
@@ -154,9 +156,9 @@ tool('record_result', 'Record a result', 'Record the staff answer for one item o
 tool('complete_checkup', 'Complete a checkup', 'Mark an open checkup as completed once every required item has an answer. The customer still signs at the counter. Ask the user before calling.',
   obj({ checkup_id: int('Checkup id') }, ['checkup_id']), WRITE,
   (a, by) => C.complete(a.checkup_id, by));
-tool('start_phone_test', 'Start the phone tests', 'Make a new one-time link for the phone tests of an open checkup. Show the link only to the staff member; it opens the test page on the customer device. Any earlier link stops working.',
-  obj({ checkup_id: int('Checkup id') }, ['checkup_id']), WRITE,
-  (a, by, origin) => P.start(a.checkup_id, by, origin));
+tool('start_phone_test', 'Start the phone tests', 'Make a new one-time link for the phone tests of an open checkup. Show the link only to the staff member; it opens the test page on the customer device. Any earlier link stops working. With remote true it is a self-test link for a drop-off checkup that the customer opens at home before drop-off; it works for hours (1 to 72, 24 when left out) and the staff member sends it to the customer.',
+  obj({ checkup_id: int('Checkup id'), remote: { type: 'boolean', description: 'true for a self-test link the customer opens at home before drop-off' }, hours: { type: 'integer', minimum: 1, maximum: 72, description: 'How many hours a remote link works, 1 to 72' } }, ['checkup_id']), WRITE,
+  (a, by, origin) => P.start(a.checkup_id, by, origin, a.remote ? { remote: true, hours: a.hours } : (a.hours !== undefined && a.hours !== null ? { hours: a.hours } : undefined)));
 tool('start_pickup', 'Start a pickup checkup', 'Start the pickup checkup from a signed drop-off checkup, with the same template and device.',
   obj({ checkup_id: int('Signed drop-off checkup id') }, ['checkup_id']), WRITE,
   (a, by) => K.start(a.checkup_id, by));

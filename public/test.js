@@ -67,13 +67,13 @@
 
   function render(message, kind) {
     if (ended) {
-      box.innerHTML = `<main><h1>Phone tests</h1><p class="msg" role="status">${esc(message || 'This test link has ended.')} You can hand the phone back to the shop.</p></main>`;
+      box.innerHTML = `<main><h1>Phone tests</h1><p class="msg" role="status">${esc(message || 'This test link has ended.')} ${data && data.remote ? 'You can close this page.' : 'You can hand the phone back to the shop.'}</p></main>`;
       return;
     }
     const left = data.tests.filter(runnable);
     box.innerHTML = `<main>
       <h1>Phone tests</h1>
-      <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}. Each test asks before it uses the camera, microphone or sensors, and sends only the result. A camera photo is sent only if you tick the box for it.</p>
+      <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}${data.remote ? ' before you bring it in. Run them on the phone that needs the repair' : ''}. Each test asks before it uses the camera, microphone or sensors, and sends only the result. A camera photo is sent only if you tick the box for it.</p>
       ${message ? `<p class="msg ${kind === 'bad' ? 'bad' : 'good'}" role="${kind === 'bad' ? 'alert' : 'status'}">${esc(message)}</p>` : ''}
       <ol class="phone-tests">${data.tests.map((t) => `<li data-key="${esc(t.key)}">
         <strong>${esc(t.label)}</strong>
@@ -81,8 +81,8 @@
         <p class="state">${esc(stateText(t))}</p>
         ${runnable(t) && TESTS[t.web_test].supported() === true ? `<button type="button" class="primary" data-run="${esc(t.key)}">Start this test</button>` : ''}
       </li>`).join('')}</ol>
-      <p class="row"><button type="button" class="plain" data-action="finish">${left.length ? 'Stop and hand the phone back' : 'Finish'}</button></p>
-      <p class="hint">This link works for this checkup only and stops working after ${esc(new Date(data.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}.</p>
+      <p class="row"><button type="button" class="plain" data-action="finish">${left.length ? (data.remote ? 'I am done' : 'Stop and hand the phone back') : 'Finish'}</button></p>
+      <p class="hint">This link works for this checkup only and stops working after ${esc(data.remote ? new Date(data.expires_at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : new Date(data.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}.${data.remote ? ' You can leave and come back to it until then; I am done ends it.' : ''}</p>
     </main><div id="stage" hidden></div>`;
 
     for (const b of box.querySelectorAll('[data-run]')) b.addEventListener('click', () => runTest(b.dataset.run));
