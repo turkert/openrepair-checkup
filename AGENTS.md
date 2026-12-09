@@ -23,7 +23,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/services.js` | All business logic |
 | `src/api.js` | REST routes (`add(method, path, role, handler)`) and error handling |
 | `src/auth.js` | Staff logins, signed session cookies, API keys |
-| `src/templates.js` | Test templates, versions and the default phone template |
+| `src/templates.js` | Test templates, versions, the default phone template, the tablet, watch and laptop starters, and template files (export and import). An import only adds new templates, switched off, through the same checks as the editor |
 | `src/checkups.js` | Checkups and results; failed items get their parts link here |
 | `src/branding.js` | The shop's look on reports: the logo check (PNG chunks, JPEG through `src/media.js`), the accent colour, footer and QR settings, the QR address and the label data. No parts links on the label |
 | `src/stats.js` | Reports and statistics for managers: totals, fail rates by test and model, per technician and per day, and the CSV. Reads only; no customer details, IMEI or serial numbers, or parts links |

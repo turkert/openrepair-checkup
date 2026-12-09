@@ -528,17 +528,65 @@
   async function templatesView() {
     if (!catalog) catalog = await api('GET', '/templates/catalog');
     if (tpl) return templateEditor();
-    const list = await api('GET', '/templates');
+    const [list, starters] = await Promise.all([api('GET', '/templates'), can('manager') ? api('GET', '/templates/starters') : []]);
     shell(`<h1>Templates</h1>
       <p class="hint">A template is the list of tests and checks a checkup runs through. Every change you save is kept as a new version, so old checkups still show the list they used.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Name</th><th>Device</th><th>Items</th><th>Version</th><th>State</th><th>Open</th></tr></thead>
         <tbody>${list.length ? list.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.device_type)}</td><td>${esc(t.item_count)}</td><td>${esc(t.version)}</td><td>${t.active ? 'In use' : 'Switched off'}</td><td><button type="button" class="plain" data-open="${esc(t.id)}">Open</button></td></tr>`).join('') : '<tr><td colspan="6">No templates yet.</td></tr>'}</tbody>
       </table></div>
-      ${can('manager') ? '<p><button type="button" class="primary" data-action="new-template">New template</button></p>' : ''}`);
+      ${can('manager') ? '<p><button type="button" class="primary" data-action="new-template">New template</button></p>' : ''}
+      ${can('manager') ? `<h2>Starter templates</h2>
+      <p class="hint">Ready lists for other devices. Adding one makes a new template you can change like any other. A tablet or laptop runs the phone tests in its own browser: open the link shown under the QR code on it. A watch has no browser we can rely on, so every watch item is checked by hand.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Starter</th><th>Device</th><th>Items</th><th>Tests in its browser</th><th>Add</th></tr></thead>
+        <tbody>${starters.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.device_type)}</td><td>${esc(t.item_count)}</td><td>${esc(t.phone_tests)}</td><td><button type="button" class="plain" data-starter="${esc(t.key)}">Add</button></td></tr>`).join('')}</tbody>
+      </table></div>` : ''}
+      <h2>Template files</h2>
+      <p class="hint">Save your templates to a file to keep a copy, move them to another copy of OpenRepair Checkup or share them with another shop. An import adds new templates, switched off so you can look them over first, and never changes the ones you have. Files hold text only: no links and no parts settings.</p>
+      <p class="row"><button type="button" data-action="export-templates"${list.length ? '' : ' disabled'}>Export all templates</button></p>
+      ${can('manager') ? `<form id="import-templates" class="wide">
+        <label>Template file <input type="file" name="file" accept="application/json,.json" required></label>
+        <button type="submit">Import</button>
+      </form>` : ''}`);
     for (const b of root.querySelectorAll('[data-open]')) b.addEventListener('click', async () => { await openTemplate(Number(b.dataset.open)); });
+    for (const b of root.querySelectorAll('[data-starter]')) {
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { const made = await api('POST', `/templates/starters/${encodeURIComponent(b.dataset.starter)}`, {}); notice(`Added the template ${made.name}. It is in use; open it to change it.`); } catch (err) { notice(err.message, 'bad'); }
+        render();
+      });
+    }
+    const exp = root.querySelector('[data-action="export-templates"]');
+    if (exp) exp.addEventListener('click', async () => {
+      try { saveTemplateFile(await api('GET', '/templates/export'), 'all'); } catch (err) { notice(err.message, 'bad');  render(); }
+    });
+    const imp = root.querySelector('#import-templates');
+    if (imp) imp.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = imp.elements.file.files[0];
+      if (!file) return;
+      try {
+        if (file.size > 2e6) throw new Error('That file is too large for a template file.');
+        let body;
+        try { body = JSON.parse(await file.text()); } catch { throw new Error('That file is not a template file (it is not JSON).'); }
+        const out = await api('POST', '/templates/import', body);
+        notice(`Imported ${out.imported} template${out.imported === 1 ? '' : 's'}: ${out.templates.map((t) => t.name).join(', ')}. ${out.imported === 1 ? 'It is' : 'They are'} switched off until you switch ${out.imported === 1 ? 'it' : 'them'} on.`);
+      } catch (err) { notice(err.message, 'bad'); }
+      render();
+    });
     const add = root.querySelector('[data-action="new-template"]');
     if (add) add.addEventListener('click', () => { tpl = { id: null, name: '', device_type: 'phone', active: true, version: 0, current_version: 0, items: [{ kind: 'manual', label: '', part_category: null, required: true, help: '', unit: '', web_test: null }], readOnly: false }; render(); });
+  }
+
+  // Saves a template file made by the server as a download; nothing leaves the browser.
+  function saveTemplateFile(file, what) {
+    const day = new Date().toISOString().slice(0, 10);
+    const slugName = what === 'all' ? 'templates' : `template-${String(what).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'template'}`;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `${slugName}-${day}.json`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   async function openTemplate(id, version) {
@@ -604,7 +652,7 @@
         ${off ? '' : `<p class="row"><button type="button" class="plain" data-action="add-item">Add an item</button></p>
         <button type="submit">${tpl.id ? 'Save as a new version' : 'Create template'}</button>`}
       </form>
-      ${tpl.id && can('manager') ? '<p><button type="button" class="plain" data-action="copy-template">Make a copy</button></p>' : ''}
+      ${tpl.id ? `<p class="row">${can('manager') ? '<button type="button" class="plain" data-action="copy-template">Make a copy</button> ' : ''}<button type="button" class="plain" data-action="export-template">Export to a file</button></p>` : ''}
       ${versions.length ? `<h2>Versions</h2><div class="table-wrap"><table>
         <thead><tr><th>Version</th><th>Items</th><th>Saved by</th><th>Saved</th><th>Open</th></tr></thead>
         <tbody>${versions.map((v) => `<tr><td>${esc(v.version)}${v.version === tpl.current_version ? ' (current)' : ''}</td><td>${esc(v.item_count)}</td><td>${esc(v.created_by)}</td><td>${esc(v.created_at)}</td><td><button type="button" class="plain" data-version="${esc(v.version)}"${v.version === tpl.version ? ' disabled' : ''}>Open</button></td></tr>`).join('')}</tbody>
@@ -612,6 +660,10 @@
 
     root.querySelector('[data-action="back"]').addEventListener('click', () => { tpl = null; render(); });
     for (const b of root.querySelectorAll('[data-version]')) b.addEventListener('click', () => openTemplate(tpl.id, Number(b.dataset.version)));
+    const expOne = root.querySelector('[data-action="export-template"]');
+    if (expOne) expOne.addEventListener('click', async () => {
+      try { saveTemplateFile(await api('GET', `/templates/export?id=${encodeURIComponent(tpl.id)}`), tpl.name); } catch (err) { notice(err.message, 'bad');  render(); }
+    });
     const copyBtn = root.querySelector('[data-action="copy-template"]');
     if (copyBtn) copyBtn.addEventListener('click', async () => {
       try { const c = await api('POST', `/templates/${tpl.id}/copy`, {}); tpl = { ...c, readOnly: false }; notice('Copy made. You are now editing the copy.'); } catch (err) { notice(err.message, 'bad'); }

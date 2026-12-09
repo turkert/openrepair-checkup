@@ -239,6 +239,171 @@ const DEFAULT_PHONE = Object.freeze({
   ],
 });
 
+// Starter templates for the other device types. The shop adds one when it wants it (the
+// phone template is added on its own to a new copy) and can then change every item.
+// A tablet and a laptop have a browser, so they run the same tests as a phone, through the
+// link shown under the QR code. A watch has no browser we can rely on, so every watch item
+// is checked by hand. Help text says how to check; it never claims what a browser cannot do.
+const STARTER_TABLET = Object.freeze({
+  name: 'Tablet',
+  device_type: 'tablet',
+  items: [
+    { kind: 'web', web_test: 'touch' },
+    { kind: 'web', web_test: 'display' },
+    { kind: 'web', web_test: 'loudspeaker' },
+    { kind: 'web', web_test: 'microphone' },
+    { kind: 'web', web_test: 'front_camera' },
+    { kind: 'web', web_test: 'rear_camera' },
+    { kind: 'web', web_test: 'motion', required: false },
+    { kind: 'web', web_test: 'battery_level', required: false },
+    { kind: 'web', web_test: 'network' },
+    { kind: 'manual', label: 'Power button', part_category: 'power_button', help: 'Press it: the screen turns off and on.' },
+    { kind: 'manual', label: 'Volume buttons', part_category: 'volume_buttons', help: 'Press up and down: the volume bar moves.' },
+    { kind: 'manual', label: 'Home button', part_category: 'home_button', required: false, help: 'On models with one: press it and check the tablet reacts.' },
+    { kind: 'manual', label: 'Face ID or fingerprint', required: false, help: 'Ask the customer to unlock with it, where the tablet has it.' },
+    { kind: 'manual', label: 'Wired charging', part_category: 'charging_port', help: 'Plug in a known good cable: the charging sign shows.' },
+    { kind: 'manual', label: 'Wi-Fi and Bluetooth', part_category: 'antenna', help: 'Join a network and find a nearby Bluetooth device.' },
+    { kind: 'manual', label: 'Mobile data and SIM', part_category: 'sim_tray', required: false, help: 'On cellular models: check it shows signal.' },
+    { kind: 'manual', label: 'Stylus or keyboard connection', required: false, help: 'If the customer brought one, pair it and try it.' },
+    { kind: 'value', key: 'battery_health', label: 'Battery health', unit: '%', part_category: 'battery', required: false, help: 'From the tablet settings, where the tablet shows it.' },
+    { kind: 'value', key: 'battery_cycles', label: 'Battery cycle count', unit: 'cycles', part_category: 'battery', required: false, help: 'From the tablet settings, where the tablet shows it.' },
+    { kind: 'manual', label: 'Find My or Google account lock is off', required: false, help: 'Ask the customer to sign out if the repair needs it.' },
+    { kind: 'manual', label: 'Parts and service messages', required: false, help: 'Note what the tablet settings say about replaced parts.' },
+  ],
+});
+
+const STARTER_WATCH = Object.freeze({
+  name: 'Watch',
+  device_type: 'watch',
+  items: [
+    { kind: 'manual', label: 'Screen and touch', part_category: 'screen', help: 'Swipe and tap across the whole screen: every part reacts.' },
+    { kind: 'manual', label: 'Display: no dead pixels, lines or marks', part_category: 'screen', help: 'Look at a white and a dark screen at full brightness.' },
+    { kind: 'manual', label: 'Crown or rotating bezel', help: 'Turn and press it: the screen scrolls and reacts.' },
+    { kind: 'manual', label: 'Side button', part_category: 'power_button', help: 'Press it and check the watch reacts.' },
+    { kind: 'manual', label: 'Speaker', part_category: 'loudspeaker', required: false, help: 'Play a sound or ring the watch from the paired phone.' },
+    { kind: 'manual', label: 'Microphone', part_category: 'microphone', required: false, help: 'Record a voice memo or make a call and play it back.' },
+    { kind: 'manual', label: 'Vibration', part_category: 'vibration_motor', help: 'Send a notification or tap feedback and feel for it.' },
+    { kind: 'manual', label: 'Heart rate and other sensors', required: false, help: 'Wear it and open the heart rate app: a reading appears.' },
+    { kind: 'manual', label: 'Charging', part_category: 'battery', help: 'Put it on a known good charger: the charging sign shows.' },
+    { kind: 'manual', label: 'Pairs with the phone', part_category: 'antenna', help: 'Check it is connected to the paired phone and syncs.' },
+    { kind: 'manual', label: 'Back and sensor glass', part_category: 'back_glass', help: 'Look for cracks or chips on the back.' },
+    { kind: 'manual', label: 'Case and band locks', part_category: 'housing', help: 'Bands click in and hold; note dents and scratches.' },
+    { kind: 'value', key: 'battery_health', label: 'Battery health', unit: '%', part_category: 'battery', required: false, help: 'From the watch or phone settings, where it is shown.' },
+    { kind: 'manual', label: 'Activation lock is off', required: false, help: 'Ask the customer to unpair it if the repair needs it.' },
+  ],
+});
+
+const STARTER_LAPTOP = Object.freeze({
+  name: 'Laptop',
+  device_type: 'laptop',
+  items: [
+    { kind: 'web', web_test: 'display' },
+    { kind: 'web', web_test: 'touch', required: false, help: 'Only on laptops with a touch screen.' },
+    { kind: 'web', web_test: 'loudspeaker' },
+    { kind: 'web', web_test: 'microphone' },
+    { kind: 'web', web_test: 'front_camera', label: 'Webcam' },
+    { kind: 'web', web_test: 'battery_level', required: false },
+    { kind: 'web', web_test: 'network' },
+    { kind: 'manual', label: 'Keyboard: every key', help: 'Open a text editor and press every key, including the function keys.' },
+    { kind: 'manual', label: 'Keyboard backlight', required: false, help: 'Turn it on, where the laptop has one.' },
+    { kind: 'manual', label: 'Trackpad and click', help: 'Move, click, right click and scroll with two fingers.' },
+    { kind: 'manual', label: 'Screen while the lid moves', part_category: 'screen', help: 'Open and close the lid slowly: no flicker, lines or blackout.' },
+    { kind: 'manual', label: 'Hinges and lid', part_category: 'housing', help: 'The lid holds its angle; note loose or cracked hinges.' },
+    { kind: 'manual', label: 'Charging with its charger', part_category: 'charging_port', help: 'Plug in a known good charger: the charging sign shows.' },
+    { kind: 'manual', label: 'USB and other ports', help: 'Try a USB stick or cable in each port.' },
+    { kind: 'manual', label: 'Headphone jack', required: false, help: 'Plug in headphones and play a sound, where it has one.' },
+    { kind: 'manual', label: 'Bluetooth', part_category: 'antenna', required: false, help: 'Turn it on and find a nearby device.' },
+    { kind: 'manual', label: 'Fingerprint or face sign in', required: false, help: 'Ask the customer to sign in with it, where it has one.' },
+    { kind: 'manual', label: 'Fans and heat', required: false, help: 'Listen for grinding or a fan that never stops; feel for hot spots.' },
+    { kind: 'manual', label: 'Storage health', required: false, help: 'Note what the system disk tool says, where it shows it.' },
+    { kind: 'value', key: 'battery_health', label: 'Battery health', unit: '%', part_category: 'battery', required: false, help: 'From the system settings or battery report, where it is shown.' },
+    { kind: 'value', key: 'battery_cycles', label: 'Battery cycle count', unit: 'cycles', part_category: 'battery', required: false, help: 'From the system settings or battery report, where it is shown.' },
+    { kind: 'manual', label: 'Find My or account lock is off', required: false, help: 'Ask the customer to sign out if the repair needs it.' },
+  ],
+});
+
+const STARTERS = Object.freeze({ phone: DEFAULT_PHONE, tablet: STARTER_TABLET, watch: STARTER_WATCH, laptop: STARTER_LAPTOP });
+
+// A name not used yet: "Tablet", then "Tablet (2)", or "Phone (imported)" for imports.
+function freeName(name, word, taken) {
+  const has = (n) => taken.has(n.toLowerCase());
+  const base = tidy(name, LIMITS.name - 16);
+  if (!has(base)) return base;
+  let n = 1; let out;
+  do { out = word ? `${base} (${word}${n > 1 ? ` ${n}` : ''})` : `${base} (${n + 1})`; n++; } while (has(out));
+  return out;
+}
+const takenNames = () => new Set(db.all('SELECT name FROM templates').map((r) => r.name.toLowerCase()));
+
+function starters() {
+  return Object.entries(STARTERS).map(([key, s]) => {
+    const items = cleanItems(JSON.parse(JSON.stringify(s.items)));
+    return { key, name: s.name, device_type: s.device_type, item_count: items.length, phone_tests: items.filter((i) => i.kind === 'web').length };
+  });
+}
+
+function addStarter(key, by = '') {
+  const s = Object.prototype.hasOwnProperty.call(STARTERS, String(key)) ? STARTERS[key] : null;
+  if (!s) throw new AppError('There is no starter template with that name', 404);
+  const t = JSON.parse(JSON.stringify(s));
+  t.name = freeName(t.name, '', takenNames());
+  return create(t, by);
+}
+
+// ---- template files: export and import
+// One file shape for one template or all of them, so a shop can keep a backup, move its
+// templates to a second copy or share them with another shop. The file holds text only;
+// an import goes through the same checks as the editor, so it cannot carry a link, a parts
+// setting or a field this app does not know.
+const FILE_FORMAT = 'openrepair-checkup-templates';
+const FILE_VERSION = 1;
+const FILE_FIELDS = Object.freeze(['format', 'format_version', 'app_version', 'exported_at', 'templates']);
+const FILE_TEMPLATE_FIELDS = Object.freeze(['name', 'device_type', 'active', 'items']);
+const IMPORT_MAX = 50;
+
+function exportFile(id, appVersion = '') {
+  const ids = id === undefined || id === null || id === '' ? db.all('SELECT id FROM templates ORDER BY id').map((r) => r.id) : [Number(id)];
+  const templates = ids.map((i) => {
+    const t = get(i);
+    return { name: t.name, device_type: t.device_type, active: t.active, items: t.items };
+  });
+  return { format: FILE_FORMAT, format_version: FILE_VERSION, app_version: String(appVersion), exported_at: new Date().toISOString(), templates };
+}
+
+// Adds every template in the file as a new template, switched off, so staff can look it
+// over before it is used. Nothing already here is changed. All or nothing: one bad item
+// stops the whole import with a message that names it.
+function importFile(file, by = '') {
+  if (!file || typeof file !== 'object' || Array.isArray(file)) throw new AppError('Send the template file as a JSON object');
+  for (const f of Object.keys(file)) if (!FILE_FIELDS.includes(f)) throw new AppError(`This is not a template file: unknown field ${String(f).slice(0, 40)}`);
+  if (file.format !== FILE_FORMAT) throw new AppError('This is not an OpenRepair Checkup template file');
+  if (file.format_version !== FILE_VERSION) throw new AppError('This template file comes from a newer version of the app. Update this copy first.');
+  if (!Array.isArray(file.templates) || !file.templates.length) throw new AppError('The file has no templates');
+  if (file.templates.length > IMPORT_MAX) throw new AppError(`A file can hold at most ${IMPORT_MAX} templates`);
+  const clean = file.templates.map((raw, n) => {
+    const where = `Template ${n + 1}`;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new AppError(`${where} must be an object`);
+    for (const f of Object.keys(raw)) if (!FILE_TEMPLATE_FIELDS.includes(f)) throw new AppError(`${where}: unknown field ${String(f).slice(0, 40)}`);
+    try {
+      const meta = cleanMeta({ name: raw.name, device_type: raw.device_type });
+      return { ...meta, items: cleanItems(raw.items) };
+    } catch (e) {
+      if (e instanceof AppError) throw new AppError(`${where}: ${e.message}`, e.status);
+      throw e;
+    }
+  });
+  return db.tx(() => {
+    const taken = takenNames();
+    const added = clean.map((t) => {
+      const name = freeName(t.name, 'imported', taken);
+      taken.add(name.toLowerCase());
+      const out = create({ name, device_type: t.device_type, active: false, items: t.items }, by);
+      return summary(row(out.id));
+    });
+    return { imported: added.length, templates: added };
+  });
+}
+
 // Adds the default phone template once, when a copy is new. If the shop later deletes or
 // renames it, it does not come back.
 function ensureDefault() {
@@ -249,4 +414,4 @@ function ensureDefault() {
   });
 }
 
-module.exports = { KINDS, DEVICE_TYPES, WEB_TESTS, LIMITS, catalog, list, get, versions, create, update, copy, ensureDefault, cleanItems };
+module.exports = { KINDS, DEVICE_TYPES, WEB_TESTS, LIMITS, FILE_FORMAT, catalog, list, get, versions, create, update, copy, ensureDefault, cleanItems, starters, addStarter, exportFile, importFile };

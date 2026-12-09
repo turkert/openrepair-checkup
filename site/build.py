@@ -184,7 +184,7 @@ HOME = f'''
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
   <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Why it's free</a>.</p></details>
-  <details class="faq"><summary>What are you working on next?</summary><p>More device types such as tablets and watches, with template import and export. We're working on it.</p></details>
+  <details class="faq"><summary>What are you working on next?</summary><p>Keeping the phone tests going through a short loss of connection, an accessibility pass and translations. We're working on it.</p></details>
 </div></section>
 
 <section><div class="wrap narrow" style="text-align:center">
@@ -216,7 +216,7 @@ FEATURES = f'''
 
 <h2 id="checklist">Guided manual checklist</h2>
 <p>Everything a browser cannot reach is a checklist item with help text: ear speaker, power and volume buttons, mute switch or Action button, proximity sensor, Face ID or fingerprint, wired and wireless charging, Bluetooth, SIM and signal, battery health and cycle count, account lock and parts messages. Each item gets pass, fail, not tested or not supported, and a note.</p>
-<p>Templates are yours to edit: add, remove or reword items, and every change is kept as a new version so old checkups still show the checklist they used.</p>
+<p>Templates are yours to edit: add, remove or reword items, and every change is kept as a new version so old checkups still show the checklist they used. Starter templates for a tablet, a watch and a laptop are one click away: tablets and laptops run the same tests in their own browser, and a watch is checked by hand. Export your templates to a file and import them on another copy, or share them with another shop.</p>
 
 <h2 id="condition">Photos and damage marks</h2>
 <p>Take photos of the front, back, sides and any damage. The staff screen shrinks them before they are sent, and the app removes their hidden details, such as where they were taken. Mark cracks, scratches, dents, chips and missing parts on a plain front and back outline. Set how many months to keep photos and older ones are removed once a day; the record of each photo stays.</p>
@@ -261,7 +261,7 @@ FEATURES = f'''
 <p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Why it's free</a>.</p>
 
 <h2 id="next">What we're working on</h2>
-<p>Templates for tablets, watches and laptops, more phone tests, and translations. We're working on it.</p>
+<p>Keeping the phone tests going through a short loss of connection and the screen awake during tests, more phone tests, an accessibility pass and translations. We're working on it.</p>
 
 <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
 </div>

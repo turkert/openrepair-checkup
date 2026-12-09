@@ -92,6 +92,12 @@ const who = (c) => c.user.name || '';
 add('GET', '/templates/catalog', 'tech', () => T.catalog());
 add('GET', '/templates', 'tech', (c) => T.list({ includeInactive: c.query.get('active') !== '1' }));
 add('POST', '/templates', 'manager', (c) => T.create(c.body, who(c)));
+// Starter templates for a tablet, a watch and a laptop (and the phone one again), and
+// template files. An import adds new templates, switched off, and never changes one here.
+add('GET', '/templates/starters', 'tech', () => T.starters());
+add('POST', '/templates/starters/:key', 'manager', (c) => T.addStarter(c.params.key, who(c)));
+add('GET', '/templates/export', 'tech', (c) => T.exportFile(c.query.get('id'), S.version));
+add('POST', '/templates/import', 'manager', (c) => T.importFile(c.body, who(c)));
 add('GET', '/templates/:id', 'tech', (c) => T.get(c.id, c.query.get('version')));
 add('PUT', '/templates/:id', 'manager', (c) => T.update(c.id, c.body, who(c)));
 add('GET', '/templates/:id/versions', 'tech', (c) => T.versions(c.id));

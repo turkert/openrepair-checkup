@@ -41,6 +41,12 @@ These cannot be tested from a web page on any phone. They are items in the manua
 - SIM, calls and signal.
 - True Tone, LiDAR, stylus and fold hinge.
 
+## Tablets, laptops and watches
+
+- **Tablets and laptops** run the same tests in their own browser: open the link shown under the QR code on the device. What each test can and cannot prove is the same as on a phone. Most tablets and laptops cannot vibrate, and many laptops have no touch screen or rear camera, so the starter templates leave those out or make them optional.
+- **Laptop keyboard, trackpad, hinges, ports, fans and storage health** are checks by hand in the laptop starter template. The app does not read storage health or battery cycles from the laptop; the technician types what the system shows.
+- **Watches** have no browser we can rely on, so every item in the watch starter template is checked by hand, including the screen, crown, sensors and charging.
+
 ## Not possible in this app
 
 - **IMEI or serial number read from the phone.** A browser cannot read either. Staff types it or scans it.

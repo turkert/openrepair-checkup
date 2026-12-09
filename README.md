@@ -22,6 +22,8 @@ This project is at the start. The table shows what works today. Everything else 
 | Shop settings | Works |
 | API keys for the REST API | Works |
 | Editable test templates with versions (a default phone template is included) | Works |
+| Starter templates for a tablet, a watch and a laptop, added with one click. Tablets and laptops run the same browser tests by opening the test link on the device; a watch is checked by hand | Works |
+| Template files: export one template or all of them to a JSON file and import it on another copy or at another shop. Imports arrive switched off and never change your templates; links and unknown fields are refused | Works |
 | QR code on the staff screen that opens the phone test page on the customer's phone: no app, no login, a one-time link that ends after 30 minutes, results shown on the staff screen as they arrive | Works |
 | Phone tests: touch screen (every square of a grid, then multitouch), display (solid colour screens for dead pixels, lines and patches), loudspeaker (the customer counts beeps), microphone (sound level, then a short recording played back on the phone) and front and rear cameras (live preview and one photo the customer judges, which the customer can choose to send to the shop) | Works |
 | Phone tests: motion sensors (tilt and turn), vibration (the customer counts buzzes), battery level and charging (the phone must start charging when the charger goes in), location (accuracy only, never where the phone is) and network (Wi-Fi and mobile data reach the shop's own app) | Works. Vibration and battery are not available in iPhone browsers or Firefox; staff checks those by hand there |
