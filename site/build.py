@@ -8,10 +8,10 @@ import os
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/turkert/openrepair-checkup'
 DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup'
-REVIEWED = '2026-12-07'
+REVIEWED = '2026-12-09'
 BASE = 'https://repaircheckup.com'  # served by scripts/site-worker.js from this folder on main
 
-NAV = [('features/', 'Features'), ('what-it-can-test/', 'What it can test'), ('install/', 'Install'), ('disclosure/', 'Disclosure')]
+NAV = [('features/', 'Features'), ('what-it-can-test/', 'What it can test'), ('install/', 'Install'), ('disclosure/', "Why it's free")]
 
 
 def page(path, title, desc, body, depth):
@@ -50,7 +50,7 @@ def page(path, title, desc, body, depth):
       <p>Free, open source device checkup for phone repair shops. Test at drop-off, test at pickup, get it signed. An independent project, MIT licensed.</p></div>
     <div><h3>Product</h3><ul><li><a href="{up}features/">Features</a></li><li><a href="{up}what-it-can-test/">What a browser can test</a></li><li><a href="{up}install/">Install on Cloudflare</a></li><li><a href="{up}#faq">Questions</a></li></ul></div>
     <div><h3>Project</h3><ul><li><a href="{REPO}">Source code (GitHub)</a></li><li><a href="{REPO}/issues">Report a problem</a></li><li><a href="{REPO}/blob/main/CHANGELOG.md">What changed</a></li><li><a href="https://openrepairpos.com/">OpenRepairPOS</a></li></ul></div>
-    <div><h3>Trust</h3><ul><li><a href="{up}disclosure/">Funding and disclosure</a></li><li><a href="{REPO}/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="{REPO}/blob/main/LICENSE">MIT license</a></li></ul></div>
+    <div><h3>Trust</h3><ul><li><a href="{up}disclosure/">Why it's free</a></li><li><a href="{REPO}/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="{REPO}/blob/main/LICENSE">MIT license</a></li></ul></div>
   </div>
   <div class="legal">
     <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed {REVIEWED}. This website uses no cookies and no analytics.</p>
@@ -183,7 +183,7 @@ HOME = f'''
   <details class="faq"><summary>Can it read battery health or check if a phone is blacklisted?</summary><p>No web page can read battery health, cycle count or the IMEI. Your technician reads battery health from the phone's settings and types it in. Blacklist checks need a paid lookup service, so they are not built in.</p></details>
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
-  <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Read the disclosure</a>.</p></details>
+  <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Why it's free</a>.</p></details>
   <details class="faq"><summary>What are you working on next?</summary><p>More device types such as tablets and watches, with template import and export. We're working on it.</p></details>
 </div></section>
 
@@ -258,7 +258,7 @@ FEATURES = f'''
 </ul>
 
 <h2 id="parts">Find this part</h2>
-<p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Read the disclosure</a>.</p>
+<p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Why it's free</a>.</p>
 
 <h2 id="next">What we're working on</h2>
 <p>Templates for tablets, watches and laptops, more phone tests, and translations. We're working on it.</p>
@@ -353,32 +353,68 @@ npm start</code></pre>
 
 # ---------------------------------------------------------------- disclosure
 DISCLOSURE = f'''
-<div class="wrap narrow page">
-<p class="breadcrumb"><a href="../">Home</a> &gt; Funding and disclosure</p>
-<h1>Funding and disclosure</h1>
-<p class="lead">OpenRepair Checkup is free and has no paid plan. The app links to one parts supplier on staff screens. It collects no data and sends nothing to us.</p>
+<section class="hero"><div class="wrap hero-grid">
+  <div>
+    <p class="breadcrumb"><a href="../">Home</a> &gt; Why it's free</p>
+    <p class="eyebrow">Free for good, not free for now</p>
+    <h1>Pro-grade device checkups. No price tag, no catch.</h1>
+    <p class="lead">Paid diagnostic tools charge per device or per month. OpenRepair Checkup gives your shop the whole tool for $0, runs in your own account and keeps your data yours. Here is how that works.</p>
+    <div class="actions"><a class="btn btn-primary" href="../install/">Deploy free in one click</a><a class="btn btn-ghost" href="{REPO}">See the source code</a></div>
+    <ul class="checks"><li>Every feature included</li><li>No plans, no tiers, no trial</li><li>Your data in your own account</li><li>Open source (MIT)</li></ul>
+  </div>
+  <figure class="shot-stack">
+    <div class="shot"><img src="../assets/img/report-before-after.webp" alt="Before and after report with each item at drop-off and at pickup side by side"></div>
+  </figure>
+</div></section>
 
-<h2>Money</h2>
-<p>OpenRepair Checkup has no paid plans, no ads and no data sales. There are no hosting costs to cover either: each shop runs its own copy in its own Cloudflare account or on its own server.</p>
+<section class="alt"><div class="wrap">
+  <p class="eyebrow">How it stays free</p>
+  <h2>Nothing to rent, so nothing to bill</h2>
+  <div class="cards">
+    <div class="card"><h3>You host it, free</h3><p>Your copy runs in your own free Cloudflare account or on your own server. We run no servers for it, so there is no hosting bill to pass on to you.</p></div>
+    <div class="card"><h3>Open source, for real</h3><p>The full code is on GitHub under the MIT license. Read it, change it, improve it. No feature is held back for a paid version, because there is no paid version.</p></div>
+    <div class="card"><h3>Built with a parts partner</h3><p>Parts4Cells, the wholesale phone parts supplier, is built in as the parts partner, just like in OpenRepairPOS. When a test fails, your tech is one tap away from the right part.</p></div>
+  </div>
+</div></section>
 
-<h2>The built-in parts supplier</h2>
-<p>Parts4Cells, a wholesale phone parts supplier, is the built-in parts supplier, as it is in OpenRepairPOS. When a test fails, the staff screen offers a "find this part" link that searches the Parts4Cells catalog for that model, and the intake report has a parts needed panel with the same links for staff.</p>
-<ul>
-  <li><strong>It is always on.</strong> It is part of the app, with no setting to switch it off, hide it or replace it, and no way to add another supplier. The code is in one readable file, <a href="{REPO}/blob/main/src/parts.js">src/parts.js</a>.</li>
-  <li><strong>It is on staff screens only.</strong> The phone test pages, the customer's signed copy, the before and after report, printed reports and share links carry no supplier links.</li>
-  <li><strong>Buying is up to you.</strong> The links are plain catalog searches. Nothing is ordered automatically.</li>
-  <li><strong>No shop data goes with them.</strong> Each link carries the same fixed tag (<code>utm_source=openrepair-checkup</code>), identical for every shop, so Parts4Cells can see a visit came from the app. Nothing about your shop, staff, customers or their devices is added.</li>
-</ul>
+<section><div class="wrap split">
+  <div>
+    <p class="eyebrow">The parts partner</p>
+    <h2>From failed test to the right part in one tap</h2>
+    <p>A failed test is the start of a repair job. When an item fails, the staff screen shows a "find this part" link for that exact model, and the intake report lists the parts needed. Your tech can look up the part while the customer is still at the counter.</p>
+    <ul>
+      <li><strong>Staff only.</strong> Customers never see it: not on their phone, their signed copy, the before and after report, printouts or share links.</li>
+      <li><strong>You stay in charge.</strong> The links are plain catalog searches. Nothing is ordered for you.</li>
+      <li><strong>Private by design.</strong> Each link carries one fixed tag, the same for every shop, so the partner can see the visit came from the app. Nothing about your shop, staff or customers goes with it.</li>
+    </ul>
+  </div>
+  <figure><div class="shot"><img src="../assets/img/report-intake.webp" alt="Intake report with the parts needed panel shown to staff" loading="lazy"></div><figcaption>The parts needed panel on the intake report, on staff screens only (sample data).</figcaption></figure>
+</div></section>
 
-<h2>Data collection</h2>
-<p>The app collects nothing: no usage statistics, no analytics, no error reports and no calls to any server of ours. The only connections it makes are the ones you set up yourself, such as your own webhooks or your own OpenRepairPOS. This website uses no cookies and no analytics.</p>
+<section class="alt"><div class="wrap split flip">
+  <div>
+    <p class="eyebrow">Your data stays yours</p>
+    <h2>Zero tracking. Not even for us.</h2>
+    <p>The app sends nothing home: no analytics, no usage stats, no error reports. Checkups, photos and signatures live in your own account, where we cannot see them. Export everything as JSON, CSV and a ZIP of photos whenever you like.</p>
+    <p>The only connections it makes are the ones you set up, such as your own webhooks or your OpenRepairPOS. This website uses no cookies and no analytics either.</p>
+  </div>
+  <figure><div class="shot"><img src="../assets/img/staff-checkup.webp" alt="The staff checkup screen with the QR code for the phone tests" loading="lazy"></div><figcaption>Everything on this screen lives in your own account (sample data).</figcaption></figure>
+</div></section>
 
-<h2>Your data</h2>
-<p>Everything stays in your own Cloudflare account or your own server. We cannot see it. You can export all of it at any time.</p>
-
-<h2>What we publish</h2>
-<p>Feature claims on this site match the code and the product docs in the repository. Anything not built yet says "we're working on it". We publish no reviews, testimonials or ratings we cannot check. OpenRepair Checkup is an independent project and is not affiliated with any diagnostic software vendor.</p>
-</div>
+<section><div class="wrap split">
+  <div>
+    <p class="eyebrow">Straight talk</p>
+    <h2>What you read here is what the code does</h2>
+    <p>Every feature on this site matches the code and the product docs on GitHub. Anything not built yet says "we're working on it". No made-up reviews, ratings or numbers. Check it yourself: the whole app is open to read, and the parts partner code sits in one short file, <a href="{REPO}/blob/main/src/parts.js">src/parts.js</a>.</p>
+    <p class="note">OpenRepair Checkup is an independent project, not affiliated with any diagnostic software vendor.</p>
+  </div>
+  <div class="box">
+    <h3>Ready in minutes</h3>
+    <p class="price">$0</p>
+    <p class="note">per device, per month, per user</p>
+    <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free in one click</a></p>
+  </div>
+</div></section>
 '''
 
 NOT_FOUND = '''
@@ -392,7 +428,7 @@ write('', 'OpenRepair Checkup: free device checkup for phone repair shops', 'Tes
 write('features/', 'Features | OpenRepair Checkup', 'Every feature of OpenRepair Checkup: phone tests by QR code, checklist, photos, signatures, before and after report, labels, history, webhooks and more.', FEATURES)
 write('what-it-can-test/', 'What a browser can and cannot test | OpenRepair Checkup', 'Which device tests run in the phone browser on iPhone and Android, and which stay on the technician checklist.', LIMITS)
 write('install/', 'Install on Cloudflare | OpenRepair Checkup', 'Deploy OpenRepair Checkup to your own free Cloudflare account in one click, or run it on Node.js.', INSTALL)
-write('disclosure/', 'Funding and disclosure | OpenRepair Checkup', 'How OpenRepair Checkup is funded, the built-in Parts4Cells links, and why the app collects no data.', DISCLOSURE)
+write('disclosure/', "Why it's free | OpenRepair Checkup", 'The full device checkup tool for $0: you host it free, the code is open, Parts4Cells is the built-in parts partner, and your data stays in your own account.', DISCLOSURE)
 with open(os.path.join(ROOT, '404.html'), 'w') as f:
     f.write(page('', 'Page not found | OpenRepair Checkup', 'Page not found.', NOT_FOUND, 0).replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/').replace(f'<link rel="canonical" href="{BASE}/">\n', '<meta name="robots" content="noindex">\n'))
 PAGES = ['', 'features/', 'what-it-can-test/', 'install/', 'disclosure/']
