@@ -105,4 +105,4 @@ For local development you can set `WEBHOOK_ALLOW_LOCAL=1`. It allows private add
 
 ## What webhooks cannot do
 
-Webhooks are the only kind of connector in this version, and they only send. There is no supplier connector type, no way to register another parts supplier and no way to change or rewrite parts links. Parts4Cells is the built-in parts supplier; see the README.
+Webhooks are the only kind of connector in this version, and they only send.

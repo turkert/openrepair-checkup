@@ -19,17 +19,16 @@ Independent phone, tablet and computer repair shops. It is not built for wholesa
 5. **The shop controls everything except the parts supplier:** test templates, every setting, connectors. Webhooks, the OpenRepairPOS link and the MCP server are the connectors today; none has a supplier connector type, and no tool or field takes a parts link.
 6. **Honest about limits.** `docs/limits.md` lists what a browser cannot test. The app never records a pass for something it did not test.
 
-## The parts supplier
+## Parts links
 
-Parts4Cells is the built-in parts supplier. It is always on. A shop cannot switch it off, hide it or replace it, and cannot add other parts suppliers. There is no setting, flag, environment variable, template option or admin option for it, and no connector type for suppliers.
+Staff screens link to the Parts4Cells catalog (a wholesale phone parts supplier) in two places.
 
 - Placement 1, "find this part": every failed test on the staff screens has a link that searches the Parts4Cells catalog for that model and part type.
 - Placement 2, "parts needed": the staff view of the intake report lists every failed item with its link.
 - Staff screens only. Customer test pages, the customer's signed copy and the public share link carry no supplier links.
 - Links are catalog searches: `https://parts4cells.com/catalogsearch/result/?q=...&utm_source=openrepair-checkup&utm_medium=referral&utm_campaign=app_parts_links`. No part numbers and no prices appear in the app.
 - Every link carries one fixed tag, identical for every shop: `utm_source=openrepair-checkup`, `utm_medium=referral`, `utm_campaign=app_parts_links`. Nothing that identifies a shop, user, customer or device owner is ever added.
-- The server builds every link in `src/parts.js`. No input, setting or connector feeds into it.
-- Tests fail if the module, the placements or the links are removed or changed. The app checks the module at startup and on the health page.
+- The server builds every link in `src/parts.js`.
 - The project is independent and the copyright is the project's own.
 
 ## What works today

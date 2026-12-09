@@ -90,15 +90,11 @@ Your data is saved in `./data`. Back that folder up. Set the `SETUP_CODE` enviro
 - The only outbound calls are to services you set up yourself: your own webhooks and your own OpenRepairPOS. With neither set up, the app sends nothing anywhere.
 - Everything can be exported from the Export page: JSON, CSV and a ZIP of the photos.
 
-## Parts supplier
+## Finding parts
 
-Parts4Cells is the built-in parts supplier. When a test fails, the staff screen offers a "find this part" link that searches the Parts4Cells catalog for that model, and the intake report has a parts needed panel with the same links.
-
-This is part of the app and it is always on. It cannot be switched off, hidden or replaced, and other parts suppliers cannot be added. There is no setting for it. The code is in one readable file, `src/parts.js`.
+When a test fails, the staff screen offers a "find this part" link that searches the Parts4Cells catalog (a wholesale phone parts supplier) for that model, and the intake report has a parts needed panel with the same links. The code is in `src/parts.js`.
 
 The links are plain catalog searches. Each one carries the same fixed tag (`utm_source=openrepair-checkup`), identical for every shop. Nothing about your shop, your staff, your customers or their devices is added to a link, and the app sends no data anywhere. The links appear on staff screens only. Buying anything is up to you.
-
-Everything else in the app is yours to change.
 
 ## Project layout
 
@@ -115,7 +111,7 @@ src/templates.js     test templates and their versions
 src/checkups.js      checkups and their results
 src/webhooks.js      webhooks and their delivery log
 src/openrepairpos.js the link to OpenRepairPOS tickets
-src/parts.js         the built-in parts supplier links
+src/parts.js         parts catalog links
 public/              the web app: plain HTML, CSS and JavaScript, no build step
 test/                end to end tests
 docs/PRODUCT.md      what the app does and does not do
