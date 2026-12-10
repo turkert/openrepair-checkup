@@ -184,7 +184,7 @@ HOME = f'''
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
   <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Why it's free</a>.</p></details>
-  <details class="faq"><summary>What are you working on next?</summary><p>Keeping the phone tests going through a short loss of connection, an accessibility pass and translations. We're working on it.</p></details>
+  <details class="faq"><summary>What are you working on next?</summary><p>An accessibility pass, translations and a lookup connector for your own IMEI service key. We're working on it.</p></details>
 </div></section>
 
 <section><div class="wrap narrow" style="text-align:center">
@@ -204,6 +204,7 @@ FEATURES = f'''
 <h2 id="phone-tests">Phone tests by QR code</h2>
 <p>Show the QR code on the staff screen. The customer scans it with the phone camera and the tests open in the phone's browser. No app, no login, no cable. The link works once and ends after 30 minutes. Results appear on the staff screen as they arrive.</p>
 <p>For a booked repair you can also send the customer a self-test link instead. It opens the same tests at home and works for 4 to 72 hours, so you see what works before the phone arrives. You send the link from your own phone or computer with the ready message; the app sends nothing. The report marks those answers as run at home before drop-off, and you can redo any test at the counter.</p>
+<p>If the shop Wi-Fi drops while the customer runs the tests, the results wait on the page and are sent when the connection is back. The screen stays on while the page is open, where the phone's browser allows it.</p>
 <ul>
   <li><strong>Touch screen:</strong> every square of a grid must turn green, then two or more fingers at once.</li>
   <li><strong>Display:</strong> six solid colour screens for dead pixels, lines and patches. The person looks and confirms.</li>
@@ -261,7 +262,7 @@ FEATURES = f'''
 <p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Why it's free</a>.</p>
 
 <h2 id="next">What we're working on</h2>
-<p>Keeping the phone tests going through a short loss of connection and the screen awake during tests, more phone tests, an accessibility pass and translations. We're working on it.</p>
+<p>More phone tests, an accessibility pass and translations. We're working on it.</p>
 
 <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
 </div>

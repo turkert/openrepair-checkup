@@ -48,6 +48,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `server.js` / `src/worker.mjs` | Node.js entry / Cloudflare Worker and Durable Object entry |
 | `public/` | Web app (plain JavaScript, no build step), the phone test pages and the report pages |
 | `public/label.html`, `public/label.js`, `public/label.css` | The printable label, one named page per label size in `LABEL_SIZES` (`src/services.js`). Never loads `public/parts.js` |
+| `public/phone-outbox.js` | The phone test page's outbox: results wait in the page's memory while the connection is down and are sent in order when it is back. Never writes to the phone's storage |
 | `public/tests-kit.js`, `public/tests-*.js` | The phone tests. Each file registers tests in `window.OrcPhoneTests` and is loaded by `public/test.html` after `tests-kit.js` and before `test.js` |
 | `test/` | End to end tests over HTTP |
 | `site/` | The project website at repaircheckup.com: static pages written by `site/build.py`. Edit `build.py`, run it, commit both; a push to main is live within about 5 minutes, served by the Cloudflare Worker in `scripts/site-worker.js`. Every claim matches `docs/PRODUCT.md`; no scripts, analytics or cookies; the supplier host never appears there (`test/site.test.js`) |

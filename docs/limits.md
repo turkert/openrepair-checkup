@@ -47,6 +47,11 @@ These cannot be tested from a web page on any phone. They are items in the manua
 - **Laptop keyboard, trackpad, hinges, ports, fans and storage health** are checks by hand in the laptop starter template. The app does not read storage health or battery cycles from the laptop; the technician types what the system shows.
 - **Watches** have no browser we can rely on, so every item in the watch starter template is checked by hand, including the screen, crown, sensors and charging.
 
+## Connection and screen lock on the test page
+
+- If the connection drops, results wait in the open page and are sent when it is back. They are not saved on the phone, so closing the page or the browser before the connection returns loses them; the page says to keep it open, and staff can record those items by hand.
+- The page keeps the screen on with the Screen Wake Lock feature of the browser. Current Safari, Chrome, Samsung Internet and Firefox have it. Where a browser does not, or turns it down (for example in low power mode), the phone may lock between tests if its auto-lock time is short; unlocking it carries on where it was.
+
 ## Not possible in this app
 
 - **IMEI or serial number read from the phone.** A browser cannot read either. Staff types it or scans it.
