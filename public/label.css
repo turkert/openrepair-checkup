@@ -20,16 +20,28 @@ body.size-89x36mm .label-qr svg { width: 30mm; height: 30mm; }
 body.size-89x36mm .label-shop { font-size: 11pt; }
 body.size-89x36mm .label-no { font-size: 14pt; }
 body.size-89x36mm .label-text > span { font-size: 9pt; }
+body.size-60x40mm article.label { width: 60mm; height: 40mm; }
+body.size-60x40mm .label-qr svg { width: 30mm; height: 30mm; }
+body.size-60x40mm .label-text > span { font-size: 8pt; }
+body.size-102x51mm article.label { width: 102mm; height: 51mm; padding: 2.5mm 3mm; gap: 3mm; }
+body.size-102x51mm .label-qr svg { width: 40mm; height: 40mm; }
+body.size-102x51mm .label-shop { font-size: 12pt; }
+body.size-102x51mm .label-no { font-size: 16pt; }
+body.size-102x51mm .label-text > span { font-size: 10pt; }
 
 @page label-62x29mm { size: 62mm 29mm; margin: 0; }
 @page label-57x32mm { size: 57mm 32mm; margin: 0; }
 @page label-89x36mm { size: 89mm 36mm; margin: 0; }
+@page label-60x40mm { size: 60mm 40mm; margin: 0; }
+@page label-102x51mm { size: 102mm 51mm; margin: 0; }
 @media print {
   :root { color-scheme: light; }
   /* The whole printed document uses the label's named page, so nothing else adds a page. */
   body.size-62x29mm { page: label-62x29mm; }
   body.size-57x32mm { page: label-57x32mm; }
   body.size-89x36mm { page: label-89x36mm; }
+  body.size-60x40mm { page: label-60x40mm; }
+  body.size-102x51mm { page: label-102x51mm; }
   body { margin: 0; background: #fff; }
   .no-print, .label-tools, button { display: none !important; }
   .label-page main { max-width: none; padding: 0; margin: 0; }

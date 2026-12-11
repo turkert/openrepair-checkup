@@ -4,6 +4,7 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Two more label sizes in Shop settings: 60 by 40 mm and 102 by 51 mm (4 by 2 inch), both common thermal label sizes. Each prints on a page of exactly that size.
 - The phone test page now copes with a dropped connection. A result that cannot be sent waits on the page, the page says so, and it goes to the shop as soon as the phone is back online, in the order the tests were run. A camera photo the customer chose to send waits with its result. Finishing waits until everything is sent. Results are kept only while the page is open and are never written to the phone.
 - The phone test page keeps the screen on while it is open, where the browser allows it, so the phone does not lock between tests.
 - If the page is opened without a connection, it waits and opens the tests once the phone is back online.
@@ -16,7 +17,7 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 - The before and after report now says "1 item that failed at drop-off now passes" instead of "now pass".
 - Your shop's look on reports: in Shop settings an admin can add a logo (PNG or JPEG; large pictures are made smaller first and hidden details like the camera or place are removed), pick an accent colour and write footer text such as your warranty terms. They show on the intake report, the before and after report and the customer's copy behind a share link.
 - QR code on reports: staff scan it to open the checkup in the app after signing in. On the customer's copy it opens their share link. It can be switched off in Shop settings.
-- Printable label: Print a label on any checkup gives a small label for the device or its bag with the checkup number, ticket, device, customer name, the last four characters of the IMEI or serial and the QR code. Pick 62 by 29 mm, 57 by 32 mm (2.25 by 1.25 inch) or 89 by 36 mm in Shop settings. It never shows the customer's phone number.
+- Printable label: Print a label on any checkup gives a small label for the device or its bag with the checkup number, ticket, device, customer name, the last four characters of the IMEI or serial and the QR code. Pick the size in Shop settings. It never shows the customer's phone number.
 - Device history: open the history of an IMEI or serial number from the checkups list, from a checkup, or from the start form, which now says when the device has been in before. It lists every checkup of that device, newest first, with its ticket, customer, results, failed items and whether it was signed, then each item over time, marking items that passed before and failed later.
 - Search filters on the checkups list: state, drop-off or pickup, signed, with or without failed items, and from and to days in your shop's time zone. An IMEI typed with spaces is found too. The assistant tools gained the same filters and a device_history tool.
 - OpenRepairPOS link: on the new OpenRepairPOS page an admin pastes the shop's OpenRepairPOS address and an API key made there, then presses Check the link. When the customer signs a checkup with a ticket number, the passed and failed items go on that ticket's pre-repair check (drop-off) or post-repair check (pickup), next to the checks already there, with one note that sums up the result.

@@ -193,3 +193,22 @@ test('the label and report pages draw no supplier links and follow the page rule
   assert.match(appJs, /href="\/label\.html\?id=/);
   assert.match(appJs, /get\('checkup'\)/, 'the QR address opens the checkup after sign in');
 });
+
+test('every label size is offered, saved and has its own printed page size', async () => {
+  const m = read('src/services.js').match(/const LABEL_SIZES = Object\.freeze\(\[([^\]]+)\]\)/);
+  assert.ok(m, 'LABEL_SIZES is in src/services.js');
+  const sizes = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+  for (const want of ['62x29mm', '57x32mm', '89x36mm', '60x40mm', '102x51mm']) assert.ok(sizes.includes(want), `${want} is a label size`);
+  const css = read('public/label.css'); const js = read('public/label.js'); const appJs = read('public/app.js');
+  for (const size of sizes) {
+    const [w, h] = size.replace('mm', '').split('x');
+    assert.match(css, new RegExp(`@page label-${size} \\{ size: ${w}mm ${h}mm; margin: 0; \\}`), `${size} has a named page`);
+    assert.match(css, new RegExp(`body\\.size-${size} \\{ page: label-${size}; \\}`), `${size} prints on its page`);
+    assert.match(css, new RegExp(`body\\.size-${size} article\\.label \\{ width: ${w}mm; height: ${h}mm;`), `${size} shows at real size`);
+    assert.ok(js.includes(`'${size}':`), `the label page knows ${size}`);
+    assert.ok(appJs.includes(`['${size}',`), `Shop settings offer ${size}`);
+    const s = await ok(as(owner)('PUT', '/api/settings', { label_size: size }));
+    assert.equal(s.label_size, size);
+  }
+  await ok(as(owner)('PUT', '/api/settings', { label_size: '62x29mm' }));
+});

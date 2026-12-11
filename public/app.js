@@ -145,7 +145,7 @@
   }
 
   // The shop's logo for reports. PNG or JPEG; a large picture is made smaller here first.
-  const LABEL_SIZES = [['62x29mm', '62 by 29 mm (Brother 62 mm tape)'], ['57x32mm', '57 by 32 mm (2.25 by 1.25 inch)'], ['89x36mm', '89 by 36 mm (large address label)']];
+  const LABEL_SIZES = [['62x29mm', '62 by 29 mm (Brother 62 mm tape)'], ['57x32mm', '57 by 32 mm (2.25 by 1.25 inch)'], ['89x36mm', '89 by 36 mm (large address label)'], ['60x40mm', '60 by 40 mm (thermal label)'], ['102x51mm', '102 by 51 mm (4 by 2 inch thermal label)']];
   const LOGO_MAX = 150000;
   async function logoBlob(file) {
     if (['image/png', 'image/jpeg'].includes(file.type) && file.size <= LOGO_MAX) return file;

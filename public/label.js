@@ -9,7 +9,7 @@
 (() => {
   const box = document.getElementById('label-page');
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const SIZES = { '62x29mm': '62 by 29 mm', '57x32mm': '57 by 32 mm (2.25 by 1.25 inch)', '89x36mm': '89 by 36 mm' };
+  const SIZES = { '62x29mm': '62 by 29 mm', '57x32mm': '57 by 32 mm (2.25 by 1.25 inch)', '89x36mm': '89 by 36 mm', '60x40mm': '60 by 40 mm', '102x51mm': '102 by 51 mm (4 by 2 inch)' };
 
   function day(v, tz) {
     const s = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(v || '') ? `${v.replace(' ', 'T')}Z` : v;

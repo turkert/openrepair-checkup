@@ -62,8 +62,9 @@ function health(partsScript) {
 // value or throws.
 const text = (max) => (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
 // Label sizes the label page knows (public/label.css): Brother 62 mm tape, the common
-// 2.25 by 1.25 inch thermal label, and the large address label.
-const LABEL_SIZES = Object.freeze(['62x29mm', '57x32mm', '89x36mm']);
+// 2.25 by 1.25 inch thermal label, the large address label, the 60 by 40 mm thermal label
+// and the 4 by 2 inch thermal label.
+const LABEL_SIZES = Object.freeze(['62x29mm', '57x32mm', '89x36mm', '60x40mm', '102x51mm']);
 const SETTINGS = Object.freeze({
   shop_name: { def: 'My Repair Shop', tidy: (v) => text(100)(v) || 'My Repair Shop' },
   shop_phone: { def: '', tidy: text(40) },
