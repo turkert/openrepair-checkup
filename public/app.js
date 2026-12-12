@@ -81,11 +81,17 @@
   const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['reports', 'Reports', 'manager'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['pos', 'OpenRepairPOS', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
-    root.innerHTML = `<header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
+    root.innerHTML = `<a class="skip" href="#main">Skip to main content</a><header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
       <nav aria-label="Sections">${PAGES.filter(([, , role]) => can(role)).map(([id, label]) => `<button type="button" data-page="${id}"${state.page === id ? ' aria-current="page"' : ''}>${label}</button>`).join('')}</nav>
-      <main>${noticeHtml()}${inner}</main>`;
+      <main id="main" tabindex="-1">${noticeHtml()}${inner}</main>`;
+    if (state.focusMain) {
+      // After a change of section, start keyboard and screen reader users at its heading.
+      state.focusMain = false;
+      const h = root.querySelector('main h1');
+      if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+    }
     root.querySelector('#signout').addEventListener('click', async () => { try { await api('POST', '/logout', {}); } catch { /* signed out anyway */ } state.user = null; render(); });
-    for (const b of root.querySelectorAll('nav button')) b.addEventListener('click', () => { state.page = b.dataset.page; render(); });
+    for (const b of root.querySelectorAll('nav button')) b.addEventListener('click', () => { state.page = b.dataset.page; state.focusMain = true; render(); });
   }
 
   async function homeView() {
@@ -1104,12 +1110,14 @@
   function drawCondition(c) {
     const box = root.querySelector('#condition');
     if (!box) return;
-    window.OrcPhotos.mount(box, c, c.status === 'open', api, async (message) => {
+    window.OrcPhotos.mount(box, c, c.status === 'open', api, async (message, focus) => {
       const fresh = await api('GET', `/checkups/${c.id}`);
       if (checkupId !== c.id) return;
       drawCondition(fresh);
       const msg = root.querySelector('[data-condition-msg]');
       if (msg && message) msg.textContent = message;
+      const target = focus && root.querySelector(`#condition ${focus}`);
+      if (target) target.focus();
     });
   }
 

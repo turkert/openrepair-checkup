@@ -5,6 +5,9 @@ body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 h1 { font-size: 1.6rem; margin: 0 0 1rem; }
 h2 { font-size: 1.2rem; margin: 1.5rem 0 .5rem; }
+.skip { position: absolute; left: .5rem; top: -3rem; padding: .5rem .75rem; background: var(--accent); color: #fff; border-radius: .4rem; z-index: 10; }
+.skip:focus { top: .5rem; }
+main:focus, main h1:focus { outline: none; }
 header.top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
 header.top strong { font-size: 1.1rem; }
 nav { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 1rem; border-bottom: 1px solid var(--line); }
@@ -20,7 +23,7 @@ textarea { min-height: 6rem; }
 button.primary, form button[type="submit"] { padding: .55rem 1rem; border: 0; border-radius: .4rem; background: var(--accent); color: #fff; cursor: pointer; justify-self: start; }
 @media (prefers-color-scheme: dark) { button.primary, form button[type="submit"] { color: #10131a; } }
 button.plain { padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .4rem; background: none; color: inherit; cursor: pointer; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table-wrap { overflow-x: auto; }

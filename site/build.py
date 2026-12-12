@@ -184,7 +184,7 @@ HOME = f'''
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
   <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Why it's free</a>.</p></details>
-  <details class="faq"><summary>What are you working on next?</summary><p>An accessibility pass, translations and a lookup connector for your own IMEI service key. We're working on it.</p></details>
+  <details class="faq"><summary>What are you working on next?</summary><p>The rest of the accessibility pass, translations and a lookup connector for your own IMEI service key. We're working on it.</p></details>
 </div></section>
 
 <section><div class="wrap narrow" style="text-align:center">
@@ -220,7 +220,7 @@ FEATURES = f'''
 <p>Templates are yours to edit: add, remove or reword items, and every change is kept as a new version so old checkups still show the checklist they used. Starter templates for a tablet, a watch and a laptop are one click away: tablets and laptops run the same tests in their own browser, and a watch is checked by hand. Export your templates to a file and import them on another copy, or share them with another shop.</p>
 
 <h2 id="condition">Photos and damage marks</h2>
-<p>Take photos of the front, back, sides and any damage. The staff screen shrinks them before they are sent, and the app removes their hidden details, such as where they were taken. Mark cracks, scratches, dents, chips and missing parts on a plain front and back outline. Set how many months to keep photos and older ones are removed once a day; the record of each photo stays.</p>
+<p>Take photos of the front, back, sides and any damage. The staff screen shrinks them before they are sent, and the app removes their hidden details, such as where they were taken. Mark cracks, scratches, dents, chips and missing parts on a plain front and back outline, by tapping it or, from the keyboard, by picking the side and the area. Set how many months to keep photos and older ones are removed once a day; the record of each photo stays.</p>
 
 <h2 id="signatures">Signatures that lock the record</h2>
 <p>The customer reads your shop's text and signs on the counter screen with a finger or the mouse. Signing locks the checkup for good: no result, photo or detail can change afterwards, and the database itself refuses it. Each signed record carries a fingerprint (SHA-256), and the report shows whether the record still matches. Corrections are added as notes in the checkup's history.</p>
@@ -262,7 +262,7 @@ FEATURES = f'''
 <p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Why it's free</a>.</p>
 
 <h2 id="next">What we're working on</h2>
-<p>More phone tests, an accessibility pass and translations. We're working on it.</p>
+<p>More phone tests, the rest of the accessibility pass and translations. We're working on it.</p>
 
 <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
 </div>

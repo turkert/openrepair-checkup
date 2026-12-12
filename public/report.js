@@ -83,7 +83,7 @@
       <h2>${esc(title)}</h2>
       <div class="report-condition-grid">
         <div class="outlines">${P.outlineSvg('front', marks, false)}${P.outlineSvg('back', marks, false)}</div>
-        <ol class="marks">${marks.length ? marks.map((m) => `<li>${esc(P.kindLabel(m.kind))}, ${m.side === 'front' ? 'front' : 'back'}${m.note ? `: ${esc(m.note)}` : ''}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
+        <ol class="marks">${marks.length ? marks.map((m) => `<li>${esc(P.markText(m))}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
       </div>
       ${photos.length ? `<ul class="photos report-photos">${photos.map((p) => `<li>
         ${p.purged ? P.removedBox() : `<img src="${esc(photoSrc(c, p))}" alt="${esc(P.slotLabel(p.slot, c.items))}" width="${esc(p.width)}" height="${esc(p.height)}">`}

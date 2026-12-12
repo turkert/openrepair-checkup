@@ -5,8 +5,9 @@
 // its metadata, such as the place it was taken. The server checks and strips it again.
 //
 // Damage marks are points on a plain outline of the front and back of the device. Tap the
-// outline to add a mark of the chosen kind; each mark is listed below with a button to
-// remove it. They are saved as soon as they change.
+// outline to add a mark of the chosen kind, or, without a pointer, pick the side and one of
+// nine areas and press Add mark (keyboard and screen reader users). Each mark is listed
+// below with its area and a button to remove it. They are saved as soon as they change.
 //
 // Talks only to this app's own address.
 (function (root) {
@@ -17,6 +18,15 @@
   const MAX_EDGE = 1280;
   const TARGET_BYTES = 200000;
   const kindLabel = (k) => (KINDS.find((x) => x[0] === k) || [k, k])[1];
+  // Nine areas of the outline for placing a mark without a pointer, and for naming where a
+  // mark is in words. Row by row from the top left; x and y are the centre of each area.
+  const AREAS = [['top-left', 'Top left'], ['top', 'Top middle'], ['top-right', 'Top right'], ['left', 'Middle left'], ['middle', 'Centre'], ['right', 'Middle right'], ['bottom-left', 'Bottom left'], ['bottom', 'Bottom middle'], ['bottom-right', 'Bottom right']]
+    .map(([key, label], i) => ({ key, label, x: [1 / 6, 1 / 2, 5 / 6][i % 3], y: [1 / 6, 1 / 2, 5 / 6][Math.floor(i / 3)] }));
+  const third = (v) => Math.min(2, Math.max(0, Math.floor(Number(v) * 3)));
+  // The area a mark falls in, in words, for lists and screen readers.
+  const areaLabel = (m) => AREAS[third(m.y) * 3 + third(m.x)].label.toLowerCase();
+  const sideLabel = (m) => (m.side === 'front' ? 'front' : 'back');
+  const markText = (m) => `${kindLabel(m.kind)}, ${sideLabel(m)}, ${areaLabel(m)}${m.note ? `: ${m.note}` : ''}`;
 
   // A photo whose bytes were removed under the shop's keep-photos rule. Its record stays.
   const removedBox = () => '<span class="photo-removed" role="img" aria-label="Photo removed under the keep-photos rule">Photo removed</span>';
@@ -78,7 +88,8 @@
   function outlineSvg(side, marks, open) {
     const camera = side === 'back' ? '<rect class="outline-detail" x="12" y="12" width="26" height="26" rx="6"/>' : '<rect class="outline-detail" x="38" y="9" width="24" height="4" rx="2"/>';
     const dots = marks.map((m, i) => (m.side === side ? `<g class="mark mark-${esc(m.kind)}"><circle cx="${(m.x * 100).toFixed(1)}" cy="${(m.y * 200).toFixed(1)}" r="5"/><text x="${(m.x * 100).toFixed(1)}" y="${(m.y * 200 + 2.5).toFixed(1)}">${i + 1}</text></g>` : '')).join('');
-    return `<figure class="outline"><svg viewBox="0 0 100 200" role="img" aria-label="${side === 'front' ? 'Front' : 'Back'} of the device with ${marks.filter((m) => m.side === side).length} damage marks" data-side="${side}"${open ? ' data-tap' : ''}>
+    const count = marks.filter((m) => m.side === side).length;
+    return `<figure class="outline"><svg viewBox="0 0 100 200" role="img" aria-label="${side === 'front' ? 'Front' : 'Back'} of the device with ${count} damage mark${count === 1 ? '' : 's'}, listed below" data-side="${side}"${open ? ' data-tap' : ''}>
       <rect class="outline-body" x="2" y="2" width="96" height="196" rx="14"/>${camera}${dots}</svg><figcaption>${side === 'front' ? 'Front' : 'Back'}</figcaption></figure>`;
   }
 
@@ -102,15 +113,19 @@
       ${open ? `<form id="mark-form" class="inline marks-form">
         <label>Kind <select name="kind">${KINDS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
         <label>Note <small>Optional, for the next mark.</small><input name="note" maxlength="80" autocomplete="off"></label>
+        <label>Side <select name="side"><option value="front">Front</option><option value="back">Back</option></select></label>
+        <label>Area <select name="area">${AREAS.map((a) => `<option value="${a.key}"${a.key === 'middle' ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}</select></label>
+        <button type="submit">Add mark</button>
       </form>
-      <p class="hint">Pick the kind, then tap the outline where the damage is.</p>` : ''}
+      <p class="hint">Pick the kind, then tap the outline where the damage is. Or pick the side and the area and press Add mark.</p>` : ''}
       <div class="outlines">${outlineSvg('front', marks, open)}${outlineSvg('back', marks, open)}</div>
-      <ol class="marks">${marks.length ? marks.map((m, i) => `<li>${esc(kindLabel(m.kind))}, ${m.side === 'front' ? 'front' : 'back'}${m.note ? `: ${esc(m.note)}` : ''}${open ? ` <button type="button" class="plain" data-remove-mark="${i}">Remove</button>` : ''}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
+      <ol class="marks">${marks.length ? marks.map((m, i) => `<li>${esc(markText(m))}${open ? ` <button type="button" class="plain" data-remove-mark="${i}" aria-label="Remove mark ${i + 1}, ${esc(markText(m))}">Remove</button>` : ''}</li>`).join('') : '<li class="none">No damage marked.</li>'}</ol>
       <p class="saved" data-mark-state role="status"></p>`;
   }
 
   // box: the element to draw into. c: the checkup. api(method, path, body): the staff app's
-  // JSON helper. redraw(): draws this section again with fresh data.
+  // JSON helper. redraw(message, focus): draws this section again with fresh data, shows the
+  // message and puts the keyboard focus on the element the focus selector names, if any.
   function mount(box, c, open, api, redraw) {
     box.innerHTML = html(c, open);
     if (!open) return;
@@ -145,9 +160,11 @@
 
     const marks = (c.damage_marks || []).slice();
     const markState = box.querySelector('[data-mark-state]');
-    const save = async (next, message) => {
+    // focus: what gets the keyboard focus after the section is drawn again, so a keyboard
+    // user is not sent back to the top of the page.
+    const save = async (next, message, focus) => {
       markState.textContent = 'Saving...';
-      try { await api('PUT', `/checkups/${c.id}/marks`, { marks: next }); await redraw(message); } catch (err) { markState.textContent = err.message; markState.classList.add('bad'); }
+      try { await api('PUT', `/checkups/${c.id}/marks`, { marks: next }); await redraw(message, focus); } catch (err) { markState.textContent = err.message; markState.classList.add('bad'); }
     };
     for (const svg of box.querySelectorAll('svg[data-tap]')) {
       svg.addEventListener('click', (e) => {
@@ -160,10 +177,20 @@
         save([...marks, { side: svg.dataset.side, x, y, kind, note }], `${kindLabel(kind)} marked on the ${svg.dataset.side}.`);
       });
     }
+    // The same mark without a pointer: the centre of the chosen area.
+    const form = box.querySelector('#mark-form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const area = AREAS.find((a) => a.key === form.elements.area.value) || AREAS[4];
+      const side = form.elements.side.value === 'back' ? 'back' : 'front';
+      const kind = form.elements.kind.value;
+      const note = form.elements.note.value.trim();
+      save([...marks, { side, x: area.x, y: area.y, kind, note }], `${kindLabel(kind)} marked on the ${side}, ${area.label.toLowerCase()}.`, '#mark-form button[type="submit"]');
+    });
     for (const b of box.querySelectorAll('[data-remove-mark]')) {
-      b.addEventListener('click', () => save(marks.filter((_, i) => i !== Number(b.dataset.removeMark)), 'Mark removed.'));
+      b.addEventListener('click', () => save(marks.filter((_, i) => i !== Number(b.dataset.removeMark)), 'Mark removed.', '#mark-form select[name="kind"]'));
     }
   }
 
-  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, outlineSvg, removedBox, SLOTS, KINDS, MAX_EDGE };
+  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, areaLabel, markText, outlineSvg, removedBox, SLOTS, KINDS, AREAS, MAX_EDGE };
 })(typeof window !== 'undefined' ? window : globalThis);

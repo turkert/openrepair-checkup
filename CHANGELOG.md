@@ -4,6 +4,8 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Damage marks without a pointer: pick the side and one of nine areas, from top left to bottom right, and press Add mark. Marks are now listed with their area (for example "Crack, back, top right") on the checkup and on the reports, and each Remove button says which mark it removes. The keyboard focus stays where you were after adding or removing a mark.
+- The staff app has a Skip to main content link as the first stop for the Tab key, and moving to another section puts the focus on that section's heading, so screen readers announce it. Links now show the same focus outline as buttons and fields.
 - Two more label sizes in Shop settings: 60 by 40 mm and 102 by 51 mm (4 by 2 inch), both common thermal label sizes. Each prints on a page of exactly that size.
 - The phone test page now copes with a dropped connection. A result that cannot be sent waits on the page, the page says so, and it goes to the shop as soon as the phone is back online, in the order the tests were run. A camera photo the customer chose to send waits with its result. Finishing waits until everything is sent. Results are kept only while the page is open and are never written to the phone.
 - The phone test page keeps the screen on while it is open, where the browser allows it, so the phone does not lock between tests.
