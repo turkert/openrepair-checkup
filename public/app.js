@@ -129,7 +129,7 @@
         <h2>Reports and labels</h2>
         <p class="hint">Your logo, colour and footer appear on the intake report, the before and after report and the customer's copy behind a share link.</p>
         <label class="choice"><input type="checkbox" name="use_accent"${s.report_accent ? ' checked' : ''}${off}> Use an accent colour for headings and the line under the shop name</label>
-        <label>Accent colour <input name="accent_value" type="color" value="${esc(s.report_accent || '#1a6bcc')}"${off}></label>
+        <label>Accent colour <input name="accent_value" type="color" value="${esc(s.report_accent || '#1a6bcc')}"${off}><small>Headings use it only when it is dark enough to read on white. A lighter colour still draws the line.</small></label>
         <label>Footer text <small>Printed at the end of every report, for example your warranty terms. Up to 1,000 characters.</small><textarea name="report_footer" maxlength="1000"${off}>${esc(s.report_footer)}</textarea></label>
         <label class="choice"><input type="checkbox" name="report_qr"${s.report_qr !== false ? ' checked' : ''}${off}> Print a QR code on reports and labels. On your copy and the label it opens the checkup here, after a staff sign in. On the customer's copy it opens their share link.</label>
         <label>Label size <small>For the label you stick on the device or its bag.</small><select name="label_size"${off}>${LABEL_SIZES.map(([v, t]) => `<option value="${v}"${s.label_size === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>

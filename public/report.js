@@ -61,7 +61,7 @@
 
   function itemsHtml(items) {
     return `<table class="report-items">
-      <thead><tr><th>Item</th><th>Result</th><th>Notes</th><th>Checked by</th></tr></thead>
+      <thead><tr><th scope="col">Item</th><th scope="col">Result</th><th scope="col">Notes</th><th scope="col">Checked by</th></tr></thead>
       <tbody>${items.map((i) => {
         const value = i.value === null || i.value === undefined ? '' : `${i.value}${i.unit ? ` ${i.unit}` : ''}`;
         const notes = [value, i.note, detailText(i.detail)].filter(Boolean);
@@ -111,8 +111,19 @@
 
   // ---- the shop's look: logo, accent colour, footer text and the QR code
   // The colour is set through the style object, which the content security policy allows.
+  // The colour always draws the line under the header. Headings take it only when it is dark
+  // enough to read on white paper (a contrast of 4.5 to 1 or more, the WCAG AA level for text),
+  // so a light brand colour never makes the report hard to read.
+  function luminance(hex) {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  const contrast = (a, b) => { const x = luminance(a); const y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   function applyLook(shop) {
-    if (/^#[0-9a-f]{6}$/i.test(shop.accent || '')) document.documentElement.style.setProperty('--brand', shop.accent);
+    if (!/^#[0-9a-f]{6}$/i.test(shop.accent || '')) return;
+    const style = document.documentElement.style;
+    style.setProperty('--brand', shop.accent);
+    if (contrast(shop.accent, '#ffffff') >= 4.5) style.setProperty('--brand-text', shop.accent);
   }
   const logoHtml = (shop) => (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(shop.logo || '')
     ? `<img class="report-logo" src="${esc(shop.logo)}" alt="${esc(shop.name)}"${shop.logo_width ? ` width="${esc(shop.logo_width)}" height="${esc(shop.logo_height)}"` : ''}>` : '');
@@ -168,11 +179,11 @@
       ${headHtml(r, `<span>Checkup ${esc(c.id)}</span>${c.ticket_ref ? `<br><span>Ticket ${esc(c.ticket_ref)}</span>` : ''}<br><span>${esc(when(c.completed_at, tz))}</span>`)}
       <h1>Device check at drop-off</h1>
       <table class="report-device"><tbody>
-        <tr><th>Device</th><td>${esc(device)}</td></tr>
-        ${c.imei_serial ? `<tr><th>IMEI or serial</th><td class="key">${esc(c.imei_serial)}</td></tr>` : ''}
-        ${c.customer_name ? `<tr><th>Customer</th><td>${esc(c.customer_name)}${c.customer_phone ? `, ${esc(c.customer_phone)}` : ''}</td></tr>` : ''}
-        <tr><th>Checked by</th><td>${esc(c.created_by)}, started ${esc(when(c.created_at, tz))}</td></tr>
-        <tr><th>Checklist</th><td>${esc(c.template.name)}, version ${esc(c.template.version)}</td></tr>
+        <tr><th scope="row">Device</th><td>${esc(device)}</td></tr>
+        ${c.imei_serial ? `<tr><th scope="row">IMEI or serial</th><td class="key">${esc(c.imei_serial)}</td></tr>` : ''}
+        ${c.customer_name ? `<tr><th scope="row">Customer</th><td>${esc(c.customer_name)}${c.customer_phone ? `, ${esc(c.customer_phone)}` : ''}</td></tr>` : ''}
+        <tr><th scope="row">Checked by</th><td>${esc(c.created_by)}, started ${esc(when(c.created_at, tz))}</td></tr>
+        <tr><th scope="row">Checklist</th><td>${esc(c.template.name)}, version ${esc(c.template.version)}</td></tr>
       </tbody></table>
       <p class="msg report-summary">${esc(`${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not possible on this phone${s.no_answer ? `, ${s.no_answer} with no answer` : ''}.`)}</p>
       <section class="report-section"><h2>Results</h2>${itemsHtml(c.items)}</section>
@@ -200,7 +211,7 @@
 
   function compareHtml(cmp) {
     return `<table class="report-items report-compare">
-      <thead><tr><th>Item</th><th>At drop-off</th><th>At pickup</th><th>Change</th></tr></thead>
+      <thead><tr><th scope="col">Item</th><th scope="col">At drop-off</th><th scope="col">At pickup</th><th scope="col">Change</th></tr></thead>
       <tbody>${cmp.items.map((i) => {
         const notes = (a) => [a.note, a.source === 'device' ? (a.remote ? "customer's phone, at home before drop-off" : "customer's phone") : a.updated_by].filter(Boolean).map((n) => `<span class="report-note">${esc(n)}</span>`).join('');
         return `<tr class="is-${esc(i.change)}" data-item="${esc(i.key)}">
@@ -228,12 +239,12 @@
       ${headHtml(r, `<span>Drop-off checkup ${esc(a.id)}, pickup checkup ${esc(b.id)}</span>${b.ticket_ref ? `<br><span>Ticket ${esc(b.ticket_ref)}</span>` : ''}<br><span>${esc(when(b.completed_at, tz))}</span>`)}
       <h1>Device check before and after the repair</h1>
       <table class="report-device"><tbody>
-        <tr><th>Device</th><td>${esc(device)}</td></tr>
-        ${b.imei_serial ? `<tr><th>IMEI or serial</th><td class="key">${esc(b.imei_serial)}</td></tr>` : ''}
-        ${b.customer_name ? `<tr><th>Customer</th><td>${esc(b.customer_name)}${b.customer_phone ? `, ${esc(b.customer_phone)}` : ''}</td></tr>` : ''}
-        <tr><th>At drop-off</th><td>Checked by ${esc(a.created_by)}, completed ${esc(when(a.completed_at, tz))}</td></tr>
-        <tr><th>At pickup</th><td>Checked by ${esc(b.created_by)}, completed ${esc(when(b.completed_at, tz))}</td></tr>
-        <tr><th>Checklist</th><td>${esc(b.template.name)}, version ${esc(b.template.version)}</td></tr>
+        <tr><th scope="row">Device</th><td>${esc(device)}</td></tr>
+        ${b.imei_serial ? `<tr><th scope="row">IMEI or serial</th><td class="key">${esc(b.imei_serial)}</td></tr>` : ''}
+        ${b.customer_name ? `<tr><th scope="row">Customer</th><td>${esc(b.customer_name)}${b.customer_phone ? `, ${esc(b.customer_phone)}` : ''}</td></tr>` : ''}
+        <tr><th scope="row">At drop-off</th><td>Checked by ${esc(a.created_by)}, completed ${esc(when(a.completed_at, tz))}</td></tr>
+        <tr><th scope="row">At pickup</th><td>Checked by ${esc(b.created_by)}, completed ${esc(when(b.completed_at, tz))}</td></tr>
+        <tr><th scope="row">Checklist</th><td>${esc(b.template.name)}, version ${esc(b.template.version)}</td></tr>
       </tbody></table>
       <p class="msg report-summary">${esc(`At drop-off: ${summaryLine(a.summary)}. At pickup: ${summaryLine(b.summary)}.`)}</p>
       <p class="msg report-summary ${k.flagged ? 'bad' : 'good'}" data-flagged>${esc(k.flagged
@@ -287,6 +298,6 @@
     }
   }
 
-  window.OrcReport = { detailText, when, answerText };
+  window.OrcReport = { detailText, when, answerText, contrast };
   load();
 })();

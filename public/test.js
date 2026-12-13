@@ -131,23 +131,58 @@
   }
   const show = (message, kind) => render(message, kind);
 
+  // Focus. Drawing the page again, or ending a test, removes the element that had focus. When
+  // that happens the new message gets focus, so a screen reader reads the result and the next
+  // tab press starts from there. Focus is never moved while the person is somewhere else on
+  // the page, and the first drawing of the page leaves focus where the browser put it.
+  function focusLost() {
+    const a = document.activeElement;
+    return !a || a === document.body || !box.contains(a) || !!a.closest('[hidden]');
+  }
+  function focusMessage() {
+    const m = box.querySelector('[data-message]');
+    if (m) m.focus({ preventScroll: false });
+  }
+
+  // While a test runs, each new screen it draws takes focus at its heading, its first line or
+  // its first button, so keyboard and screen reader users land in the test, not on an empty page.
+  function followFocus(stage, label) {
+    stage.setAttribute('role', 'region');
+    stage.setAttribute('aria-label', label);
+    const place = () => {
+      if (stage.hidden || stage.contains(document.activeElement)) return;
+      const target = stage.querySelector('h2, .test-panel p, p, button:not(:disabled)');
+      if (!target) return;
+      if (!target.matches('button, a, input, select, textarea')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    };
+    if (typeof MutationObserver !== 'function') { setTimeout(place, 0); return () => {}; }
+    const watch = new MutationObserver(() => place());
+    watch.observe(stage, { childList: true, subtree: true });
+    setTimeout(place, 0);
+    return () => watch.disconnect();
+  }
+
   function render(message, kind) {
     if (ended) {
       awake(false);
-      box.innerHTML = `<main><h1>Phone tests</h1><p class="msg" role="status">${esc(message || 'This test link has ended.')} ${data && data.remote ? 'You can close this page.' : 'You can hand the phone back to the shop.'}</p></main>`;
+      const lost = focusLost();
+      box.innerHTML = `<main><h1>Phone tests</h1><p class="msg" role="status" tabindex="-1" data-message>${esc(message || 'This test link has ended.')} ${data && data.remote ? 'You can close this page.' : 'You can hand the phone back to the shop.'}</p></main>`;
+      if (lost) focusMessage();
       return;
     }
+    const lost = focusLost();
     const left = data.tests.filter(runnable);
     box.innerHTML = `<main>
       <h1>Phone tests</h1>
       <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}${data.remote ? ' before you bring it in. Run them on the phone that needs the repair' : ''}. Each test asks before it uses the camera, microphone or sensors, and sends only the result. A camera photo is sent only if you tick the box for it.</p>
       <p id="connection" class="msg bad" role="status" hidden></p>
-      ${message ? `<p class="msg ${kind === 'bad' ? 'bad' : 'good'}" role="${kind === 'bad' ? 'alert' : 'status'}">${esc(message)}</p>` : ''}
+      ${message ? `<p class="msg ${kind === 'bad' ? 'bad' : 'good'}" role="${kind === 'bad' ? 'alert' : 'status'}" tabindex="-1" data-message>${esc(message)}</p>` : ''}
       <ol class="phone-tests">${data.tests.map((t) => `<li data-key="${esc(t.key)}">
-        <strong>${esc(t.label)}</strong>
+        <h2 class="test-name">${esc(t.label)}</h2>
         ${t.help ? `<p class="hint">${esc(t.help)}</p>` : ''}
         <p class="state">${esc(stateText(t))}</p>
-        ${runnable(t) && TESTS[t.web_test].supported() === true ? `<button type="button" class="primary" data-run="${esc(t.key)}">Start this test</button>` : ''}
+        ${runnable(t) && TESTS[t.web_test].supported() === true ? `<button type="button" class="primary" data-run="${esc(t.key)}" aria-label="Start this test: ${esc(t.label)}">Start this test</button>` : ''}
       </li>`).join('')}</ol>
       <p class="row"><button type="button" class="plain" data-action="finish">${left.length ? (data.remote ? 'I am done' : 'Stop and hand the phone back') : 'Finish'}</button></p>
       <p class="hint">This link works for this checkup only and stops working after ${esc(data.remote ? new Date(data.expires_at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : new Date(data.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}.${data.remote ? ' You can leave and come back to it until then; I am done ends it.' : ''}</p>
@@ -163,6 +198,7 @@
       render('Thank you. The tests are finished.');
     });
     paintConnection();
+    if (lost && message) focusMessage();
 
     // Tests a browser cannot run on this phone are reported once, so staff knows to check them.
     for (const t of data.tests) {
@@ -201,8 +237,10 @@
     const stage = box.querySelector('#stage');
     const main = box.querySelector('main');
     main.hidden = true; stage.hidden = false; stage.innerHTML = '';
+    const stopFollow = followFocus(stage, t.label);
     let result;
     try { result = await TESTS[t.web_test].run({ stage, label: t.label, esc, ping }); } catch (e) { result = { outcome: 'not_supported', note: String(e && e.message || e).slice(0, 300) }; }
+    stopFollow();
     stage.hidden = true; main.hidden = false;
     if (!result || !result.outcome) { show('Test stopped. Nothing was sent.'); return; }
     record(t, result);

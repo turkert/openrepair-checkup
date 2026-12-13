@@ -4,6 +4,11 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- The phone test page works better with a screen reader and a keyboard. Each test is a heading, each Start button says which test it starts, the focus moves into a test when it starts and to the result message when it ends, and the focus outline stays visible on the dark test screens.
+- Report tables mark their header cells, so a screen reader reads each cell with its column or row name.
+- Report headings use the shop's accent colour only when it is dark enough to read on white (WCAG AA, 4.5 to 1). A lighter colour still draws the line under the header. On a dark screen the headings keep the normal text colour.
+- When a phone or computer asks for reduced motion, nothing on the pages slides or animates.
+- New tests check the contrast of every text and focus colour in light and dark mode.
 - Damage marks without a pointer: pick the side and one of nine areas, from top left to bottom right, and press Add mark. Marks are now listed with their area (for example "Crack, back, top right") on the checkup and on the reports, and each Remove button says which mark it removes. The keyboard focus stays where you were after adding or removing a mark.
 - The staff app has a Skip to main content link as the first stop for the Tab key, and moving to another section puts the focus on that section's heading, so screen readers announce it. Links now show the same focus outline as buttons and fields.
 - Two more label sizes in Shop settings: 60 by 40 mm and 102 by 51 mm (4 by 2 inch), both common thermal label sizes. Each prints on a page of exactly that size.

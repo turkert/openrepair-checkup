@@ -6,7 +6,9 @@ a.plain-link { padding: .35rem .2rem; }
 .report-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; padding-bottom: .75rem; border-bottom: 3px solid var(--brand, currentColor); }
 .report-brand { display: flex; gap: .75rem; align-items: flex-start; }
 img.report-logo { max-height: 3.5rem; max-width: 10rem; width: auto; height: auto; object-fit: contain; }
-.report-page h1, .report-page h2 { color: var(--brand, inherit); }
+.report-page h1, .report-page h2 { color: var(--brand-text, inherit); }
+/* On a dark screen the shop colour stays on the line only; print is always on white. */
+@media screen and (prefers-color-scheme: dark) { .report-page h1, .report-page h2 { color: inherit; } }
 .report-terms { margin-top: 1.5rem; white-space: pre-line; font-size: .9rem; border-top: 1px solid var(--line); padding-top: .5rem; }
 .report-end { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; }
 .report-end .report-foot { flex: 1 1 20rem; }
