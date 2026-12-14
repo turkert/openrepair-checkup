@@ -228,6 +228,7 @@ FEATURES = f'''
 <h2 id="pickup">Pickup checkup and the before and after report</h2>
 <p>At pickup, one button starts the same checklist on the same device. Anything that passed at drop-off and fails now is flagged, and staff must explain each one before the customer signs. The explanations are part of what the customer signs.</p>
 <p>The before and after report shows every item side by side with the change. It carries no supplier links, so the whole page can go to the customer.</p>
+<p>Every report ends with a box called "What this check cannot prove": the items your staff checked by hand, the items not checked that time, and what no browser check can prove, such as original parts, battery health, blacklist status and account locks. It prints with the report, so a dispute starts from what the check really showed.</p>
 <figure><div class="shot"><img src="../assets/img/report-before-after.webp" width="1200" height="1031" alt="Before and after report" loading="lazy"></div><figcaption>The before and after report (sample data).</figcaption></figure>
 
 <h2 id="reports">Your look, share links and labels</h2>
@@ -304,6 +305,7 @@ LIMITS = f'''
     <ul><li>Reading the IMEI or serial from the phone (staff types or scans it)</li><li>Detecting genuine or replaced parts</li><li>Detecting iCloud lock, MDM, FRP or carrier lock (manual checklist items)</li><li>IMEI blacklist checks (they need paid lookup services)</li><li>Storage health</li><li>Certified data erasure</li></ul>
     <p class="note">If you need those, a desktop diagnostic tool with a cable is the right tool. OpenRepair Checkup documents a device's working condition at the counter, before and after a repair.</p></div>
 </div>
+<p style="margin-top:1.5rem">Every report says the same in a box called "What this check cannot prove", printed with it, so the customer's copy never claims more than the check showed.</p>
 <p style="margin-top:1.5rem"><a href="{REPO}/blob/main/docs/limits.md">The full technical list on GitHub</a></p>
 </div>
 '''

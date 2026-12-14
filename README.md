@@ -42,6 +42,7 @@ This project is at the start. The table shows what works today. Everything else 
 | Your logo, an accent colour and footer text (for example warranty terms) on every report, and a QR code that opens the checkup for staff (on the customer's copy it opens their share link) | Works |
 | Printable label for the device or its bag: checkup number, ticket, device, customer name and a QR code, on 62 mm Brother tape, 2.25 by 1.25 inch, large address, 60 by 40 mm or 4 by 2 inch thermal labels | Works |
 | "Find this part" on every failed item of a checkup | Works |
+| A "What this check cannot prove" box on every report, printed with it: what staff checked by hand, what was not checked this time, and what no browser check can prove, such as original parts, battery health, blacklist status and account locks | Works |
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
 | Data export for managers: everything as JSON, one row per checklist item as CSV, and the photos as a ZIP with their SHA-256 values, for all dates or a date range. Parts links are not part of the export | Works |
 | Keep-photos rule: set how many months to keep photos and the app removes older photo files once a day. The record of each photo stays, so signed checkups still check | Works |

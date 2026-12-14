@@ -72,3 +72,9 @@ section.parts-panel ul { padding-left: 1.25rem; }
   figure.outline svg { width: 2.6cm; height: 5.2cm; }
   a { color: #000; text-decoration: none; }
 }
+
+/* What this check cannot prove: always printed, kept together on paper. */
+.report-limits { border: 1px solid var(--line); border-radius: 6px; padding: .5rem .9rem; break-inside: avoid; }
+.report-limits h2 { margin-top: .25rem; }
+.report-limits p, .report-limits li { font-size: .92rem; }
+.report-limits ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; }

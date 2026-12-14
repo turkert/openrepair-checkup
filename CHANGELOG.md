@@ -4,6 +4,7 @@ All notable changes to OpenRepair Checkup are listed here, newest first.
 
 ## Unreleased
 
+- Every report now has a "What this check cannot prove" box, printed with the report and on the customer's copy behind a share link. It lists the items staff checked by hand rather than on the phone, the items not checked this time, and what no check in a web browser can prove: original or replaced parts, battery health as the phone measures it, blacklist, carrier or finance status, account locks, liquid or inside damage, and faults that come and go. It keeps a dispute to what the check really showed.
 - The phone test page works better with a screen reader and a keyboard. Each test is a heading, each Start button says which test it starts, the focus moves into a test when it starts and to the result message when it ends, and the focus outline stays visible on the dark test screens.
 - Report tables mark their header cells, so a screen reader reads each cell with its column or row name.
 - Report headings use the shop's accent colour only when it is dark enough to read on white (WCAG AA, 4.5 to 1). A lighter colour still draws the line under the header. On a dark screen the headings keep the normal text colour.

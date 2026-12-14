@@ -12,6 +12,7 @@ const C = require('./checkups');
 const G = require('./signatures');
 const K = require('./pickup');
 const B = require('./branding');
+const { cannotCheck } = require('./cannot-check');
 const { AppError, getSettings } = require('./services');
 
 // The shop details printed at the top. Only these settings are read.
@@ -56,6 +57,8 @@ function intake(id, origin = '') {
     signature: signatureOf(c),
     history: C.auditLog(id),
     parts_needed: C.partsNeeded(id),
+    // What this checkup did not and cannot prove. Printed; no links.
+    cannot_check: cannotCheck(c.items),
     // The QR code on the staff copy: this checkup on the staff screen (needs a sign in).
     record_url: B.recordUrl(id, origin),
   };
@@ -76,6 +79,8 @@ function pickup(id, origin = '') {
     intake: { checkup: checkupPart(i), signature: signatureOf(i), history: C.auditLog(i.id) },
     pickup: { checkup: checkupPart(p), signature: signatureOf(p), history: C.auditLog(p.id) },
     comparison: K.compare(id),
+    // Taken from the pickup checkup: what the report at handover did not and cannot prove.
+    cannot_check: cannotCheck(p.items),
     record_url: B.recordUrl(id, origin),
   };
 }

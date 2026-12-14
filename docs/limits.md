@@ -52,6 +52,10 @@ These cannot be tested from a web page on any phone. They are items in the manua
 - If the connection drops, results wait in the open page and are sent when it is back. They are not saved on the phone, so closing the page or the browser before the connection returns loses them; the page says to keep it open, and staff can record those items by hand.
 - The page keeps the screen on with the Screen Wake Lock feature of the browser. Current Safari, Chrome, Samsung Internet and Firefox have it. Where a browser does not, or turns it down (for example in low power mode), the phone may lock between tests if its auto-lock time is short; unlocking it carries on where it was.
 
+## On the report
+
+Every report (the intake report, the before and after report and the customer's copy behind a share link) has a box called "What this check cannot prove". It lists the items staff checked by hand, the items not checked that time, and the things in the list below that no browser check can prove. It prints with the report and cannot be switched off, so the customer's copy always says the same as this page.
+
 ## Not possible in this app
 
 - **IMEI or serial number read from the phone.** A browser cannot read either. Staff types it or scans it.

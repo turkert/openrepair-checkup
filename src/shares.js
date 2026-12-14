@@ -105,10 +105,11 @@ function reportFor(l) {
       intake: { ...r.intake, checkup: customerCheckup(r.intake.checkup, photos) },
       pickup: { ...r.pickup, checkup: customerCheckup(r.pickup.checkup, photos) },
       comparison: r.comparison,
+      cannot_check: r.cannot_check,
     };
   }
   // The intake report without the parts needed panel.
-  return { ...base, checkup: customerCheckup(r.checkup, photos), signature: r.signature, history: r.history };
+  return { ...base, checkup: customerCheckup(r.checkup, photos), signature: r.signature, history: r.history, cannot_check: r.cannot_check };
 }
 
 // Public: the report behind a code. Counts the opening for staff.

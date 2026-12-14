@@ -33,6 +33,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 | `src/pickup.js` | Pickup checkups, the before and after comparison, the flag rule and the staff explanations |
 | `src/shares.js` | Private share links: the customer's copy of a report by `/r/<code>`, read only, revocable, no supplier links. See rule 17 |
 | `src/reports.js` | The report data for `public/report.html`: the intake report with the parts needed panel, and the before and after report with no supplier links |
+| `src/cannot-check.js` | The "What this check cannot prove" box on every report: items checked by hand, items not checked, and the fixed list no browser can prove. Reads only the checkup's items; no links |
 | `src/exports.js` | Data export: JSON, CSV and the photos ZIP (its own small ZIP writer). Never loads `src/parts.js`; no parts links in any export |
 | `src/retention.js` | The keep-photos rule: run daily by the Cron Trigger (`scheduled()` in `src/worker.mjs`) and a timer in `server.js`. See rule 18 |
 | `src/webhooks.js` | Webhooks: events, the outbox of deliveries, sending with retries, the delivery log. See rule 19 |

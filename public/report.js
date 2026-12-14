@@ -92,6 +92,20 @@
     </section>`;
   }
 
+  // ---- what this check cannot prove: printed on every copy, so a dispute starts from the
+  // same honest list. The data comes from src/cannot-check.js and carries no links.
+  function cannotCheckHtml(cc) {
+    if (!cc) return '';
+    const list = (g) => `${g.labels.map(esc).join(', ')}${g.more ? esc(`, and ${g.more} more`) : ''}.`;
+    return `<section class="report-section report-limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">What this check cannot prove</h2>
+      ${cc.by_hand && cc.by_hand.labels.length ? `<p data-limits="by-hand"><strong>Checked by hand, not tested on the phone:</strong> ${list(cc.by_hand)}</p>` : ''}
+      ${cc.not_checked && cc.not_checked.labels.length ? `<p data-limits="not-checked"><strong>Not checked this time:</strong> ${list(cc.not_checked)}</p>` : ''}
+      <p><strong>No check in a web browser can prove:</strong></p>
+      <ul data-limits="never">${(cc.never || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
   function signatureHtml(s, tz, title = 'Customer signature', slot = 'signature') {
     if (!s) return `<section class="report-section report-signature"><h2>${esc(title)}</h2><p>Not signed yet.</p></section>`;
     return `<section class="report-section report-signature">
@@ -145,7 +159,7 @@
     const tz = r.shop.timezone;
     return `${r.shop.footer ? `<p class="report-terms">${esc(r.shop.footer)}</p>` : ''}
       <div class="report-end">
-        <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. A browser cannot test everything; items marked "not possible on this phone" were not checked by this tool.</p>
+        <p class="report-foot muted">Report made ${esc(when(r.generated_at, tz))} with OpenRepair Checkup. See "What this check cannot prove" above.</p>
         <figure class="report-qr" data-qr hidden><figcaption></figcaption></figure>
       </div>`;
   }
@@ -188,6 +202,7 @@
       <p class="msg report-summary">${esc(`${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not possible on this phone${s.no_answer ? `, ${s.no_answer} with no answer` : ''}.`)}</p>
       <section class="report-section"><h2>Results</h2>${itemsHtml(c.items)}</section>
       ${conditionHtml(c)}
+      ${cannotCheckHtml(r.cannot_check)}
       ${signatureHtml(r.signature, tz)}
       ${historyHtml(r.history, tz)}
       ${footHtml(r)}`;
@@ -253,6 +268,7 @@
       <section class="report-section"><h2>Before and after</h2>${compareHtml(cmp)}</section>
       ${conditionHtml(a, 'Condition at drop-off')}
       ${conditionHtml(b, 'Condition at pickup')}
+      ${cannotCheckHtml(r.cannot_check)}
       ${signatureHtml(r.intake.signature, tz, 'Customer signature at drop-off', 'signature-intake')}
       ${signatureHtml(r.pickup.signature, tz, 'Customer signature at pickup', 'signature-pickup')}
       ${historyHtml(r.intake.history, tz, 'History at drop-off')}
@@ -298,6 +314,6 @@
     }
   }
 
-  window.OrcReport = { detailText, when, answerText, contrast };
+  window.OrcReport = { detailText, when, answerText, contrast, cannotCheckHtml };
   load();
 })();
