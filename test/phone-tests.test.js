@@ -334,7 +334,7 @@ test('the network test contacts only this app, through test.js', () => {
   const urls = [...runner.matchAll(/fetch\(\s*`([^`]*)`/g)].map((m) => m[1]);
   assert.ok(urls.length >= 2);
   for (const u of urls) assert.match(u, /^\/(api\/t\/|health\?)/, `test.js fetches ${u}`);
-  assert.match(runner, /run\(\{ stage, label: t\.label, esc, ping \}\)/, 'the tests get ping from the runner');
+  assert.match(runner, /run\(\{ stage, label: x\.label, esc, ping \}\)/, 'the tests get ping from the runner');
 });
 
 test('limits page describes the sensor tests as they work', () => {

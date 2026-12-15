@@ -12,18 +12,24 @@
 // When the connection drops, results wait in the page (public/phone-outbox.js) and are sent
 // when it is back. The screen is kept on while the page is open, where the browser allows it.
 //
+// Words come from public/i18n.js and public/locales/, in the language the shop chose
+// (customer_language). Test names and help text are the shop's own template words.
+//
 // This page shows no customer details and no parts links, and talks only to this app.
 (() => {
   const box = document.getElementById('phone');
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const token = (location.pathname.match(/^\/t\/([A-Za-z0-9_-]+)$/) || [])[1] || '';
   const TESTS = window.OrcPhoneTests || {};
-  const DONE = { pass: 'Passed', fail: 'Did not pass', not_supported: 'Not possible on this phone', not_tested: 'Not tested' };
+  const L = window.OrcI18n;
+  const t = L.t;
+  const tn = L.tn;
+  const done = (outcome) => (['pass', 'fail', 'not_supported', 'not_tested'].includes(outcome) ? t(`outcome.${outcome}`) : '');
   const kit = window.OrcTestKit;
   let data = null;
   let ended = false;
 
-  const NO_ANSWER = 'The shop\'s app did not answer. Check the connection and try again.';
+  const noAnswer = () => t('conn.no_answer');
   function fail(message, status, extra) {
     const e = new Error(message);
     e.status = status;
@@ -36,12 +42,12 @@
     try {
       res = await fetch(`/api/t/${encodeURIComponent(token)}${path}`, { cache: 'no-store', referrerPolicy: 'no-referrer', ...init });
     } catch {
-      throw fail(NO_ANSWER, 0, { offline: true });
+      throw fail(noAnswer(), 0, { offline: true });
     }
     let out = null;
     try { out = await res.json(); } catch { /* no body */ }
-    if (res.status === 410) { ended = true; throw fail((out && out.error) || 'This test link has ended.', 410, { ended: true }); }
-    if (!res.ok) throw fail((out && out.error) || NO_ANSWER, res.status);
+    if (res.status === 410) { ended = true; throw fail(t('end.ended'), 410, { ended: true }); }
+    if (!res.ok) throw fail((out && out.error) || noAnswer(), res.status);
     return out;
   }
   const api = (method, path, body) => request(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -59,27 +65,27 @@
           item.photoSent = true;
         } catch (e) {
           if (window.OrcOutbox.retryable(e) || e.ended) throw e;
-          item.photoError = 'The result was saved, but the photo was not sent.';
+          item.photoError = t('result.photo_not_sent');
         }
       }
       return r;
     },
     onDone(item, r) {
-      const t = find(item.key);
-      if (!t) return;
-      t.pending = false;
-      t.done_by = r && r.saved ? 'device' : 'staff';
-      if (!item.quiet) show(`${t.label}: ${DONE[item.answer.outcome] || 'saved'}.${item.photoSent ? ' The photo was sent to the shop.' : ''}${item.photoError ? ` ${item.photoError}` : ''}`);
+      const x = find(item.key);
+      if (!x) return;
+      x.pending = false;
+      x.done_by = r && r.saved ? 'device' : 'staff';
+      if (!item.quiet) show([t('result.line', { label: x.label, outcome: done(item.answer.outcome) || t('outcome.saved') }), item.photoSent ? t('result.photo_sent') : '', item.photoError || ''].filter(Boolean).join(' '));
     },
     onFail(item, e) {
-      const t = find(item.key);
+      const x = find(item.key);
       // A refused result is not offered again on this page; the shop checks it at the counter.
-      if (t) { t.pending = false; t.outcome = null; t.done_by = 'staff'; }
+      if (x) { x.pending = false; x.outcome = null; x.done_by = 'staff'; }
       show(e.message, 'bad');
     },
     onEnded(items, e) {
       const n = items.length;
-      render(n ? `${e.message} ${n === 1 ? 'One result was' : `${n} results were`} not sent. Tell the shop, so they can check ${n === 1 ? 'it' : 'them'} at the counter.` : e.message);
+      render(n ? `${e.message} ${tn('end.unsent', n)}` : e.message);
     },
     onChange: () => paintConnection(),
   });
@@ -100,23 +106,22 @@
     } finally { if (timer) clearTimeout(timer); }
   }
 
-  const runnable = (t) => !t.done_by && !t.pending && TESTS[t.web_test];
-  function stateText(t) {
-    if (t.pending) return `${DONE[t.outcome] || 'Done'}. Waiting for the connection to send it.`;
-    if (t.done_by === 'staff') return 'The shop is checking this one at the counter.';
-    if (t.outcome) return DONE[t.outcome] || 'Done';
-    if (!TESTS[t.web_test]) return 'We\'re working on this test. The shop will check it at the counter for now.';
-    const ok = TESTS[t.web_test].supported();
-    return ok === true ? 'Ready' : `Not possible on this phone: ${ok}`;
+  const runnable = (x) => !x.done_by && !x.pending && TESTS[x.web_test];
+  function stateText(x) {
+    if (x.pending) return t('state.waiting', { outcome: done(x.outcome) || t('outcome.done') });
+    if (x.done_by === 'staff') return t('state.staff');
+    if (x.outcome) return done(x.outcome) || t('outcome.done');
+    if (!TESTS[x.web_test]) return t('state.planned');
+    const ok = TESTS[x.web_test].supported();
+    return ok === true ? t('state.ready') : t('state.not_possible', { reason: ok });
   }
 
   // The connection line at the top: shown while the phone is offline or results are waiting.
   function connectionText() {
     const n = outbox.pending();
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    if (!offline && !outbox.waiting()) return n ? `Sending ${n === 1 ? 'one result' : `${n} results`}...` : '';
-    const what = n ? ` ${n === 1 ? 'One result is' : `${n} results are`} waiting on this page and will be sent when the connection is back. Keep this page open.` : ' You can carry on; results will be sent when the connection is back.';
-    return `No connection to the shop.${what}`;
+    if (!offline && !outbox.waiting()) return n ? tn('conn.sending', n) : '';
+    return `${t('conn.none')} ${n ? tn('conn.waiting', n) : t('conn.carry_on')}`;
   }
   function paintConnection() {
     const el = box.querySelector('#connection');
@@ -124,9 +129,9 @@
     const text = connectionText();
     el.textContent = text;
     el.hidden = !text;
-    for (const t of data ? data.tests : []) {
-      const li = box.querySelector(`li[data-key="${CSS.escape(t.key)}"] .state`);
-      if (li) li.textContent = stateText(t);
+    for (const x of data ? data.tests : []) {
+      const li = box.querySelector(`li[data-key="${CSS.escape(x.key)}"] .state`);
+      if (li) li.textContent = stateText(x);
     }
   }
   const show = (message, kind) => render(message, kind);
@@ -167,56 +172,73 @@
     if (ended) {
       awake(false);
       const lost = focusLost();
-      box.innerHTML = `<main><h1>Phone tests</h1><p class="msg" role="status" tabindex="-1" data-message>${esc(message || 'This test link has ended.')} ${data && data.remote ? 'You can close this page.' : 'You can hand the phone back to the shop.'}</p></main>`;
+      box.innerHTML = `<main><h1>${esc(t('phone.title'))}</h1><p class="msg" role="status" tabindex="-1" data-message>${esc(message || t('end.ended'))} ${esc(data && data.remote ? t('end.close') : t('end.hand_back'))}</p></main>`;
       if (lost) focusMessage();
       return;
     }
     const lost = focusLost();
     const left = data.tests.filter(runnable);
+    const doneLabel = data.remote ? t('button.done_remote') : t('button.hand_back');
     box.innerHTML = `<main>
-      <h1>Phone tests</h1>
-      <p>${esc(data.shop_name)} asked you to run a few quick tests on this ${esc(data.device || 'phone')}${data.remote ? ' before you bring it in. Run them on the phone that needs the repair' : ''}. Each test asks before it uses the camera, microphone or sensors, and sends only the result. A camera photo is sent only if you tick the box for it.</p>
+      <h1>${esc(t('phone.title'))}</h1>
+      <p>${esc(t(data.remote ? 'phone.intro_remote' : 'phone.intro', { shop: data.shop_name, device: data.device || t('phone.device') }))} ${esc(t('phone.privacy'))}</p>
       <p id="connection" class="msg bad" role="status" hidden></p>
       ${message ? `<p class="msg ${kind === 'bad' ? 'bad' : 'good'}" role="${kind === 'bad' ? 'alert' : 'status'}" tabindex="-1" data-message>${esc(message)}</p>` : ''}
-      <ol class="phone-tests">${data.tests.map((t) => `<li data-key="${esc(t.key)}">
-        <h2 class="test-name">${esc(t.label)}</h2>
-        ${t.help ? `<p class="hint">${esc(t.help)}</p>` : ''}
-        <p class="state">${esc(stateText(t))}</p>
-        ${runnable(t) && TESTS[t.web_test].supported() === true ? `<button type="button" class="primary" data-run="${esc(t.key)}" aria-label="Start this test: ${esc(t.label)}">Start this test</button>` : ''}
+      <ol class="phone-tests">${data.tests.map((x) => `<li data-key="${esc(x.key)}">
+        <h2 class="test-name">${esc(x.label)}</h2>
+        ${x.help ? `<p class="hint">${esc(x.help)}</p>` : ''}
+        <p class="state">${esc(stateText(x))}</p>
+        ${runnable(x) && TESTS[x.web_test].supported() === true ? `<button type="button" class="primary" data-run="${esc(x.key)}" aria-label="${esc(t('button.start_label', { label: x.label }))}">${esc(t('button.start'))}</button>` : ''}
       </li>`).join('')}</ol>
-      <p class="row"><button type="button" class="plain" data-action="finish">${left.length ? (data.remote ? 'I am done' : 'Stop and hand the phone back') : 'Finish'}</button></p>
-      <p class="hint">This link works for this checkup only and stops working after ${esc(data.remote ? new Date(data.expires_at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : new Date(data.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}.${data.remote ? ' You can leave and come back to it until then; I am done ends it.' : ''}</p>
+      <p class="row"><button type="button" class="plain" data-action="finish">${esc(left.length ? doneLabel : t('button.finish'))}</button></p>
+      <p class="hint">${esc(t('expiry.counter', { time: expiry() }))}${data.remote ? ` ${esc(t('expiry.remote', { done: t('button.done_remote') }))}` : ''}</p>
     </main><div id="stage" hidden></div>`;
 
     for (const b of box.querySelectorAll('[data-run]')) b.addEventListener('click', () => runTest(b.dataset.run));
     box.querySelector('[data-action="finish"]').addEventListener('click', async () => {
       await outbox.flush();
       const n = outbox.pending();
-      if (n) { show(`${n === 1 ? 'One result has' : `${n} results have`} not been sent yet. Keep this page open until the connection is back, then tap again.`, 'bad'); return; }
+      if (n) { show(tn('finish.unsent', n), 'bad'); return; }
       try { await api('POST', '/finish', {}); } catch (e) { if (!e.ended && window.OrcOutbox.retryable(e)) { show(e.message, 'bad'); return; } }
       ended = true;
-      render('Thank you. The tests are finished.');
+      render(t('finish.thanks'));
     });
     paintConnection();
     if (lost && message) focusMessage();
 
     // Tests a browser cannot run on this phone are reported once, so staff knows to check them.
-    for (const t of data.tests) {
-      if (!runnable(t)) continue;
-      const ok = TESTS[t.web_test].supported();
-      if (ok !== true) record(t, { outcome: 'not_supported', note: String(ok).slice(0, 300) }, true);
+    for (const x of data.tests) {
+      if (!runnable(x)) continue;
+      const ok = TESTS[x.web_test].supported();
+      if (ok !== true) record(x, { outcome: 'not_supported', note: String(ok).slice(0, 300) }, true);
     }
   }
 
   // A camera test may hand back the photo the customer chose to send. It goes to the shop
   // after the result, as a JPEG, and is then dropped from this page.
-  function record(t, result, quiet) {
-    if (outbox.has(t.key)) return;
+  function record(x, result, quiet) {
+    if (outbox.has(x.key)) return;
     const { photo, ...answer } = result;
-    t.outcome = answer.outcome;
-    t.pending = true;
-    outbox.add({ key: t.key, answer, photo: photo || null, quiet: !!quiet });
-    if (!quiet && t.pending) show(`${t.label}: ${DONE[answer.outcome] || 'saved'}. Sending...`);
+    x.outcome = answer.outcome;
+    x.pending = true;
+    outbox.add({ key: x.key, answer, photo: photo || null, quiet: !!quiet });
+    if (!quiet && x.pending) show(t('result.sending', { label: x.label, outcome: done(answer.outcome) || t('outcome.saved') }));
+  }
+
+  // Puts the page in the shop's chosen language ("auto" follows this browser).
+  function speak(setting) {
+    const lang = L.use(L.pick(setting, typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []));
+    document.documentElement.lang = lang;
+    document.title = t('phone.title');
+  }
+
+  // When the link ends: a time today for the counter, a day and time for a home test.
+  function expiry() {
+    const when = new Date(data.expires_at);
+    const lang = L.lang();
+    return data.remote
+      ? when.toLocaleString(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      : when.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
   }
 
   // Keeps the screen on while this page is open, so it does not lock between tests. The
@@ -232,18 +254,18 @@
 
   // Each test gets its own full screen area (#stage) and hands back a result.
   async function runTest(key) {
-    const t = data.tests.find((x) => x.key === key);
-    if (!t || !runnable(t)) return;
+    const x = data.tests.find((y) => y.key === key);
+    if (!x || !runnable(x)) return;
     const stage = box.querySelector('#stage');
     const main = box.querySelector('main');
     main.hidden = true; stage.hidden = false; stage.innerHTML = '';
-    const stopFollow = followFocus(stage, t.label);
+    const stopFollow = followFocus(stage, x.label);
     let result;
-    try { result = await TESTS[t.web_test].run({ stage, label: t.label, esc, ping }); } catch (e) { result = { outcome: 'not_supported', note: String(e && e.message || e).slice(0, 300) }; }
+    try { result = await TESTS[x.web_test].run({ stage, label: x.label, esc, ping }); } catch (e) { result = { outcome: 'not_supported', note: String(e && e.message || e).slice(0, 300) }; }
     stopFollow();
     stage.hidden = true; main.hidden = false;
-    if (!result || !result.outcome) { show('Test stopped. Nothing was sent.'); return; }
-    record(t, result);
+    if (!result || !result.outcome) { show(t('result.stopped')); return; }
+    record(x, result);
   }
 
   // Opening the page needs the connection once. Without it the page waits and tries again.
@@ -254,19 +276,24 @@
     loading = true;
     try {
       data = await api('GET', '');
+      speak(data.language);
       awake(true);
       render();
     } catch (e) {
       if (!e.ended && window.OrcOutbox.retryable(e)) {
         box.innerHTML = '';
         const main = document.createElement('main');
-        main.innerHTML = '<h1>Phone tests</h1><p class="msg bad" role="status"></p>';
-        main.querySelector('p').textContent = 'No connection to the shop yet. This page will open the tests as soon as the phone is back online.';
+        main.innerHTML = '<h1></h1><p class="msg bad" role="status"></p>';
+        main.querySelector('h1').textContent = t('phone.title');
+        main.querySelector('p').textContent = t('conn.first_load');
         box.appendChild(main);
         setTimeout(start, window.OrcOutbox.delay(loadTries++));
       } else { ended = true; render(e.message); }
     } finally { loading = false; }
   }
 
-  if (!token) { ended = true; render('This link is not complete.'); } else start();
+  // Before the shop's choice is known (and when the link is broken) the page follows the
+  // browser's own language.
+  speak('auto');
+  if (!token) { ended = true; render(t('end.incomplete')); } else start();
 })();

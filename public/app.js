@@ -125,6 +125,7 @@
         <label>Time zone <small>For example America/Chicago or Europe/London.</small><input name="timezone" value="${esc(s.timezone)}"${off}></label>
         <label>Public address <small>The address your customers reach this app at. It is used for QR codes and report links.</small><input name="public_url" value="${esc(s.public_url)}"${off}></label>
         <label>Text above the signature <textarea name="terms_text" maxlength="5000"${off}>${esc(s.terms_text)}</textarea></label>
+        <label>Language for customers <small>The words on the phone test pages. Test names and help text are your own template words, so write them in the same language. Automatic follows the language of the customer's phone, and English when we do not have it.</small><select name="customer_language"${off}>${CUSTOMER_LANGUAGES.map(([v, t]) => `<option value="${v}"${s.customer_language === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>Keep photos for <small>Months. 0 keeps them until you delete them.</small><input name="photo_retention_months" type="number" min="0" max="120" step="1" value="${esc(s.photo_retention_months)}"${off}></label>
         <h2>Reports and labels</h2>
         <p class="hint">Your logo, colour and footer appear on the intake report, the before and after report and the customer's copy behind a share link.</p>
@@ -152,6 +153,7 @@
 
   // The shop's logo for reports. PNG or JPEG; a large picture is made smaller here first.
   const LABEL_SIZES = [['62x29mm', '62 by 29 mm (Brother 62 mm tape)'], ['57x32mm', '57 by 32 mm (2.25 by 1.25 inch)'], ['89x36mm', '89 by 36 mm (large address label)'], ['60x40mm', '60 by 40 mm (thermal label)'], ['102x51mm', '102 by 51 mm (4 by 2 inch thermal label)']];
+  const CUSTOMER_LANGUAGES = [['en', 'English'], ['tr', 'Turkish (Türkçe)'], ['auto', 'Automatic (the customer\'s phone language)']];
   const LOGO_MAX = 150000;
   async function logoBlob(file) {
     if (['image/png', 'image/jpeg'].includes(file.type) && file.size <= LOGO_MAX) return file;

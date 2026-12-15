@@ -125,8 +125,10 @@ function view(token, ua = '') {
   const s = find(token);
   if (!s.opened_at) db.run('UPDATE test_sessions SET opened_at = ?, device_summary = ? WHERE id = ?', now().toISOString(), deviceSummary(ua), s.id);
   const c = C.get(s.checkup_id);
+  const settings = getSettings();
   return {
-    shop_name: getSettings().shop_name,
+    shop_name: settings.shop_name,
+    language: settings.customer_language,
     device: [c.brand, c.model].filter(Boolean).join(' '),
     stage: c.stage,
     remote: s.mode === 'remote',

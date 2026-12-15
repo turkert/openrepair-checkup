@@ -131,16 +131,23 @@ test('movement stops when the device asks for reduced motion', () => {
 
 test('the phone test page names each test, labels each button and keeps focus in the right place', () => {
   const js = read('public/test.js');
-  assert.match(js, /<h2 class="test-name">\$\{esc\(t\.label\)\}<\/h2>/, 'each test is a heading, so a screen reader can jump between them');
-  assert.match(js, /aria-label="Start this test: \$\{esc\(t\.label\)\}">Start this test<\/button>/, 'the visible words stay at the start of the name');
+  assert.match(js, /<h2 class="test-name">\$\{esc\(x\.label\)\}<\/h2>/, 'each test is a heading, so a screen reader can jump between them');
+  // Changed on purpose with translations: the words come from public/locales/, and in every
+  // language the button's visible words stay at the start of its name.
+  assert.match(js, /aria-label="\$\{esc\(t\('button\.start_label', \{ label: x\.label \}\)\)\}">\$\{esc\(t\('button\.start'\)\)\}<\/button>/);
+  for (const code of require('../src/services').CUSTOMER_LANGUAGES) {
+    const w = require(`../public/locales/${code}.js`);
+    assert.ok(w['button.start_label'].startsWith(`${w['button.start']}: `), `${code}: the visible words stay at the start of the name`);
+  }
   assert.match(js, /tabindex="-1" data-message>/);
   assert.match(js, /function focusLost\(\)/);
   assert.match(js, /a\.closest\('\[hidden\]'\)/, 'focus on a hidden button counts as lost');
   assert.match(js, /function followFocus\(stage, label\)/);
   assert.match(js, /stage\.setAttribute\('role', 'region'\)/);
   assert.match(js, /new MutationObserver/);
-  assert.match(js, /const stopFollow = followFocus\(stage, t\.label\);[\s\S]*stopFollow\(\);/);
+  assert.match(js, /const stopFollow = followFocus\(stage, x\.label\);[\s\S]*stopFollow\(\);/);
   assert.match(read('public/test.html'), /<html lang="en">/);
+  assert.match(js, /document\.documentElement\.lang = lang;/, 'the page says which language it is in');
 });
 
 test('report tables say what each header cell is for', () => {

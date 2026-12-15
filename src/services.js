@@ -65,6 +65,9 @@ const text = (max) => (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c
 // 2.25 by 1.25 inch thermal label, the large address label, the 60 by 40 mm thermal label
 // and the 4 by 2 inch thermal label.
 const LABEL_SIZES = Object.freeze(['62x29mm', '57x32mm', '89x36mm', '60x40mm', '102x51mm']);
+// Languages of the pages customers see. Each one is a file in public/locales/ (see
+// public/i18n.js); "auto" follows the language the customer's browser asks for.
+const CUSTOMER_LANGUAGES = Object.freeze(['en', 'tr']);
 const SETTINGS = Object.freeze({
   shop_name: { def: 'My Repair Shop', tidy: (v) => text(100)(v) || 'My Repair Shop' },
   shop_phone: { def: '', tidy: text(40) },
@@ -104,6 +107,11 @@ const SETTINGS = Object.freeze({
   label_size: { def: '62x29mm', tidy: (v) => {
     const s = String(v ?? '');
     if (!LABEL_SIZES.includes(s)) throw new AppError(`Pick a label size: ${LABEL_SIZES.join(', ')}`);
+    return s;
+  } },
+  customer_language: { def: 'en', tidy: (v) => {
+    const s = String(v ?? '').trim().toLowerCase();
+    if (s !== 'auto' && !CUSTOMER_LANGUAGES.includes(s)) throw new AppError(`Pick a customer language: auto, ${CUSTOMER_LANGUAGES.join(', ')}`);
     return s;
   } },
 });
@@ -149,4 +157,4 @@ const partCategories = () => parts.categories();
 // read; anything else a caller sends is ignored.
 const partLink = (model, category) => parts.findPart(model, category);
 
-module.exports = { LABEL_SIZES, AppError, friendlyError, version, startup, health, SETTING_KEYS, getSettings, updateSettings, setup, partCategories, partLink };
+module.exports = { LABEL_SIZES, CUSTOMER_LANGUAGES, AppError, friendlyError, version, startup, health, SETTING_KEYS, getSettings, updateSettings, setup, partCategories, partLink };

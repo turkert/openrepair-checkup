@@ -360,7 +360,8 @@ test('a remote link takes 1 to 72 whole hours and no other options', async () =>
 
 test('the phone page and staff screen say when a test was run at home', () => {
   const page = fs.readFileSync(path.join(ROOT, 'public', 'test.js'), 'utf8');
-  assert.match(page, /before you bring it in/);
+  assert.match(page, /'phone\.intro_remote'/);
+  assert.match(require('../public/locales/en.js')['phone.intro_remote'], /before you bring it in/);
   const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   assert.match(app, /this app sends nothing/);
   assert.match(app, /at home, before drop-off/);

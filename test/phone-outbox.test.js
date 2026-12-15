@@ -111,7 +111,8 @@ test('the phone page keeps the screen on, waits for the connection and writes no
   assert.match(page, /visibilitychange/);
   assert.match(page, /addEventListener\('online'/);
   assert.match(page, /OrcOutbox\.create/);
-  assert.match(page, /Keep this page open/);
+  assert.match(require('../public/locales/en.js')['conn.waiting_other'], /Keep this page open/);
+  assert.match(page, /tn\('conn\.waiting', n\)/);
   for (const [name, src] of [['test.js', page], ['phone-outbox.js', box]]) {
     assert.doesNotMatch(src, /localStorage|sessionStorage|indexedDB|document\.cookie|caches\.open|serviceWorker/, `${name} must not keep data on the phone`);
     assert.doesNotMatch(src, /parts4cells/i, `${name} must carry no supplier links`);
