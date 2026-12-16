@@ -70,6 +70,25 @@ test('the phone page asks only for words that exist, and holds no English senten
   for (const m of code.matchAll(/'([^'\n]*)'/g)) assert.doesNotMatch(m[1], /^[A-Z][a-z]+ [a-z]+ [a-z]+/, `test.js has the sentence '${m[1]}'`);
 });
 
+test('the screen tests take their on-screen words from the language files; notes to the shop stay English', () => {
+  const js = read('public/tests-screen.js');
+  const en = words('en');
+  const used = [...js.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]);
+  assert.ok(used.length >= 20);
+  for (const k of used) assert.ok(Object.prototype.hasOwnProperty.call(en, k), `tests-screen.js asks for ${k}`);
+  // Every colour the display test shows has a name in every language.
+  const colours = [...js.matchAll(/\['(\w+)', '[A-Z]\w+', '#[0-9a-f]{6}'\]/g)].map((m) => m[1]);
+  assert.deepEqual(colours, ['black', 'white', 'red', 'green', 'blue', 'grey']);
+  for (const c of colours) assert.ok(en[`colour.${c}`], `colour.${c}`);
+  // Buttons, panels and lines on the screen never get an English sentence of their own.
+  assert.doesNotMatch(js, /button\(\s*'[A-Z]/, 'a button with English words');
+  assert.doesNotMatch(js, /panel\(\s*'[A-Z]/, 'a panel with English words');
+  assert.doesNotMatch(js, /textContent\s*=\s*(message \|\| )?['`][A-Z]/, 'a line with English words');
+  assert.doesNotMatch(js, /\[\s*'[A-Z][a-z]+( [a-z]+)*', '(plain|primary)'/, 'a button list with English words');
+  // Without the language files (the Node tests) a word shows as its key, never as nothing.
+  assert.match(js, /root\.OrcI18n \? root\.OrcI18n\.t\(key, vars\) : key/);
+});
+
 test('words fall back to English, fill placeholders as text and pick the browser language', () => {
   I18n.add('en', words('en'));
   I18n.add('tr', words('tr'));

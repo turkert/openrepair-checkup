@@ -11,6 +11,11 @@
   const kit = () => root.OrcTestKit;
   const NOTE_MAX = 300;
 
+  // Words on the screen come from the language files (public/locales/), in the language the
+  // shop picked. Notes sent to the shop stay in English: they go into the shop's record and
+  // its reports, which are in English for now.
+  const t = (key, vars) => (root.OrcI18n ? root.OrcI18n.t(key, vars) : key);
+
   const IPHONE_EDGES = 'Not full screen on this phone, so the thin strips under the browser bars at the top and bottom were not tested. Check those by hand.';
 
   // Sets the stage up for a full screen test and gives back a function that undoes it.
@@ -132,7 +137,7 @@
 
         function showProgress() {
           const total = g.cols * g.rows;
-          count.textContent = `${touched.size} of ${total} squares`;
+          count.textContent = t('touch.squares', { done: touched.size, total });
         }
 
         function startGrid(message) {
@@ -141,16 +146,16 @@
           g = kit().gridSize(w, h);
           touched = new Set();
           drawGrid();
-          say.textContent = message || 'Slide one finger over every grey square until it turns green. Go right up to the edges and corners. You can slide under this box too.';
+          say.textContent = message || t('touch.grid_say');
           showProgress();
           setButtons([
-            ['Some squares do not respond', 'plain', () => {
+            [t('touch.some_missed'), 'plain', () => {
               const total = g.cols * g.rows;
               const missed = [];
               for (let k = 0; k < total; k++) if (!touched.has(k)) missed.push(k);
               finish(result('fail', `${missed.length} of ${total} squares did not respond to touch.`, { missed }));
             }],
-            ['Stop', 'plain', () => finish(null)],
+            [t('test.stop'), 'plain', () => finish(null)],
           ]);
         }
 
@@ -165,11 +170,11 @@
             finish(result('pass', 'Every square responded. This phone reports one touch point only, so multitouch was not tested.', {}));
             return;
           }
-          say.textContent = 'Now put two fingers on the screen at the same time, anywhere. Try three or more if you like.';
-          count.textContent = 'Most fingers at once: 0';
+          say.textContent = t('touch.multi_say');
+          count.textContent = t('touch.most', { n: 0 });
           setButtons([
-            ['Two fingers do not register', 'plain', () => finish(result('fail', `Every square responded, but two fingers at once did not register (most seen: ${most}).`, {}))],
-            ['Stop', 'plain', () => finish(null)],
+            [t('touch.multi_missed'), 'plain', () => finish(result('fail', `Every square responded, but two fingers at once did not register (most seen: ${most}).`, {}))],
+            [t('test.stop'), 'plain', () => finish(null)],
           ]);
           settle(buttons);
         }
@@ -224,13 +229,13 @@
             if (k >= 0 && !touched.has(k)) { touched.add(k); paintCells([k]); showProgress(); }
           } else {
             most = Math.max(most, last.size);
-            count.textContent = `Most fingers at once: ${most}`;
+            count.textContent = t('touch.most', { n: most });
             drawFingers();
             if (most >= 2 && !finishShown) {
               finishShown = true;
               setButtons([
-                ['Finish', 'primary', () => finish(result('pass', `Every square responded. Up to ${most} fingers at once registered.`, {}))],
-                ['Stop', 'plain', () => finish(null)],
+                [t('test.finish'), 'primary', () => finish(result('pass', `Every square responded. Up to ${most} fingers at once registered.`, {}))],
+                [t('test.stop'), 'plain', () => finish(null)],
               ]);
             }
           }
@@ -269,7 +274,7 @@
             if (ended) return;
             if (step === 'grid') {
               if (touched.size) restarted = true;
-              startGrid(touched.size ? 'The screen size changed, so the grid started again. Slide one finger over every grey square.' : undefined);
+              startGrid(touched.size ? t('touch.restarted') : undefined);
             } else size();
           }, 200);
         }
@@ -286,6 +291,7 @@
 
   // ---- Display: solid colour screens. A person looks; the app cannot see the screen.
 
+  // The English name goes into the note for the shop; the screen shows t('colour.<key>').
   const COLOURS = Object.freeze([
     ['black', 'Black', '#000000'],
     ['white', 'White', '#ffffff'],
@@ -328,10 +334,10 @@
         }
 
         function intro() {
-          const box = panel('Display check', `You will see ${COLOURS.length} plain colour screens. Look closely at each one for dots, lines, dark or bright patches, shadows of old images, or uneven colour. Tap anywhere to go to the next colour.`);
+          const box = panel(t('display.title'), t('display.intro', { n: COLOURS.length }));
           const row = el('p', 'test-buttons');
-          row.append(kit().button('Show the first colour', 'primary', (e) => { e.stopPropagation(); i = -1; rounds += 1; showNext(); }));
-          row.append(kit().button('Stop', 'plain', (e) => { e.stopPropagation(); finish(null); }));
+          row.append(kit().button(t('display.first'), 'primary', (e) => { e.stopPropagation(); i = -1; rounds += 1; showNext(); }));
+          row.append(kit().button(t('test.stop'), 'plain', (e) => { e.stopPropagation(); finish(null); }));
           box.append(row);
         }
 
@@ -341,7 +347,7 @@
           stage.innerHTML = '';
           stage.classList.add('test-colour');
           stage.style.backgroundColor = COLOURS[i][2];
-          const sr = el('p', 'visually-hidden', `${COLOURS[i][1]} screen, ${i + 1} of ${COLOURS.length}. Tap to continue.`);
+          const sr = el('p', 'visually-hidden', t('display.screen', { colour: t(`colour.${COLOURS[i][0]}`), i: i + 1, n: COLOURS.length }));
           sr.setAttribute('role', 'status');
           stage.append(sr);
         }
@@ -359,32 +365,32 @@
         }
 
         function ask() {
-          const box = panel('What did you see?', 'Did any colour screen show dots, lines, patches, shadows or uneven colour?');
+          const box = panel(t('display.ask_title'), t('display.ask'));
           const row = el('p', 'test-buttons');
-          row.append(kit().button('No, every screen looked clean', 'primary', () => finish({
+          row.append(kit().button(t('display.clean'), 'primary', () => finish({
             outcome: 'pass', note: note('Every colour screen looked clean.'), detail: { colours: COLOURS.map((c) => c[0]), problem_on: [], fullscreen: screen.full, rounds },
           })));
-          row.append(kit().button('Yes, I saw a problem', 'plain', pick));
-          row.append(kit().button('Show the colours again', 'plain', () => { i = -1; rounds += 1; showNext(); }));
-          row.append(kit().button('Stop', 'plain', () => finish(null)));
+          row.append(kit().button(t('display.problem'), 'plain', pick));
+          row.append(kit().button(t('display.again'), 'plain', () => { i = -1; rounds += 1; showNext(); }));
+          row.append(kit().button(t('test.stop'), 'plain', () => finish(null)));
           box.append(row);
           settle(row);
         }
 
         function pick() {
-          const box = panel('On which colours?', 'Tick every colour where you saw the problem.');
+          const box = panel(t('display.which_title'), t('display.which'));
           const list = el('div', 'test-ticks');
-          for (const [key, name] of COLOURS) {
+          for (const [key] of COLOURS) {
             const label = el('label', 'tick');
             const input = el('input');
             input.type = 'checkbox';
             input.value = key;
-            label.append(input, document.createTextNode(` ${name}`));
+            label.append(input, document.createTextNode(` ${t(`colour.${key}`)}`));
             list.append(label);
           }
           box.append(list);
           const row = el('p', 'test-buttons');
-          row.append(kit().button('Send', 'primary', () => {
+          row.append(kit().button(t('test.send'), 'primary', () => {
             const on = [...list.querySelectorAll('input:checked')].map((x) => x.value);
             const names = COLOURS.filter((c) => on.includes(c[0])).map((c) => c[1].toLowerCase());
             finish({
@@ -393,7 +399,7 @@
               detail: { colours: COLOURS.map((c) => c[0]), problem_on: on, fullscreen: screen.full, rounds },
             });
           }));
-          row.append(kit().button('Back', 'plain', ask));
+          row.append(kit().button(t('test.back'), 'plain', ask));
           box.append(row);
         }
 
