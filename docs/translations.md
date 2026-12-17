@@ -1,6 +1,6 @@
 # Translations
 
-The pages your customers see can be shown in another language. Today that is the phone test page with the touch screen and display tests; the words inside the other tests, the reports, the customer's copy behind a share link and the staff app are still in English. We're working on it.
+The pages your customers see can be shown in another language. Today that is the phone test page, including the words inside every test; the reports, the customer's copy behind a share link and the staff app are still in English. We're working on it.
 
 ## Choosing the language
 
@@ -14,11 +14,11 @@ Test names and help text come from your own templates, so write them in the lang
 
 ## What is translated
 
-On the phone test page: the intro, the note on what each test asks for and sends, the state of each test, the Start, Finish and hand back buttons, the connection and sending messages, the end messages and the time the link stops working (shown the local way). Inside the touch screen and display tests: every instruction, counter and button, and the colour names.
+On the phone test page: the intro, the note on what each test asks for and sends, the state of each test, the Start, Finish and hand back buttons, the connection and sending messages, the end messages and the time the link stops working (shown the local way). Inside every test (touch screen, display, loudspeaker, microphone, front and rear cameras, motion sensors, vibration, battery and charging, location and network): every instruction, question, counter and button, the colour names and the sensor names.
 
 The note each test sends to the shop stays in English, because it goes into your record and your reports, which are in English for now.
 
-Still in English: the words inside the sound, camera and sensor tests, the reason a browser gives when a test is not possible on a phone, and error messages from the app. We're working on it.
+Still in English: the reason a browser gives when a test is not possible on a phone, and error messages from the app. We're working on it.
 
 ## Adding a language
 

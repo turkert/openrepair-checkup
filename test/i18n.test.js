@@ -89,6 +89,39 @@ test('the screen tests take their on-screen words from the language files; notes
   assert.match(js, /root\.OrcI18n \? root\.OrcI18n\.t\(key, vars\) : key/);
 });
 
+test('the sound, camera and sensor tests take their on-screen words from the language files; notes to the shop stay English', () => {
+  const en = words('en');
+  const has = (k) => Object.prototype.hasOwnProperty.call(en, k);
+  // Keys built from a part (camera side, sensor, connection) are listed here in full.
+  const built = {
+    'public/tests-media.js': ['camera.front_title', 'camera.rear_title', 'camera.front_point', 'camera.rear_point', 'camera.front_unsure', 'camera.rear_unsure'],
+    'public/tests-sensors.js': [
+      ...['none', 'still', 'moved', 'odd'].map((k) => `motion.state.${k}`),
+      ...['accelerometer', 'gyroscope', 'orientation'].map((k) => `motion.sensor.${k}`),
+      ...['wifi', 'mobile_data'].flatMap((k) => [`network.${k}_works`, `network.ask_${k}`, `network.skip_${k}`, `network.still_${k}`, `network.failed_${k}_title`, `network.failed_${k}`, `network.mark_${k}`]),
+    ],
+  };
+  for (const [file, extra] of Object.entries(built)) {
+    const js = read(file);
+    const used = [...js.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]);
+    assert.ok(used.length >= 25, `${file} uses the language files`);
+    for (const k of [...used, ...extra]) assert.ok(has(k), `${file} asks for ${k}`);
+    // Every key built from a part comes from a prefix this test knows about.
+    for (const m of js.matchAll(/\bt\(`([\w.]*)\$\{/g)) assert.ok(extra.some((k) => k.startsWith(m[1])), `${file} builds a key from ${m[1]}`);
+    // Buttons, panels and lines on the screen never get an English sentence of their own.
+    assert.doesNotMatch(js, /\[\s*['`][A-Z][\w ,:.']*['`],\s*'(plain|primary)/, `${file}: a button with English words`);
+    assert.doesNotMatch(js, /panel\([\w.]+, ['`][A-Z]/, `${file}: a panel with English words`);
+    assert.doesNotMatch(js, /panel\([\w.]+, [^)]*, (message \|\| )?['`][A-Z]/, `${file}: panel text with English words`);
+    assert.doesNotMatch(js, /textContent\s*=\s*['`][A-Z]/, `${file}: a line with English words`);
+    assert.doesNotMatch(js, /status\(box, ['`][A-Z]/, `${file}: a status line with English words`);
+    assert.doesNotMatch(js, /kit\(\)\.el\('p', '', ['`][A-Z]/, `${file}: a line with English words`);
+    assert.doesNotMatch(js, /intro\(['`][A-Z]/, `${file}: an intro with English words`);
+    assert.match(js, /root\.OrcI18n \? root\.OrcI18n\.t\(key, vars\) : key/);
+    // The note for the shop is still English, so records and reports read the same.
+    assert.match(js, /note: note\('[A-Z]/);
+  }
+});
+
 test('words fall back to English, fill placeholders as text and pick the browser language', () => {
   I18n.add('en', words('en'));
   I18n.add('tr', words('tr'));

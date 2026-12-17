@@ -184,7 +184,7 @@ HOME = f'''
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
   <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is built in and always on. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Why it's free</a>.</p></details>
-  <details class="faq"><summary>What are you working on next?</summary><p>The phone test page already speaks English and Turkish. The touch screen and display tests are translated too. Next: translating the words inside the other tests and the reports, and a lookup connector for your own IMEI service key. We're working on it.</p></details>
+  <details class="faq"><summary>What are you working on next?</summary><p>The phone test page already speaks English and Turkish. The words inside every phone test are translated too. Next: translating the reports and the customer's copy, and a lookup connector for your own IMEI service key. We're working on it.</p></details>
 </div></section>
 
 <section><div class="wrap narrow" style="text-align:center">
@@ -263,7 +263,7 @@ FEATURES = f'''
 <p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Why it's free</a>.</p>
 
 <h2 id="next">What we're working on</h2>
-<p>More phone tests, and translations of the words inside the sound, camera and sensor tests. We're working on it.</p>
+<p>More phone tests, and translations of the reports and the customer's copy. We're working on it.</p>
 
 <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
 </div>

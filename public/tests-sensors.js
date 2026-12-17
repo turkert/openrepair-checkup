@@ -16,6 +16,11 @@
   const NOTE_MAX = 300;
   const note = (...parts) => parts.filter(Boolean).join(' ').slice(0, NOTE_MAX);
 
+  // Words on the screen come from the language files (public/locales/), in the language the
+  // shop picked. Notes sent to the shop stay in English: they go into the shop's record and
+  // its reports, which are in English for now.
+  const t = (key, vars) => (root.OrcI18n ? root.OrcI18n.t(key, vars) : key);
+
   function takeOver(stage) {
     const release = kit().keepAwake();
     stage.classList.add('test-full');
@@ -81,7 +86,8 @@
 
   const MOTION_WAIT_MS = 15000;
   const NO_READINGS_MS = 3000;
-  const SEEN = { none: 'no readings', still: 'waiting for movement', moved: 'seen', odd: 'readings look wrong' };
+  // What each sensor showed so far, as words on the screen: t('motion.state.<key>').
+  const SEEN = Object.freeze(['none', 'still', 'moved', 'odd']);
 
   // iPhone (and newer Chrome) only gives motion readings after the person allows it from a tap.
   // Motion readings are needed; orientation angles are a bonus, so a no there only drops them.
@@ -130,8 +136,8 @@
         }
 
         function intro() {
-          const box = panel(s.stage, 'Motion sensors check', 'Tap Start, then tilt the phone forward and back and turn it left and right, like a steering wheel. Hold it firmly.');
-          buttons(box, [['Start', 'primary', start], ['Stop', 'plain', () => s.finish(null)]]);
+          const box = panel(s.stage, t('motion.title'), t('motion.intro'));
+          buttons(box, [[t('test.start'), 'primary', start], [t('test.stop'), 'plain', () => s.finish(null)]]);
         }
 
         async function start() {
@@ -157,20 +163,21 @@
         function watch() {
           tries += 1;
           started = Date.now();
-          const box = panel(s.stage, 'Tilt and turn the phone');
+          const box = panel(s.stage, t('motion.watch_title'));
           const lines = {
             accelerometer: status(box, ''),
             gyroscope: kit().el('p', '', ''),
             orientation: kit().el('p', '', ''),
           };
           box.append(lines.gyroscope, lines.orientation);
-          buttons(box, [['Stop', 'plain', () => s.finish(null)]]);
+          buttons(box, [[t('test.stop'), 'plain', () => s.finish(null)]]);
           clearInterval(timer);
+          const seen = (k) => t(`motion.state.${SEEN.includes(k) ? k : 'none'}`);
           timer = setInterval(() => {
             const v = stats.verdict();
-            lines.accelerometer.textContent = `Tilt (accelerometer): ${SEEN[v.accelerometer]}`;
-            lines.gyroscope.textContent = `Turn (gyroscope): ${SEEN[v.gyroscope]}`;
-            lines.orientation.textContent = `Angle (orientation): ${SEEN[v.orientation]}`;
+            lines.accelerometer.textContent = t('motion.tilt', { state: seen(v.accelerometer) });
+            lines.gyroscope.textContent = t('motion.turn', { state: seen(v.gyroscope) });
+            lines.orientation.textContent = t('motion.angle', { state: seen(v.orientation) });
             const waited = Date.now() - started;
             if (v.done) { s.finish({ outcome: 'pass', note: passNote(v), detail: detail(v) }); return; }
             if (v.accelerometer === 'odd') {
@@ -187,11 +194,11 @@
 
         function notSeen(v) {
           const missing = ['accelerometer', 'gyroscope', 'orientation'].filter((k) => v[k] === 'still' || (k === 'accelerometer' && v[k] === 'none'));
-          const box = panel(s.stage, 'Not all movement was picked up', `Not seen yet: ${missing.join(', ')}. Tilt and turn the phone further and a little faster, or mark it as a problem.`);
+          const box = panel(s.stage, t('motion.missing_title'), t('motion.missing', { list: missing.map((k) => t(`motion.sensor.${k}`)).join(', ') }));
           buttons(box, [
-            ['Try again', 'primary', watch],
-            ['Mark as a problem', 'plain', () => s.finish({ outcome: 'fail', note: note(`The phone was moved, but these did not respond: ${missing.join(', ')}.`), detail: detail(v) })],
-            ['Stop', 'plain', () => s.finish(null)],
+            [t('test.try_again'), 'primary', watch],
+            [t('test.mark_problem'), 'plain', () => s.finish({ outcome: 'fail', note: note(`The phone was moved, but these did not respond: ${missing.join(', ')}.`), detail: detail(v) })],
+            [t('test.stop'), 'plain', () => s.finish(null)],
           ], true);
         }
 
@@ -220,8 +227,8 @@
         const result = (outcome, text) => ({ outcome, note: note(text), detail: { buzzes: count, answers, plays } });
 
         function intro(message) {
-          const box = panel(s.stage, 'Vibration check', message || 'Hold the phone in your hand. The phone will buzz a few times. Count the buzzes.');
-          buttons(box, [['Buzz', 'primary', buzz], ['Stop', 'plain', () => s.finish(null)]], !!message);
+          const box = panel(s.stage, t('vibration.title'), message || t('vibration.intro'));
+          buttons(box, [[t('vibration.buzz'), 'primary', buzz], [t('test.stop'), 'plain', () => s.finish(null)]], !!message);
         }
 
         function buzz() {
@@ -236,21 +243,21 @@
             s.finish(result('not_supported', 'The browser refused to vibrate the phone for this page. The shop checks the vibration motor at the counter.'));
             return;
           }
-          const box = panel(s.stage, 'Count the buzzes');
-          status(box, 'Buzzing...');
+          const box = panel(s.stage, t('vibration.count_title'));
+          status(box, t('vibration.buzzing'));
           setTimeout(ask, count * (BUZZ_MS + BUZZ_GAP_MS) + 300);
         }
 
         function ask() {
           if (s.ended) return;
-          const box = panel(s.stage, 'How many buzzes did you feel?');
+          const box = panel(s.stage, t('vibration.ask'));
           const list = [];
           for (let n = 1; n <= 6; n++) list.push([String(n), 'plain answer', () => answer(n)]);
           buttons(box, list, true);
           buttons(box, [
-            ['I felt nothing', 'plain', felt0],
-            ['Buzz again', 'plain', buzz],
-            ['Stop', 'plain', () => s.finish(null)],
+            [t('vibration.none'), 'plain', felt0],
+            [t('vibration.again'), 'plain', buzz],
+            [t('test.stop'), 'plain', () => s.finish(null)],
           ], true);
         }
 
@@ -260,14 +267,14 @@
           answers.push(0);
           nothing += 1;
           if (nothing >= 2) { s.finish(result('fail', 'No vibration was felt, also after checking that vibration is on in the phone settings.')); return; }
-          intro('Check that vibration is turned on in the phone\'s sound or haptics settings and that battery saver is off, then try again.');
+          intro(t('vibration.check_settings'));
         }
 
         function answer(n) {
           answers.push(n);
           if (n === count) s.finish(result('pass', `The person felt all ${count} buzzes.`));
           else if (answers.length >= 3) s.finish(result('fail', `The number of buzzes felt did not match three times (last: ${count} sent, ${n} felt). The motor may be weak or cut out.`));
-          else intro(`That did not match: the phone buzzed ${count} times. A new number comes next.`);
+          else intro(t('vibration.mismatch', { n: count }));
         }
 
         intro();
@@ -299,8 +306,8 @@
         const detail = (extra) => ({ level_percent: level, charging_at_start: atStart, ...extra });
 
         function intro() {
-          const box = panel(s.stage, 'Battery and charging check', 'This reads the battery level and checks that the phone starts charging when the charger goes in. Have the charger and cable ready. Battery health and cycle count cannot be read by a web page; the shop reads them in the phone\'s settings.');
-          buttons(box, [['Start', 'primary', start], ['Stop', 'plain', () => s.finish(null)]]);
+          const box = panel(s.stage, t('battery.title'), t('battery.intro'));
+          buttons(box, [[t('test.start'), 'primary', start], [t('test.stop'), 'plain', () => s.finish(null)]]);
         }
 
         async function start() {
@@ -317,14 +324,14 @@
 
         function wait() {
           t0 = Date.now();
-          const box = panel(s.stage, `Battery at ${pct()} percent`, sawUnplugged ? 'Plug in the charger now.' : 'The phone is charging. Unplug the charger, wait a moment, then plug it back in.');
+          const box = panel(s.stage, t('battery.level_title', { n: pct() }), sawUnplugged ? t('battery.plug_in') : t('battery.unplug'));
           const line = status(box, '');
-          buttons(box, [['Skip the charging check', 'plain', () => s.finish(null)]]);
+          buttons(box, [[t('battery.skip'), 'plain', () => s.finish(null)]]);
           clearInterval(timer);
           timer = setInterval(() => {
             const charging = !!battery.charging;
-            if (!charging && !sawUnplugged) { sawUnplugged = true; box.querySelector('p').textContent = 'Unplugged. Now plug the charger back in.'; }
-            line.textContent = charging ? 'Charging' : 'Not charging';
+            if (!charging && !sawUnplugged) { sawUnplugged = true; box.querySelector('p').textContent = t('battery.unplugged'); }
+            line.textContent = charging ? t('battery.charging') : t('battery.not_charging');
             if (charging && sawUnplugged) {
               s.finish({ outcome: 'pass', note: note(`Battery at ${level} percent. The phone started charging when the charger was plugged in.`), detail: detail({ charging_seen: true, seconds: Math.round((Date.now() - t0) / 1000), judged_by: 'browser' }) });
               return;
@@ -336,12 +343,12 @@
         // Near full charge some phones stop reporting the charger, so the person can look at
         // the phone's own charging sign instead.
         function ask() {
-          const box = panel(s.stage, 'The browser did not see the phone start charging', 'Look at the phone\'s own battery sign. Does it show that it is charging?');
+          const box = panel(s.stage, t('battery.ask_title'), t('battery.ask'));
           buttons(box, [
-            ['Yes, it shows charging', 'primary', () => s.finish({ outcome: 'pass', note: note(`Battery at ${level} percent. The browser did not report the charger, but the person saw the phone's charging sign.`), detail: detail({ charging_seen: false, judged_by: 'person' }) })],
-            ['No, it is not charging', 'plain', () => s.finish({ outcome: 'fail', note: note(`Battery at ${level} percent. The phone did not start charging with the charger plugged in. Try a cable and charger known to work before blaming the port.`), detail: detail({ charging_seen: false, judged_by: 'person' }) })],
-            ['Wait longer', 'plain', wait],
-            ['Skip the charging check', 'plain', () => s.finish(null)],
+            [t('battery.yes'), 'primary', () => s.finish({ outcome: 'pass', note: note(`Battery at ${level} percent. The browser did not report the charger, but the person saw the phone's charging sign.`), detail: detail({ charging_seen: false, judged_by: 'person' }) })],
+            [t('battery.no'), 'plain', () => s.finish({ outcome: 'fail', note: note(`Battery at ${level} percent. The phone did not start charging with the charger plugged in. Try a cable and charger known to work before blaming the port.`), detail: detail({ charging_seen: false, judged_by: 'person' }) })],
+            [t('battery.wait'), 'plain', wait],
+            [t('battery.skip'), 'plain', () => s.finish(null)],
           ], true);
         }
 
@@ -368,15 +375,15 @@
         let lastError = '';
 
         function intro(message) {
-          const box = panel(s.stage, 'Location check', message || 'This checks that the phone can find its location. The phone will ask for permission. Where you are is not shown to the shop and not kept; only how accurate the fix was.');
-          buttons(box, [['Find location', 'primary', locate], ['Stop', 'plain', () => s.finish(null)]], !!message);
+          const box = panel(s.stage, t('location.title'), message || t('location.intro'));
+          buttons(box, [[t('location.find'), 'primary', locate], [t('test.stop'), 'plain', () => s.finish(null)]], !!message);
         }
 
         function locate() {
           tries += 1;
           t0 = Date.now();
-          const box = panel(s.stage, 'Finding the location');
-          status(box, 'This can take up to 20 seconds. Near a window is quicker.');
+          const box = panel(s.stage, t('location.finding_title'));
+          status(box, t('location.finding'));
           try {
             nav().geolocation.getCurrentPosition(found, failed, { enableHighAccuracy: true, timeout: FIX_TIMEOUT_MS, maximumAge: 0 });
           } catch (e) {
@@ -408,11 +415,11 @@
             return;
           }
           lastError = code === 3 ? 'timeout' : 'unavailable';
-          const box = panel(s.stage, 'No location found', 'Check that Location is turned on in the phone\'s settings, move near a window, and try again.');
+          const box = panel(s.stage, t('location.none_title'), t('location.none'));
           buttons(box, [
-            ['Try again', 'primary', locate],
-            ['Mark as a problem', 'plain', () => s.finish({ outcome: 'fail', note: note(`The phone could not find its location after ${tries} ${tries === 1 ? 'try' : 'tries'} (${lastError}).`), detail: { error: lastError, tries } })],
-            ['Stop', 'plain', () => s.finish(null)],
+            [t('test.try_again'), 'primary', locate],
+            [t('test.mark_problem'), 'plain', () => s.finish({ outcome: 'fail', note: note(`The phone could not find its location after ${tries} ${tries === 1 ? 'try' : 'tries'} (${lastError}).`), detail: { error: lastError, tries } })],
+            [t('test.stop'), 'plain', () => s.finish(null)],
           ], true);
         }
 
@@ -437,6 +444,7 @@
         let first = '';
         let wifiOff = false;
 
+        // label() goes into the notes for the shop (English); the screen uses t('network.<key>_...').
         const label = (k) => (k === 'wifi' ? 'Wi-Fi' : 'mobile data');
         const other = (k) => (k === 'wifi' ? 'mobile_data' : 'wifi');
         const detail = () => ({ wifi: state.wifi, mobile_data: state.mobile_data, round_trip_ms: times.slice(0, 10), type_reported: reported, local_address: local });
@@ -454,13 +462,13 @@
         // After mobile data was checked with Wi-Fi off, the result still has to reach the shop.
         function done() {
           if (!wifiOff) { s.finish(result()); return; }
-          const box = panel(s.stage, 'Turn Wi-Fi back on', 'Turn Wi-Fi back on so the result reaches the shop, then tap Send result.');
-          buttons(box, [['Send result', 'primary', () => s.finish(result())]], true);
+          const box = panel(s.stage, t('network.wifi_back_title'), t('network.wifi_back'));
+          buttons(box, [[t('network.send'), 'primary', () => s.finish(result())]], true);
         }
 
         async function check() {
-          const box = panel(s.stage, 'Checking the connection');
-          status(box, 'Contacting the shop\'s app...');
+          const box = panel(s.stage, t('network.checking_title'));
+          status(box, t('network.checking'));
           let r = { ok: false, ms: null };
           if (nav().onLine !== false) {
             for (let i = 0; i < 2 && !r.ok; i++) r = await ui.ping();
@@ -472,29 +480,29 @@
         }
 
         function intro() {
-          const box = panel(s.stage, 'Network check', 'This checks that the phone can reach the shop\'s app over Wi-Fi and, if it has a SIM card with data, over mobile data. Only the shop\'s own app is contacted.');
-          buttons(box, [['Check now', 'primary', step1], ['Stop', 'plain', () => s.finish(null)]]);
+          const box = panel(s.stage, t('network.title'), t('network.intro'));
+          buttons(box, [[t('network.check'), 'primary', step1], [t('test.stop'), 'plain', () => s.finish(null)]]);
         }
 
         async function step1() {
           const ok = await check();
           if (ok === null) return;
           if (!ok) {
-            const box = panel(s.stage, 'No connection', 'The phone could not reach the shop\'s app. Check that Wi-Fi or mobile data is on, then try again.');
+            const box = panel(s.stage, t('network.none_title'), t('network.none'));
             buttons(box, [
-              ['Try again', 'primary', step1],
-              ['Mark as a problem', 'plain', () => s.finish({ outcome: 'fail', note: note('The phone could not reach the shop\'s app over any connection.'), detail: { ...detail(), no_connection: true } })],
-              ['Stop', 'plain', () => s.finish(null)],
+              [t('test.try_again'), 'primary', step1],
+              [t('test.mark_problem'), 'plain', () => s.finish({ outcome: 'fail', note: note('The phone could not reach the shop\'s app over any connection.'), detail: { ...detail(), no_connection: true } })],
+              [t('test.stop'), 'plain', () => s.finish(null)],
             ], true);
             return;
           }
           const type = kit().connectionType();
           if (type) { via(type === 'wifi' ? 'wifi' : 'mobile_data'); return; }
-          const box = panel(s.stage, 'Connected', `The phone reached the shop's app in ${times[times.length - 1]} ms. Which connection is the phone using now?`);
+          const box = panel(s.stage, t('network.connected_title'), t('network.connected', { ms: times[times.length - 1] }));
           buttons(box, [
-            ['Wi-Fi', 'plain', () => via('wifi')],
-            ['Mobile data', 'plain', () => via('mobile_data')],
-            ['Not sure', 'plain', done],
+            [t('network.wifi'), 'plain', () => via('wifi')],
+            [t('network.mobile_data'), 'plain', () => via('mobile_data')],
+            [t('network.not_sure'), 'plain', done],
           ], true);
         }
 
@@ -507,17 +515,15 @@
         function offerOther(message) {
           const k = other(first);
           if (k === 'mobile_data' && local) {
-            panel(s.stage, 'Wi-Fi works', 'The shop\'s app is on a local address, so mobile data cannot reach it. Mobile data is not checked.');
+            panel(s.stage, t('network.wifi_works'), t('network.local'));
             setTimeout(done, 1500);
             return;
           }
-          const ask = k === 'mobile_data'
-            ? 'Now check mobile data: turn Wi-Fi off, wait for the mobile data sign at the top of the screen, then tap Check again.'
-            : 'Now check Wi-Fi: join a Wi-Fi network, then tap Check again.';
-          const box = panel(s.stage, `${label(first) === 'Wi-Fi' ? 'Wi-Fi' : 'Mobile data'} works`, message || ask);
+          const ask = t(`network.ask_${k}`);
+          const box = panel(s.stage, t(`network.${first}_works`), message || ask);
           buttons(box, [
-            ['Check again', 'primary', step2],
-            [k === 'mobile_data' ? 'Skip: no SIM card or no data plan' : 'Skip Wi-Fi', 'plain', done],
+            [t('network.check_again'), 'primary', step2],
+            [t(`network.skip_${k}`), 'plain', done],
           ], true);
         }
 
@@ -528,15 +534,15 @@
           if (ok === null) return;
           const type = kit().connectionType();
           if (ok && type && (type === 'wifi' ? 'wifi' : 'mobile_data') !== k) {
-            offerOther(`The phone is still using ${label(first)}. ${k === 'mobile_data' ? 'Turn Wi-Fi off first' : 'Join a Wi-Fi network first'}, then tap Check again.`);
+            offerOther(t(`network.still_${first}`));
             return;
           }
           if (ok) { state[k] = 'works'; done(); return; }
-          const box = panel(s.stage, `No connection over ${label(k)}`, k === 'mobile_data' ? 'Check that mobile data is on and the SIM card has data, then try again.' : 'Check the Wi-Fi password and signal, then try again.');
+          const box = panel(s.stage, t(`network.failed_${k}_title`), t(`network.failed_${k}`));
           buttons(box, [
-            ['Try again', 'primary', step2],
-            [`Mark ${label(k)} as a problem`, 'plain', () => { state[k] = 'failed'; done(); }],
-            ['Skip', 'plain', done],
+            [t('test.try_again'), 'primary', step2],
+            [t(`network.mark_${k}`), 'plain', () => { state[k] = 'failed'; done(); }],
+            [t('test.skip'), 'plain', done],
           ], true);
         }
 

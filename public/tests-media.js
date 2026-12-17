@@ -16,6 +16,11 @@
   const NOTE_MAX = 300;
   const note = (...parts) => parts.filter(Boolean).join(' ').slice(0, NOTE_MAX);
 
+  // Words on the screen come from the language files (public/locales/), in the language the
+  // shop picked. Notes sent to the shop stay in English: they go into the shop's record and
+  // its reports, which are in English for now.
+  const t = (key, vars) => (root.OrcI18n ? root.OrcI18n.t(key, vars) : key);
+
   // A plain panel over the whole page. Gives back the box and a function that undoes it.
   function takeOver(stage, full) {
     const isFull = full ? kit().fullscreen(stage) : false;
@@ -121,28 +126,28 @@
         }
 
         function intro(message) {
-          const box = panel(stage, 'Loudspeaker check', message || 'Turn the volume up and unplug any headphones or Bluetooth speaker. On iPhone, also turn off silent mode. The phone will play a few short beeps. Count them.');
-          buttons(box, [['Play the beeps', 'primary', play], ['Stop', 'plain', () => finish(null)]], !!message);
+          const box = panel(stage, t('speaker.title'), message || t('speaker.intro'));
+          buttons(box, [[t('speaker.play'), 'primary', play], [t('test.stop'), 'plain', () => finish(null)]], !!message);
         }
 
         function listening() {
-          const box = panel(stage, 'Listen and count the beeps');
-          const p = kit().el('p', '', 'Playing...');
+          const box = panel(stage, t('speaker.listen_title'));
+          const p = kit().el('p', '', t('speaker.playing'));
           p.setAttribute('role', 'status');
           box.append(p);
         }
 
         function ask() {
           if (ended) return;
-          const box = panel(stage, 'How many beeps did you hear?');
+          const box = panel(stage, t('speaker.ask'));
           const list = [];
           for (let n = 1; n <= 6; n++) list.push([String(n), 'plain answer', () => answer(n)]);
           buttons(box, list, true);
           buttons(box, [
-            ['I heard nothing', 'plain', () => { answers.push(0); finish(result('fail', 'No sound was heard from the loudspeaker.')); }],
-            ['It crackled or buzzed', 'plain', () => { answers.push(-1); finish(result('fail', 'The loudspeaker played, but the sound crackled or buzzed.')); }],
-            ['Play again', 'plain', play],
-            ['Stop', 'plain', () => finish(null)],
+            [t('speaker.none'), 'plain', () => { answers.push(0); finish(result('fail', 'No sound was heard from the loudspeaker.')); }],
+            [t('speaker.crackle'), 'plain', () => { answers.push(-1); finish(result('fail', 'The loudspeaker played, but the sound crackled or buzzed.')); }],
+            [t('speaker.again'), 'plain', play],
+            [t('test.stop'), 'plain', () => finish(null)],
           ], true);
         }
 
@@ -153,7 +158,7 @@
           } else if (answers.length >= 3) {
             finish(result('fail', `The number of beeps heard did not match three times (last: ${count} played, ${n} heard). The sound may be weak or cut out.`));
           } else {
-            intro(`That did not match: the phone played ${count}. A new number of beeps comes next. Listen closely.`);
+            intro(t('speaker.mismatch', { n: count }));
           }
         }
 
@@ -206,8 +211,8 @@
         }
 
         function intro() {
-          const box = panel(stage, 'Microphone check', 'The phone will ask to use the microphone. Nothing is recorded or kept: the page only measures how loud the sound is, then lets you hear a short test recording on this phone.');
-          buttons(box, [['Allow the microphone', 'primary', start], ['Stop', 'plain', () => finish(null)]]);
+          const box = panel(stage, t('mic.title'), t('mic.intro'));
+          buttons(box, [[t('mic.allow'), 'primary', start], [t('test.stop'), 'plain', () => finish(null)]]);
         }
 
         async function start() {
@@ -233,14 +238,14 @@
           an.fftSize = 2048;
           src.connect(an);
           const buf = new Float32Array(an.fftSize);
-          const box = panel(stage, 'Stay quiet for a moment', 'Measuring the quiet level...');
+          const box = panel(stage, t('mic.quiet_title'), t('mic.quiet'));
           const say = box.lastChild;
           say.setAttribute('role', 'status');
           const meter = kit().el('div', 'test-meter');
           const bar = kit().el('span');
           meter.append(bar);
           box.append(meter);
-          buttons(box, [['Stop', 'plain', () => finish(null)]]);
+          buttons(box, [[t('test.stop'), 'plain', () => finish(null)]]);
           const t0 = Date.now();
           let quietMin = 0;
           let shownAsk = false;
@@ -255,8 +260,8 @@
             if (floor === null) floor = quietMin;
             if (!shownAsk) {
               shownAsk = true;
-              box.firstChild.textContent = 'Now say hello or clap';
-              say.textContent = 'Speak near the bottom of the phone, at a normal voice.';
+              box.firstChild.textContent = t('mic.speak_title');
+              say.textContent = t('mic.speak');
             }
             peak = Math.max(peak, db);
             if (kit().heard(floor, peak)) {
@@ -272,11 +277,11 @@
         }
 
         function notHeard() {
-          const box = panel(stage, 'No clear sound picked up', 'The microphone did not pick up a clear sound. Make sure nothing covers the bottom of the phone and try again, a little louder.');
+          const box = panel(stage, t('mic.not_heard_title'), t('mic.not_heard'));
           buttons(box, [
-            ['Try again', 'primary', listen],
-            ['The microphone does not pick up sound', 'plain', () => finish({ outcome: 'fail', note: note(`The microphone did not pick up a clear sound in ${tries} ${tries === 1 ? 'try' : 'tries'}.`), detail: detail('not_reached') })],
-            ['Stop', 'plain', () => finish(null)],
+            [t('test.try_again'), 'primary', listen],
+            [t('mic.no_sound'), 'plain', () => finish({ outcome: 'fail', note: note(`The microphone did not pick up a clear sound in ${tries} ${tries === 1 ? 'try' : 'tries'}.`), detail: detail('not_reached') })],
+            [t('test.stop'), 'plain', () => finish(null)],
           ], true);
         }
 
@@ -288,10 +293,10 @@
             finish({ outcome: 'pass', note: note(levelOk, 'This browser cannot make a test recording, so how the sound sounds was not checked.'), detail: detail('not_available') });
             return;
           }
-          const box = panel(stage, 'The microphone picks up sound', 'Next, record 3 seconds and listen to it, to hear whether the sound is clear. The recording stays on this phone and is deleted when the test ends.');
+          const box = panel(stage, t('mic.works_title'), t('mic.record_offer'));
           buttons(box, [
-            ['Record 3 seconds', 'primary', record],
-            ['Skip this step', 'plain', () => finish({ outcome: 'pass', note: note(levelOk, 'The test recording was skipped.'), detail: detail('skipped') })],
+            [t('mic.record'), 'primary', record],
+            [t('mic.skip'), 'plain', () => finish({ outcome: 'pass', note: note(levelOk, 'The test recording was skipped.'), detail: detail('skipped') })],
           ], true);
         }
 
@@ -302,7 +307,7 @@
             finish({ outcome: 'pass', note: note('The microphone picked up sound clearly.', 'This browser could not make a test recording.'), detail: detail('not_available') });
             return;
           }
-          const box = panel(stage, 'Recording', 'Say a few words now, like "testing, one, two, three".');
+          const box = panel(stage, t('mic.recording_title'), t('mic.recording'));
           box.lastChild.setAttribute('role', 'status');
           rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
           rec.onstop = () => {
@@ -317,16 +322,16 @@
         }
 
         function listenBack() {
-          const box = panel(stage, 'Listen to the recording', 'Play it and listen. Is your voice clear, without crackling, buzzing or a muffled sound?');
+          const box = panel(stage, t('mic.listen_title'), t('mic.listen'));
           const audio = kit().el('audio');
           audio.controls = true;
           audio.src = playbackUrl;
           box.append(audio);
           buttons(box, [
-            ['Yes, it sounds clear', 'primary', () => finish({ outcome: 'pass', note: note('The microphone picked up sound clearly and the test recording sounded clear.'), detail: detail('clear') })],
-            ['No, it sounds bad', 'plain', () => finish({ outcome: 'fail', note: note('The microphone picks up sound, but the test recording sounded muffled, crackly or distorted.'), detail: detail('problem') })],
-            ['I hear nothing on playback', 'plain', () => finish({ outcome: 'fail', note: note('The microphone level moved, but the test recording played back silent or could not be heard.'), detail: detail('silent') })],
-            ['Stop', 'plain', () => finish(null)],
+            [t('mic.clear'), 'primary', () => finish({ outcome: 'pass', note: note('The microphone picked up sound clearly and the test recording sounded clear.'), detail: detail('clear') })],
+            [t('mic.bad'), 'plain', () => finish({ outcome: 'fail', note: note('The microphone picks up sound, but the test recording sounded muffled, crackly or distorted.'), detail: detail('problem') })],
+            [t('mic.silent'), 'plain', () => finish({ outcome: 'fail', note: note('The microphone level moved, but the test recording played back silent or could not be heard.'), detail: detail('silent') })],
+            [t('test.stop'), 'plain', () => finish(null)],
           ], true);
         }
 
@@ -338,8 +343,9 @@
   // ---- Front and rear cameras: a live preview, then one photo the person judges.
 
   function cameraTest(facing) {
+    // name goes into the notes for the shop (English); side picks the words on the screen.
     const name = facing === 'user' ? 'front camera' : 'rear camera';
-    const Name = facing === 'user' ? 'Front camera' : 'Rear camera';
+    const side = facing === 'user' ? 'front' : 'rear';
     const extra = facing === 'environment' ? 'On a phone with several rear lenses, the browser picks one of them. The other lenses are checked by hand.' : '';
     return {
       supported() { return kit().mediaReason() || true; },
@@ -369,8 +375,8 @@
           }
 
           function intro() {
-            const box = panel(stage, `${Name} check`, `The phone will ask to use the camera. You will see a live picture, then take one photo and say whether it is sharp. The photo stays on this phone and is deleted when the test ends.`);
-            buttons(box, [['Start the camera', 'primary', start], ['Stop', 'plain', () => finish(null)]]);
+            const box = panel(stage, t(`camera.${side}_title`), t('camera.intro'));
+            buttons(box, [[t('camera.start'), 'primary', start], [t('test.stop'), 'plain', () => finish(null)]]);
           }
 
           async function open(exact) {
@@ -409,14 +415,14 @@
             if (p && typeof p.catch === 'function') p.catch(() => {});
             const box = kit().el('div', 'test-panel test-bottom');
             const text = confirmed
-              ? `Point the ${name} at something with small text about 30 cm away, then take a photo.`
-              : `The browser could not say which camera this is. Check that the picture comes from the ${name}, then take a photo.`;
+              ? t(`camera.${side}_point`)
+              : t(`camera.${side}_unsure`);
             box.append(kit().el('p', '', text));
             stage.append(video, box);
             buttons(box, [
-              ['Take a photo', 'primary', () => shoot(video)],
-              ['No picture, or it is black', 'plain', () => finish({ outcome: 'fail', note: note(`The ${name} opened but showed no picture.`, extra), detail: detail('no_picture') })],
-              ['Stop', 'plain', () => finish(null)],
+              [t('camera.shoot'), 'primary', () => shoot(video)],
+              [t('camera.black'), 'plain', () => finish({ outcome: 'fail', note: note(`The ${name} opened but showed no picture.`, extra), detail: detail('no_picture') })],
+              [t('test.stop'), 'plain', () => finish(null)],
             ], shots > 0);
           }
 
@@ -439,7 +445,7 @@
           }
 
           function judge(canvas) {
-            const box = panel(stage, 'Is the photo sharp and clean?', 'Look for blur, spots, dark patches, lines, a pink or green tint, or a cracked lens.');
+            const box = panel(stage, t('camera.judge_title'), t('camera.judge'));
             box.append(canvas);
             const sure = confirmed ? '' : `The browser could not confirm it opened the ${name}; the person checked the picture came from it.`;
             // Sending the photo is the customer's choice, and the box starts unticked.
@@ -448,7 +454,7 @@
             tick.type = 'checkbox';
             tick.name = 'send-photo';
             tick.checked = false;
-            share.append(tick, ' Also send this photo to the shop with the result');
+            share.append(tick, ` ${t('camera.send_photo')}`);
             box.append(share);
             const answer = async (outcome, text, judged) => {
               const d = detail(judged);
@@ -460,10 +466,10 @@
               finish(r);
             };
             buttons(box, [
-              ['Yes, it looks good', 'primary', () => answer('pass', `The ${name} works and the photo looked sharp and clean.`, 'good')],
-              ['No, I see a problem', 'plain', () => answer('fail', `The ${name} works, but the photo showed a problem (blur, spots, patches or tint).`, 'problem')],
-              ['Take it again', 'plain', retake],
-              ['Stop', 'plain', () => finish(null)],
+              [t('camera.good'), 'primary', () => answer('pass', `The ${name} works and the photo looked sharp and clean.`, 'good')],
+              [t('camera.problem'), 'plain', () => answer('fail', `The ${name} works, but the photo showed a problem (blur, spots, patches or tint).`, 'problem')],
+              [t('camera.again'), 'plain', retake],
+              [t('test.stop'), 'plain', () => finish(null)],
             ], true);
           }
 
