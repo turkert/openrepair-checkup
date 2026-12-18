@@ -276,7 +276,7 @@ test('the schedule, the routes and the docs are in place', () => {
   assert.match(appJs, /\['export', 'Export', 'manager'\]/);
   assert.match(appJs, /data-action="run-retention"/);
   assert.match(read('public/photos.js'), /Photo removed/);
-  assert.match(read('public/report.js'), /P\.removedBox\(\)/);
+  assert.match(read('public/report.js'), /removedBox\(t\('report\.photo_removed'\), t\('report\.photo_removed_label'\)\)/);
   assert.match(read('docs/PRODUCT.md'), /Data export/);
   assert.match(read('AGENTS.md'), /src\/exports\.js/);
   assert.match(read('CHANGELOG.md'), /Export page/);

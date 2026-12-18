@@ -95,6 +95,8 @@ test('the report page draws the box before the signature, escaped, and keeps it 
   const context = { window: {}, document: { getElementById: () => ({ innerHTML: '' }) }, location: { pathname: '/report.html', search: '' }, URLSearchParams, Number, String, Date };
   context.window = context;
   vm.createContext(context);
+  vm.runInContext(read('public/i18n.js'), context);
+  vm.runInContext(read('public/locales/en.js'), context);
   vm.runInContext(js, context);
   const evil = '<img src=x onerror=alert(1)>';
   const html = context.OrcReport.cannotCheckHtml({ by_hand: { labels: [evil], more: 2 }, not_checked: { labels: [], more: 0 }, never: [...NEVER] });

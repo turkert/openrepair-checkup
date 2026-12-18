@@ -15,6 +15,11 @@ const NEVER = Object.freeze([
   'Faults that come and go, or show only under load, heat or after some time.',
 ]);
 
+// A fixed id for each line, in the same order, so a report can show the line in the
+// customer's language (public/locales, keys report.never.<id>). The English text stays in
+// the data for the API, webhooks and MCP.
+const NEVER_IDS = Object.freeze(['parts', 'battery', 'blacklist', 'lock', 'inside', 'intermittent']);
+
 const LIMIT = 60; // labels listed per group; the rest are counted
 
 function group(list) {
@@ -28,7 +33,8 @@ function cannotCheck(items = []) {
     by_hand: group(items.filter((i) => i.kind !== 'web' && answered(i))),
     not_checked: group(items.filter((i) => !answered(i))),
     never: [...NEVER],
+    never_ids: [...NEVER_IDS],
   };
 }
 
-module.exports = { NEVER, cannotCheck };
+module.exports = { NEVER, NEVER_IDS, cannotCheck };

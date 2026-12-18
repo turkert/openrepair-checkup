@@ -24,12 +24,16 @@
     .map(([key, label], i) => ({ key, label, x: [1 / 6, 1 / 2, 5 / 6][i % 3], y: [1 / 6, 1 / 2, 5 / 6][Math.floor(i / 3)] }));
   const third = (v) => Math.min(2, Math.max(0, Math.floor(Number(v) * 3)));
   // The area a mark falls in, in words, for lists and screen readers.
-  const areaLabel = (m) => AREAS[third(m.y) * 3 + third(m.x)].label.toLowerCase();
+  const areaOf = (m) => AREAS[third(m.y) * 3 + third(m.x)];
+  const areaLabel = (m) => areaOf(m).label.toLowerCase();
+  // The area's key ("top-left"), so a report can name it in the customer's language.
+  const areaKey = (m) => areaOf(m).key;
   const sideLabel = (m) => (m.side === 'front' ? 'front' : 'back');
   const markText = (m) => `${kindLabel(m.kind)}, ${sideLabel(m)}, ${areaLabel(m)}${m.note ? `: ${m.note}` : ''}`;
 
   // A photo whose bytes were removed under the shop's keep-photos rule. Its record stays.
-  const removedBox = () => '<span class="photo-removed" role="img" aria-label="Photo removed under the keep-photos rule">Photo removed</span>';
+  // A report in another language passes its own words; the staff screen uses the English ones.
+  const removedBox = (text = 'Photo removed', label = 'Photo removed under the keep-photos rule') => `<span class="photo-removed" role="img" aria-label="${esc(label)}">${esc(text)}</span>`;
 
   function slotLabel(slot, items) {
     const own = SLOTS.find((s) => s[0] === slot);
@@ -85,12 +89,13 @@
   }
 
   // A plain outline of a phone, 100 by 200 units. Marks are drawn on top, numbered.
-  function outlineSvg(side, marks, open) {
+  // words (optional, from a report in another language): { caption, label } for this side.
+  function outlineSvg(side, marks, open, words) {
     const camera = side === 'back' ? '<rect class="outline-detail" x="12" y="12" width="26" height="26" rx="6"/>' : '<rect class="outline-detail" x="38" y="9" width="24" height="4" rx="2"/>';
     const dots = marks.map((m, i) => (m.side === side ? `<g class="mark mark-${esc(m.kind)}"><circle cx="${(m.x * 100).toFixed(1)}" cy="${(m.y * 200).toFixed(1)}" r="5"/><text x="${(m.x * 100).toFixed(1)}" y="${(m.y * 200 + 2.5).toFixed(1)}">${i + 1}</text></g>` : '')).join('');
     const count = marks.filter((m) => m.side === side).length;
-    return `<figure class="outline"><svg viewBox="0 0 100 200" role="img" aria-label="${side === 'front' ? 'Front' : 'Back'} of the device with ${count} damage mark${count === 1 ? '' : 's'}, listed below" data-side="${side}"${open ? ' data-tap' : ''}>
-      <rect class="outline-body" x="2" y="2" width="96" height="196" rx="14"/>${camera}${dots}</svg><figcaption>${side === 'front' ? 'Front' : 'Back'}</figcaption></figure>`;
+    return `<figure class="outline"><svg viewBox="0 0 100 200" role="img" aria-label="${words ? esc(words.label) : `${side === 'front' ? 'Front' : 'Back'} of the device with ${count} damage mark${count === 1 ? '' : 's'}, listed below`}" data-side="${side}"${open ? ' data-tap' : ''}>
+      <rect class="outline-body" x="2" y="2" width="96" height="196" rx="14"/>${camera}${dots}</svg><figcaption>${words ? esc(words.caption) : side === 'front' ? 'Front' : 'Back'}</figcaption></figure>`;
   }
 
   function html(c, open) {
@@ -192,5 +197,5 @@
     }
   }
 
-  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, areaLabel, markText, outlineSvg, removedBox, SLOTS, KINDS, AREAS, MAX_EDGE };
+  root.OrcPhotos = { mount, shrink, slotLabel, kindLabel, areaLabel, areaKey, markText, outlineSvg, removedBox, SLOTS, KINDS, AREAS, MAX_EDGE };
 })(typeof window !== 'undefined' ? window : globalThis);

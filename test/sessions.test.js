@@ -367,5 +367,6 @@ test('the phone page and staff screen say when a test was run at home', () => {
   assert.match(app, /at home, before drop-off/);
   assert.doesNotMatch(app, /sms:|mailto:|wa\.me/, 'staff sends the link with their own app; we build no messaging links');
   const report = fs.readFileSync(path.join(ROOT, 'public', 'report.js'), 'utf8');
-  assert.match(report, /at home before drop-off/);
+  assert.match(report, /'report\.source_remote'/);
+  assert.match(require('../public/locales/en.js')['report.source_remote'], /at home before drop-off/);
 });

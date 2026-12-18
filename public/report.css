@@ -78,3 +78,7 @@ section.parts-panel ul { padding-left: 1.25rem; }
 .report-limits h2 { margin-top: .25rem; }
 .report-limits p, .report-limits li { font-size: .92rem; }
 .report-limits ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; }
+
+/* The Report language box on the staff copy (never printed: it sits in .report-tools). */
+.report-language { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; }
+.report-language select { min-height: 2.75rem; }

@@ -1,6 +1,6 @@
 # Translations
 
-The pages your customers see can be shown in another language. Today that is the phone test page, including the words inside every test; the reports, the customer's copy behind a share link and the staff app are still in English. We're working on it.
+The pages your customers see can be shown in another language. Today that is the phone test page, including the words inside every test, and the reports, including the customer's copy behind a share link. The staff app is still in English. We're working on it.
 
 ## Choosing the language
 
@@ -16,7 +16,11 @@ Test names and help text come from your own templates, so write them in the lang
 
 On the phone test page: the intro, the note on what each test asks for and sends, the state of each test, the Start, Finish and hand back buttons, the connection and sending messages, the end messages and the time the link stops working (shown the local way). Inside every test (touch screen, display, loudspeaker, microphone, front and rear cameras, motion sensors, vibration, battery and charging, location and network): every instruction, question, counter and button, the colour names and the sensor names.
 
-The note each test sends to the shop stays in English, because it goes into your record and your reports, which are in English for now.
+On the reports (the intake report, the before and after report and the customer's copy behind a share link): every heading, column name, result, change, damage mark, photo name, signature line, history action, the "What this check cannot prove" box, the QR caption and the share link note. Dates and times are shown the local way for the language.
+
+The customer's copy behind a share link follows Language for customers. The staff copy of a report opens in it too, and has a **Report language** box at the top so you can print one copy in another language for one customer. The box is not printed and the choice is not stored: the next report opens in your setting again.
+
+What your shop wrote stays exactly as written: item names and help text from your templates, notes, the terms text, the report footer, staff explanations at pickup, and the names of what a phone test measured. The note each test sends to the shop stays in English too, because it is part of your record.
 
 Still in English: the reason a browser gives when a test is not possible on a phone, and error messages from the app. We're working on it.
 
@@ -24,7 +28,7 @@ Still in English: the reason a browser gives when a test is not possible on a ph
 
 1. Copy `public/locales/en.js` to `public/locales/<code>.js`, where `<code>` is the language code, for example `de` or `es`.
 2. Change `OrcI18n.add('en', words)` at the end to your code, and translate every value. Keep each key as it is and keep every `{placeholder}` word in your sentence, in the place it belongs in your language.
-3. Add the code to `CUSTOMER_LANGUAGES` in `src/services.js`, add a `<script src="/locales/<code>.js"></script>` line to `public/test.html` after the other language files, and add the name to the language list in `public/app.js`.
+3. Add the code to `CUSTOMER_LANGUAGES` in `src/services.js`, add a `<script src="/locales/<code>.js"></script>` line to `public/test.html`, `public/report.html` and `public/share.html` after the other language files, and give the file a `lang.name` word with the language's own name (it shows in the Report language box), and add the name to the language list in `public/app.js`.
 4. Run `npm test`. The tests check that the new file has every English key, no extra keys, the same placeholders, and no links, markup, long dashes or emojis.
 
 Keys ending in `_one` and `_other` are counted words: `_one` is used for 1 and `_other` for any other number, which goes in `{n}`.

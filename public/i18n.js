@@ -39,7 +39,10 @@
   // Counted words: key_one for 1, key_other for anything else.
   const tn = (key, n, vars) => t(`${key}_${n === 1 ? 'one' : 'other'}`, { n, ...(vars || {}) });
 
-  const api = { add, pick, use, t, tn, lang: () => current, languages: () => Object.keys(LANGS) };
+  // The language's own name for itself ("English", "Türkçe"), from its file.
+  const name = (code) => (has(code) && LANGS[code]['lang.name']) || code;
+
+  const api = { add, pick, use, t, tn, name, lang: () => current, languages: () => Object.keys(LANGS) };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OrcI18n = api;
 })(typeof window !== 'undefined' ? window : this);

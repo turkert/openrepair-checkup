@@ -106,7 +106,7 @@ test('the shared page and its data need no login, are never cached, indexed or s
   }
   assert.match(html, /<meta name="robots" content="noindex/);
   assert.doesNotMatch(html, /parts\.js/, 'the customer page never loads the parts script');
-  assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]), ['/qr.js', '/photos.js', '/signature.js', '/report.js']);
+  assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]), ['/qr.js', '/photos.js', '/signature.js', '/i18n.js', '/locales/en.js', '/locales/tr.js', '/report.js']);
 });
 
 test('the customer copy has no supplier links, no parts panel, no phone number and a masked IMEI', async () => {
@@ -255,7 +255,7 @@ test('the shared report page draws the customer copy: escaped, no parts panel, n
   };
   context.window = context;
   vm.createContext(context);
-  for (const f of ['photos.js', 'signature.js', 'report.js']) vm.runInContext(read(`public/${f}`), context, { filename: f });
+  for (const f of ['photos.js', 'signature.js', 'i18n.js', 'locales/en.js', 'report.js']) vm.runInContext(read(`public/${f}`), context, { filename: f });
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(asked.map((a) => a[0]), [`/api/r/${code}`]);
   assert.equal(asked[0][1].credentials, 'omit');

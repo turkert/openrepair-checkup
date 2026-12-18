@@ -304,7 +304,7 @@ test('the before and after page escapes every text, shows the flags and draws no
   };
   context.window = context;
   vm.createContext(context);
-  for (const f of ['parts.js', 'photos.js', 'signature.js', 'report.js']) vm.runInContext(read(`public/${f}`), context, { filename: f });
+  for (const f of ['parts.js', 'photos.js', 'signature.js', 'i18n.js', 'locales/en.js', 'report.js']) vm.runInContext(read(`public/${f}`), context, { filename: f });
   await new Promise((r) => setImmediate(r));
   const page = box.innerHTML;
   assert.match(page, /Device check before and after the repair/);

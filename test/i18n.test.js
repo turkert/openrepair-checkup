@@ -171,3 +171,143 @@ test('the shop picks the customer language; the phone page is told it', async ()
     assert.match(r.headers.get('content-type') || '', /javascript/, f);
   }
 });
+
+// ---- translations part 3: the reports and the customer's copy behind a share link
+
+test('the report page asks only for words that exist and holds no English sentences of its own', () => {
+  const js = read('public/report.js');
+  const en = words('en');
+  const has = (k) => Object.prototype.hasOwnProperty.call(en, k);
+  const used = [...js.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]);
+  assert.ok(used.length >= 60);
+  for (const k of used) assert.ok(has(k), `report.js asks for ${k}`);
+  for (const k of [...js.matchAll(/\btn\('([\w.]+)'/g)].map((m) => m[1])) for (const end of ['one', 'other']) assert.ok(has(`${k}_${end}`), `report.js counts ${k}_${end}`);
+  // Words built from a fixed list in the code: every one has its key.
+  for (const o of ['pass', 'fail', 'not_tested', 'not_supported']) assert.ok(has(`report.outcome.${o}`));
+  for (const a of ['completed', 'reopened', 'signed', 'note']) assert.ok(has(`report.action.${a}`));
+  for (const c of ['same', 'better', 'flagged', 'changed']) assert.ok(has(`report.change.${c}`));
+  for (const side of ['front', 'back']) for (const end of ['one', 'other']) assert.ok(has(`report.outline_${side}_${end}`));
+  for (const side of ['front', 'back']) assert.ok(has(`mark.side.${side}`) && has(`mark.side_title.${side}`));
+  // The marks and photo names come from public/photos.js: every kind, area and slot has a word.
+  const window = {};
+  require('node:vm').runInNewContext(read('public/photos.js'), { window });
+  const P = window.OrcPhotos;
+  for (const [k] of P.KINDS) assert.ok(has(`mark.kind.${k}`), `mark.kind.${k}`);
+  for (const a of P.AREAS) assert.ok(has(`mark.area.${a.key.replace('-', '_')}`), `mark.area.${a.key}`);
+  for (const [k] of P.SLOTS) assert.ok(has(`report.slot.${k}`), `report.slot.${k}`);
+  // Quoted text and the text between tags is keys, markup or code words, never a sentence.
+  const code = js.replace(/^\s*\/\/.*$/gm, '');
+  for (const m of code.matchAll(/'([^'\n]*)'/g)) assert.doesNotMatch(m[1], /^[A-Z][a-z]+ [a-z]+ [a-z]+/, `report.js has the sentence '${m[1]}'`);
+  for (const m of code.matchAll(/>([^<>$`{}'"()=\n]+)</g)) assert.doesNotMatch(m[1].trim(), /[A-Za-z]{3,}/, `report.js has the words '${m[1]}' in its markup`);
+});
+
+test('the fixed "cannot prove" lines have an id each, and the English words match the data', () => {
+  const { NEVER, NEVER_IDS, cannotCheck } = require('../src/cannot-check');
+  assert.equal(NEVER_IDS.length, NEVER.length);
+  assert.equal(new Set(NEVER_IDS).size, NEVER_IDS.length);
+  const en = words('en');
+  NEVER_IDS.forEach((id, i) => assert.equal(en[`report.never.${id}`], NEVER[i], `report.never.${id} says the same as the data`));
+  assert.deepEqual(cannotCheck([]).never_ids, [...NEVER_IDS]);
+});
+
+// Runs the report page with a tiny stand-in for the DOM, in the language the shop picked.
+function drawReport(report, pathname, asked = []) {
+  const nodes = {};
+  const el = (name) => (nodes[name] = nodes[name] || { innerHTML: '', textContent: '', value: '', listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; }, focus() {}, querySelector: (s) => el(s) });
+  const box = el('report');
+  box.querySelector = (s) => (s === '[data-action="language"]' && !/data-action="language"/.test(box.innerHTML) ? null : el(s));
+  const html = { lang: 'en' };
+  const context = {
+    URLSearchParams, Number, Date, Intl, JSON, String, Object, Array, Math,
+    location: { search: '?id=7', pathname, origin: 'https://shop.example' },
+    document: { getElementById: () => box, title: '', documentElement: html },
+    fetch: async () => ({ status: 200, ok: true, json: async () => report }),
+    navigator: { languages: asked },
+    print() {},
+  };
+  context.window = context;
+  require('node:vm').createContext(context);
+  for (const f of ['photos.js', 'signature.js', 'i18n.js', 'locales/en.js', 'locales/tr.js', 'report.js']) require('node:vm').runInContext(read(`public/${f}`), context, { filename: f });
+  return { box, el, html, context };
+}
+
+function sampleReport(language) {
+  const { cannotCheck } = require('../src/cannot-check');
+  const evil = '<img src=x onerror=alert(1)>';
+  const items = [
+    { key: 'touch', label: `Dokunmatik ${evil}`, kind: 'web', required: true, unit: '', outcome: 'fail', value: null, note: `left edge dead ${evil}`, source: 'device', remote: true, updated_by: '', detail: { missed: 3, ok: false } },
+    { key: 'face', label: 'Face ID', kind: 'manual', required: false, unit: '', outcome: 'pass', value: null, note: '', source: 'staff', updated_by: 'Ali', detail: null },
+  ];
+  return {
+    kind: 'intake', generated_at: '2026-12-18T10:00:00.000Z',
+    shop: { name: `Fix ${evil}`, phone: '', email: '', address: '', timezone: 'Europe/Istanbul', language, footer: 'Our own footer words' },
+    checkup: {
+      id: 7, stage: 'intake', status: 'completed', brand: 'Apple', model: 'iPhone 13', imei_serial: '****1234', ticket_ref: '', customer_name: 'Ayse',
+      template: { id: 1, name: 'Phone', version: 2 }, created_by: 'Ali', created_at: '2026-12-18 09:00:00', completed_at: '2026-12-18 09:30:00',
+      summary: { pass: 1, fail: 1, not_tested: 0, not_supported: 0, no_answer: 0 },
+      damage_marks: [{ side: 'back', x: 0.1, y: 0.9, kind: 'crack', note: '' }], photos: [], items,
+    },
+    signature: null, history: [{ id: 1, action: 'completed', detail: '', actor: 'Ali', created_at: '2026-12-18T09:30:00.000Z' }],
+    parts_needed: null, cannot_check: cannotCheck(items), share: { photos: false, expires_at: '2027-01-17T10:00:00.000Z' },
+  };
+}
+const settle = () => new Promise((r) => setImmediate(r));
+
+test('the customer copy follows the shop language; the shop\'s own words stay as written and escaped', async () => {
+  const code = 'A'.repeat(32);
+  const tr = drawReport(sampleReport('tr'), `/r/${code}`);
+  await settle();
+  let page = tr.box.innerHTML;
+  assert.equal(tr.html.lang, 'tr');
+  for (const w of ['Teslim alırken cihaz kontrolü', 'Bu kontrolün kanıtlayamadıkları', 'Geçmedi', 'Müşterinin telefonu, teslimden önce evde', 'Çatlak, arka, sol alt', 'Henüz imzalanmadı.', 'Etkinleştirme Kilidi', '1 geçti, 1 geçmedi', 'Tamamlandı', 'kimseyle paylaşmayın'.replace('k', 'K')]) assert.ok(page.includes(w), `Turkish page shows ${w}`);
+  for (const w of ['Device check at drop-off', 'What this check cannot prove', 'Not signed yet', 'Back to the app']) assert.ok(!page.includes(w), `no English ${w}`);
+  // The shop's words: item names, notes, the footer and the measurement names stay as written.
+  assert.ok(page.includes('Dokunmatik &lt;img') && page.includes('left edge dead &lt;img') && page.includes('Our own footer words') && page.includes('missed: 3'));
+  assert.ok(page.includes('ok: hayır'), 'yes and no are words of the page');
+  assert.doesNotMatch(page, /<img src=x/);
+  assert.doesNotMatch(page, /data-action="language"/, 'the customer copy has no language box');
+  assert.match(tr.context.document.title, /^Kontrol 7 raporu$/);
+
+  const en = drawReport(sampleReport('en'), `/r/${code}`, ['tr-TR']);
+  await settle();
+  page = en.box.innerHTML;
+  assert.equal(en.html.lang, 'en', 'English stays English even when the phone asks for Turkish');
+  for (const w of ['Device check at drop-off', 'What this check cannot prove', 'Crack, back, bottom left', "Customer's phone, at home before drop-off", 'Whether Activation Lock or another account lock is on.']) assert.ok(page.includes(w.replace(/'/g, '&#39;')), `English page shows ${w}`);
+
+  const auto = drawReport(sampleReport('auto'), `/r/${code}`, ['tr-TR', 'en']);
+  await settle();
+  assert.equal(auto.html.lang, 'tr', 'auto follows the phone');
+  const autoDe = drawReport(sampleReport('auto'), `/r/${code}`, ['de-DE']);
+  await settle();
+  assert.equal(autoDe.html.lang, 'en', 'auto falls back to English');
+});
+
+test('the staff copy has a Report language box that redraws the page and is never printed', async () => {
+  const staff = drawReport(sampleReport('en'), '/report.html');
+  await settle();
+  const page = staff.box.innerHTML;
+  assert.match(page, /<div class="report-tools no-print">[\s\S]*<select data-action="language"><option value="en" selected>English<\/option><option value="tr">Türkçe<\/option><\/select>/);
+  const pick = staff.el('[data-action="language"]');
+  assert.equal(typeof pick.listeners.change, 'function');
+  pick.value = 'tr';
+  pick.listeners.change();
+  assert.equal(staff.html.lang, 'tr');
+  assert.match(staff.box.innerHTML, /Teslim alırken cihaz kontrolü/);
+  assert.match(staff.box.innerHTML, /<option value="tr" selected>Türkçe<\/option>/);
+  assert.match(staff.box.innerHTML, /Uygulamaya dön/);
+  // Nothing is kept: the next report opens in the shop's language again.
+  const again = drawReport(sampleReport('en'), '/report.html');
+  await settle();
+  assert.equal(again.html.lang, 'en');
+  assert.doesNotMatch(read('public/report.js'), /localStorage|sessionStorage|document\.cookie/);
+});
+
+test('both report pages load the language files before report.js; the customer page still loads no parts script', () => {
+  for (const f of ['public/report.html', 'public/share.html']) {
+    const order = [...read(f).matchAll(/<script src="\/([^"]+)"><\/script>/g)].map((m) => m[1]);
+    const at = (x) => order.indexOf(x);
+    assert.ok(at('i18n.js') >= 0 && at('i18n.js') < at('locales/en.js'), `${f}: i18n.js first`);
+    for (const code of CUSTOMER_LANGUAGES) assert.ok(at(`locales/${code}.js`) > at('i18n.js') && at(`locales/${code}.js`) < at('report.js'), `${f}: locales/${code}.js before report.js`);
+  }
+  assert.doesNotMatch(read('public/share.html'), /parts\.js/);
+});

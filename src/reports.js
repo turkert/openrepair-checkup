@@ -23,7 +23,9 @@ function shopDetails() {
   const settings = getSettings();
   const shop = {};
   for (const k of SHOP_FIELDS) shop[k.replace(/^shop_/, '')] = settings[k];
-  return { ...shop, ...B.look(settings) };
+  // language: the shop's Language for customers setting (en, tr or auto). The report page
+  // shows its own words in it; the shop's own words (item names, notes, terms) stay as written.
+  return { ...shop, ...B.look(settings), language: settings.customer_language };
 }
 
 // One checkup as the report shows it. The results carry no links.

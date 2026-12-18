@@ -49,7 +49,7 @@ test('damage marks can be added without a pointer', () => {
   assert.match(src, /aria-label="Remove mark \$\{i \+ 1\}/);
   assert.match(read('public/app.js'), /target\.focus\(\)/);
   // The report lists marks with their area too.
-  assert.match(read('public/report.js'), /P\.markText\(m\)/);
+  assert.match(read('public/report.js'), /esc\(markText\(m\)\)/); // the report names marks in its own language (mark.* words)
 });
 
 test('the staff app has a skip link and moves focus to the new section', () => {
