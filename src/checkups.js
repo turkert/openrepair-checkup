@@ -104,7 +104,7 @@ function get(id) {
   const items = tpl.items.map((it) => {
     const r = results.get(it.key);
     const out = {
-      key: it.key, label: it.label, kind: it.kind, web_test: it.web_test, required: it.required, help: it.help, unit: it.unit,
+      key: it.key, label: it.label, kind: it.kind, web_test: it.web_test, required: it.required, help: it.help, unit: it.unit, ...T.answerWordsOf(it),
       part_category: partCategoryOf(it),
       outcome: r ? r.outcome : null,
       value: r && r.value !== null && r.value !== undefined ? Number(r.value) : null,

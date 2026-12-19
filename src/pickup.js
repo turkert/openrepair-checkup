@@ -12,6 +12,7 @@
 // why. Staff can always write one, so a shop is never stuck.
 const db = require('./db');
 const C = require('./checkups');
+const T = require('./templates');
 const W = require('./webhooks');
 const { AppError } = require('./services');
 
@@ -46,7 +47,8 @@ function changeOf(a, b) {
   return 'same';
 }
 
-const answer = (i) => ({ outcome: i.outcome, value: i.value, note: i.note, source: i.source, updated_by: i.updated_by, remote: !!i.remote });
+// An answer carries its item's own words for pass and fail, when it has them.
+const answer = (i) => ({ outcome: i.outcome, value: i.value, note: i.note, source: i.source, updated_by: i.updated_by, remote: !!i.remote, ...T.answerWordsOf(i) });
 
 function explanations(pickupId) {
   return db.all('SELECT item_key, text, written_by, written_at FROM pickup_explanations WHERE checkup_id = ? ORDER BY item_key', pickupId);

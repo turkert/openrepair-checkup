@@ -9,6 +9,7 @@
 //
 // Nothing here changes the checkup: reading a report is allowed before and after signing.
 const C = require('./checkups');
+const T = require('./templates');
 const G = require('./signatures');
 const K = require('./pickup');
 const B = require('./branding');
@@ -38,7 +39,7 @@ function checkupPart(c) {
     template: c.template, created_by: c.created_by, created_at: c.created_at, completed_at: c.completed_at,
     summary: c.summary, damage_marks: c.damage_marks,
     photos: c.photos.map((p) => ({ id: p.id, slot: p.slot, source: p.source, width: p.width, height: p.height, created_by: p.created_by, created_at: p.created_at, purged: !!p.purged, purged_at: p.purged_at || null })),
-    items: c.items.map((i) => ({ key: i.key, label: i.label, kind: i.kind, required: i.required, unit: i.unit, outcome: i.outcome, value: i.value, note: i.note, source: i.source, updated_by: i.updated_by, detail: i.detail, remote: i.remote })),
+    items: c.items.map((i) => ({ key: i.key, label: i.label, kind: i.kind, required: i.required, unit: i.unit, ...T.answerWordsOf(i), outcome: i.outcome, value: i.value, note: i.note, source: i.source, updated_by: i.updated_by, detail: i.detail, remote: i.remote })),
   };
 }
 

@@ -96,7 +96,7 @@ tool('shop_info', 'Shop info', 'The shop name, app version, the active test temp
 tool('list_templates', 'List test templates', 'The test templates the shop has, with their current version and item count.',
   obj({ include_switched_off: { type: 'boolean', description: 'Also list templates that are switched off' } }), READ,
   (a) => T.list({ includeInactive: a.include_switched_off === true }));
-tool('get_template', 'Get a test template', 'A template with its items: key, label, kind (manual, value or web, where web is a test that runs on the phone), whether it is required, and its part category.',
+tool('get_template', 'Get a test template', 'A template with its items: key, label, kind (manual, value or web, where web is a test that runs on the phone), whether it is required, its part category, and for a check by hand its own words for pass and fail (pass_word, fail_word) when it has them. Results are always recorded as pass or fail.',
   obj({ template_id: int('Template id') }, ['template_id']), READ,
   (a) => T.get(a.template_id));
 

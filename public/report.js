@@ -47,7 +47,9 @@
   const backLink = () => (shareCode ? '' : ` <a class="plain-link" href="/">${esc(t('report.back'))}</a>`);
   const noPhotos = () => t(shareCode ? 'report.no_photos_link' : 'report.no_photos');
   const OUTCOMES = ['pass', 'fail', 'not_tested', 'not_supported'];
-  const outcomeText = (o) => (o ? (OUTCOMES.includes(o) ? t(`report.outcome.${o}`) : o) : t('report.no_answer'));
+  // The shop's own words for pass and fail on an item are shown as written, never translated.
+  const ownWord = (o, i) => (i && i.pass_word && i.fail_word && (o === 'pass' || o === 'fail') ? i[`${o}_word`] : '');
+  const outcomeText = (o, i) => (o ? (ownWord(o, i) || (OUTCOMES.includes(o) ? t(`report.outcome.${o}`) : o)) : t('report.no_answer'));
   const ACTIONS = ['completed', 'reopened', 'signed', 'note'];
   const actionText = (a) => (ACTIONS.includes(a) ? t(`report.action.${a}`) : a);
 
@@ -118,7 +120,7 @@
         const notes = [value, i.note, detailText(i.detail)].filter(Boolean);
         return `<tr class="${i.outcome ? `is-${esc(i.outcome)}` : 'is-none'}" data-item="${esc(i.key)}">
           <td>${esc(i.label)}${optional(i)}</td>
-          <td><strong>${esc(outcomeText(i.outcome))}</strong></td>
+          <td><strong>${esc(outcomeText(i.outcome, i))}</strong></td>
           <td>${notes.map((n) => `<span class="report-note">${esc(n)}</span>`).join('')}</td>
           <td>${esc(sourceText(i))}</td>
         </tr>`;
@@ -296,7 +298,7 @@
   const changeText = (c) => (CHANGES.includes(c) ? t(`report.change.${c}`) : c);
   const answerText = (a, unit) => {
     const value = a.value === null || a.value === undefined ? '' : `, ${a.value}${unit ? ` ${unit}` : ''}`;
-    return `${outcomeText(a.outcome)}${value}`;
+    return `${outcomeText(a.outcome, a)}${value}`;
   };
 
   function compareHtml(cmp) {

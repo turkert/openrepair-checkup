@@ -311,3 +311,17 @@ test('both report pages load the language files before report.js; the customer p
   }
   assert.doesNotMatch(read('public/share.html'), /parts\.js/);
 });
+
+test('an item with the shop\'s own words for pass and fail shows them as written, in every language', async () => {
+  const code = 'B'.repeat(32);
+  const r = sampleReport('tr');
+  const face = r.checkup.items.find((i) => i.key === 'face');
+  Object.assign(face, { pass_word: 'Calisiyor <b>', fail_word: 'Calismiyor' });
+  const tr = drawReport(r, `/r/${code}`);
+  await settle();
+  const row = tr.box.innerHTML.match(/<tr class="is-pass" data-item="face">[\s\S]*?<\/tr>/);
+  assert.ok(row, 'the face row is drawn');
+  assert.match(row[0], /<strong>Calisiyor &lt;b&gt;<\/strong>/, 'the shop word, escaped and not translated');
+  assert.doesNotMatch(row[0], /Geçti/);
+  assert.match(tr.box.innerHTML, /<tr class="is-fail" data-item="touch">[\s\S]*?<strong>Geçmedi<\/strong>/, 'items without own words keep the page words');
+});

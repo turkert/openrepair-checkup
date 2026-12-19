@@ -5,7 +5,10 @@
 //
 // An item is one of three kinds:
 //   web     a test that runs on the customer's phone (from the fixed WEB_TESTS list)
-//   manual  a check the technician does by hand: pass, fail or not tested, with a note
+//   manual  a check the technician does by hand: pass, fail or not tested, with a note.
+//           The shop may give it its own words for pass and fail (pass_word and fail_word,
+//           for example Working and Not working, or Yes and No). Results are still stored
+//           as pass and fail, so reports, statistics and parts links work the same.
 //   value   a number the technician reads off the device, for example battery health
 //
 // An item may point at one part category from the fixed list in src/parts.js, or none.
@@ -35,8 +38,8 @@ const WEB_TESTS = Object.freeze([
 ].map(([key, label, part]) => Object.freeze({ key, label, part })));
 const webTestByKey = new Map(WEB_TESTS.map((t) => [t.key, t]));
 
-const LIMITS = Object.freeze({ items: 100, name: 100, label: 100, help: 500, unit: 20 });
-const ITEM_FIELDS = Object.freeze(['key', 'label', 'kind', 'web_test', 'part_category', 'required', 'help', 'unit']);
+const LIMITS = Object.freeze({ items: 100, name: 100, label: 100, help: 500, unit: 20, word: 30 });
+const ITEM_FIELDS = Object.freeze(['key', 'label', 'kind', 'web_test', 'part_category', 'required', 'help', 'unit', 'pass_word', 'fail_word']);
 
 // The shop's own text is welcome; links are not. This catches the usual ways of writing one.
 const LINKISH = /:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|io|co|shop|store|uk|de|tr|eu|us)\b|\bhref\b|<\s*a\b/i;
@@ -82,6 +85,7 @@ function cleanItem(raw, index, usedKeys) {
   const help = noLink('help', tidy(raw.help, LIMITS.help), where);
   const unit = kind === 'value' ? noLink('unit', tidy(raw.unit, LIMITS.unit), where) : '';
   if (kind !== 'value' && raw.unit) throw new AppError(`${where}: only value items have a unit`);
+  const words = answerWords(raw, kind, where);
 
   let key = slug(raw.key === undefined || raw.key === '' ? label : raw.key);
   if (!key) key = `item_${index + 1}`;
@@ -92,7 +96,22 @@ function cleanItem(raw, index, usedKeys) {
   }
   usedKeys.add(key);
 
-  return { key, label, kind, web_test, part_category, required: raw.required === undefined ? true : !!raw.required, help, unit };
+  // The answer words are added only when set, so items saved before they existed stay the
+  // same and a template saved again unchanged makes no new version.
+  return { key, label, kind, web_test, part_category, required: raw.required === undefined ? true : !!raw.required, help, unit, ...words };
+}
+
+// The shop's own words for pass and fail on a check by hand: both or neither, short, text
+// only, and not the same word twice. They change what staff and the customer read, never
+// what is stored.
+function answerWords(raw, kind, where) {
+  const pass_word = noLink('pass word', tidy(raw.pass_word, LIMITS.word), where);
+  const fail_word = noLink('fail word', tidy(raw.fail_word, LIMITS.word), where);
+  if (!pass_word && !fail_word) return {};
+  if (kind !== 'manual') throw new AppError(`${where}: only checks by hand can have their own words for pass and fail`);
+  if (!pass_word || !fail_word) throw new AppError(`${where}: give both words, for pass and for fail, or leave both empty`);
+  if (pass_word.toLowerCase() === fail_word.toLowerCase()) throw new AppError(`${where}: the words for pass and fail must be different`);
+  return { pass_word, fail_word };
 }
 
 function cleanItems(items) {
@@ -191,7 +210,7 @@ function update(id, input, by = '') {
 function copy(id, by = '') {
   const src = get(id);
   const name = tidy(`Copy of ${src.name}`, LIMITS.name);
-  return create({ name, device_type: src.device_type, items: src.items.map(({ key, label, kind, web_test, part_category, required, help, unit }) => ({ key, label, kind, web_test, part_category, required, help, unit })) }, by);
+  return create({ name, device_type: src.device_type, items: src.items.map(({ key, label, kind, web_test, part_category, required, help, unit, pass_word, fail_word }) => ({ key, label, kind, web_test, part_category, required, help, unit, pass_word, fail_word })) }, by);
 }
 
 // What the editor needs to offer: the fixed lists.
@@ -404,6 +423,10 @@ function importFile(file, by = '') {
   });
 }
 
+// An item's answer words, as the fields other modules copy onto results and reports: only
+// when the item has them.
+const answerWordsOf = (i) => (i && i.pass_word && i.fail_word ? { pass_word: i.pass_word, fail_word: i.fail_word } : {});
+
 // Adds the default phone template once, when a copy is new. If the shop later deletes or
 // renames it, it does not come back.
 function ensureDefault() {
@@ -414,4 +437,4 @@ function ensureDefault() {
   });
 }
 
-module.exports = { KINDS, DEVICE_TYPES, WEB_TESTS, LIMITS, FILE_FORMAT, catalog, list, get, versions, create, update, copy, ensureDefault, cleanItems, starters, addStarter, exportFile, importFile };
+module.exports = { answerWordsOf, KINDS, DEVICE_TYPES, WEB_TESTS, LIMITS, FILE_FORMAT, catalog, list, get, versions, create, update, copy, ensureDefault, cleanItems, starters, addStarter, exportFile, importFile };

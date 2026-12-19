@@ -16,6 +16,7 @@
 const crypto = require('node:crypto');
 const db = require('./db');
 const C = require('./checkups');
+const T = require('./templates');
 const W = require('./webhooks');
 const K = require('./pickup');
 const { AppError, getSettings } = require('./services');
@@ -46,8 +47,9 @@ function content(id) {
     brand: c.brand, model: c.model, imei_serial: c.imei_serial, ticket_ref: c.ticket_ref,
     customer_name: c.customer_name, customer_phone: c.customer_phone,
     template: c.template,
-    // remote is added only when true, so records signed before it existed keep their hash.
-    items: c.items.map((i) => ({ key: i.key, label: i.label, kind: i.kind, required: i.required, unit: i.unit, outcome: i.outcome, value: i.value, note: i.note, source: i.source, detail: i.detail, ...(i.remote ? { remote: true } : {}) })),
+    // remote and the answer words are added only when set, so records signed before they
+    // existed keep their hash.
+    items: c.items.map((i) => ({ key: i.key, label: i.label, kind: i.kind, required: i.required, unit: i.unit, outcome: i.outcome, value: i.value, note: i.note, source: i.source, detail: i.detail, ...(i.remote ? { remote: true } : {}), ...T.answerWordsOf(i) })),
     damage_marks: c.damage_marks,
     photos: db.all('SELECT id, slot, source, bytes, width, height, sha256 FROM photos WHERE checkup_id = ? ORDER BY id', id),
     // A pickup signature also covers the staff explanations and the intake record hash.

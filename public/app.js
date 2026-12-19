@@ -618,6 +618,10 @@
       <label>Type <select data-f="kind"${off}>${options(kinds, item.kind)}</select></label>
       ${item.kind === 'web' ? `<label>Phone test <select data-f="web_test"${off}>${options(tests, item.web_test, 'Pick a test')}</select></label>` : ''}
       ${item.kind === 'value' ? `<label>Unit <small>For example % or cycles.</small><input data-f="unit" maxlength="${catalog.limits.unit}" value="${esc(item.unit)}"${off}></label>` : ''}
+      ${item.kind === 'manual' ? `<fieldset class="words"><legend>Words for pass and fail <small>Optional. For example Working and Not working, or Yes and No. Leave both empty to show Pass and Fail. Results are still saved as pass and fail.</small></legend>
+        <label>Word for pass <input data-f="pass_word" maxlength="${catalog.limits.word}" value="${esc(item.pass_word || '')}"${off}></label>
+        <label>Word for fail <input data-f="fail_word" maxlength="${catalog.limits.word}" value="${esc(item.fail_word || '')}"${off}></label>
+      </fieldset>` : ''}
       <label>Part if it fails <small>Used for the "find this part" link on a failed item.</small><select data-f="part_category"${off}>${options(cats, item.part_category, 'None')}</select></label>
       <label class="check"><input type="checkbox" data-f="required"${item.required ? ' checked' : ''}${off}> Required</label>
       <label>Help for the technician <textarea data-f="help" maxlength="${catalog.limits.help}"${off}>${esc(item.help)}</textarea></label>
@@ -705,6 +709,7 @@
         if (it.key) out.key = it.key;
         if (it.kind === 'web') out.web_test = it.web_test || null;
         if (it.kind === 'value') out.unit = it.unit || '';
+        if (it.kind === 'manual' && (it.pass_word || it.fail_word)) { out.pass_word = it.pass_word || ''; out.fail_word = it.fail_word || ''; }
         return out;
       });
       const body = { name: tpl.name, device_type: tpl.device_type, active: tpl.active, items };
@@ -723,7 +728,9 @@
   let historyKey = null; // the IMEI or serial whose device history is open
   let checkupFind = {}; // q, status, stage, signed, failed, from, to
   const OUTCOME_LABEL = { pass: 'Pass', fail: 'Fail', not_tested: 'Not tested', not_supported: 'Not supported' };
-  const outcomeText = (o) => (o ? OUTCOME_LABEL[o] : 'No answer yet');
+  // An item may have the shop's own words for pass and fail (Working and Not working, say).
+  const wordFor = (o, item) => (item && item.pass_word && item.fail_word && (o === 'pass' || o === 'fail') ? item[`${o}_word`] : OUTCOME_LABEL[o]);
+  const outcomeText = (o, item) => (o ? wordFor(o, item) : 'No answer yet');
   const FILTERS = [
     ['status', 'State', [['', 'Any'], ['open', 'Open'], ['completed', 'Completed']]],
     ['stage', 'Stage', [['', 'Any'], ['intake', 'Drop-off'], ['pickup', 'Pickup']]],
@@ -906,12 +913,12 @@
       ${item.kind === 'web' ? '<p class="hint">A phone test. It can run on the customer\'s phone from the QR code above, or you can test it by hand.</p>' : ''}
       ${item.help ? `<p class="hint">${esc(item.help)}</p>` : ''}
       <div class="choices" role="radiogroup" aria-label="Result for ${esc(item.label)}">
-        ${choices.map((o) => `<label class="choice"><input type="radio" name="${esc(name)}" value="${o}"${item.outcome === o ? ' checked' : ''}${off}> ${OUTCOME_LABEL[o]}</label>`).join('')}
+        ${choices.map((o) => `<label class="choice"><input type="radio" name="${esc(name)}" value="${o}"${item.outcome === o ? ' checked' : ''}${off}> ${esc(wordFor(o, item))}</label>`).join('')}
       </div>
       ${item.kind === 'value' ? `<label>Value${item.unit ? ` (${esc(item.unit)})` : ''} <input data-r="value" type="number" inputmode="decimal" min="0" step="any" value="${item.value === null ? '' : esc(item.value)}"${off}></label>` : ''}
       <label>Note <input data-r="note" maxlength="1000" value="${esc(item.note)}"${off}></label>
       ${item.outcome === 'fail' && item.parts_link ? `<p>${window.OrcParts.findPartHtml(item.parts_link)}</p>` : ''}
-      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome))}. ${item.source === 'device' ? (item.remote ? 'Sent by the customer\'s phone at home, before drop-off' : 'Sent by the customer\'s phone') : `Saved by ${esc(item.updated_by)}`}${item.source === 'device' && item.note ? `: ${esc(item.note)}` : ''}.` : ''}</p>
+      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome, item))}. ${item.source === 'device' ? (item.remote ? 'Sent by the customer\'s phone at home, before drop-off' : 'Sent by the customer\'s phone') : `Saved by ${esc(item.updated_by)}`}${item.source === 'device' && item.note ? `: ${esc(item.note)}` : ''}.` : ''}</p>
     </fieldset>`;
   }
 
@@ -1075,7 +1082,7 @@
   // not now) needs a written explanation before the customer signs. Drawn again after
   // every answer, without touching the checklist.
   const CHANGE_LABEL = { same: 'No change', better: 'Better', flagged: 'Passed at drop-off, not now', changed: 'Changed' };
-  const answerLabel = (a, unit) => `${outcomeText(a.outcome)}${a.value === null || a.value === undefined ? '' : `, ${a.value}${unit ? ` ${unit}` : ''}`}`;
+  const answerLabel = (a, unit) => `${outcomeText(a.outcome, a)}${a.value === null || a.value === undefined ? '' : `, ${a.value}${unit ? ` ${unit}` : ''}`}`;
   async function drawCompare(id, locked) {
     const box = root.querySelector('#compare');
     if (!box) return;
