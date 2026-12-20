@@ -1,6 +1,6 @@
 # Translations
 
-The pages your customers see can be shown in another language. Today that is the phone test page, including the words inside every test, and the reports, including the customer's copy behind a share link. The staff app is still in English. We're working on it.
+The pages your customers see can be shown in another language. Today that is the phone test page, including the words inside every test, and the reports, including the customer's copy behind a share link. The staff app has its own setting, described below.
 
 ## Choosing the language
 
@@ -11,6 +11,12 @@ In Shop settings, pick **Language for customers**:
 - **Automatic**: the page follows the language the customer's phone asks for. If we do not have that language, it shows English.
 
 Test names and help text come from your own templates, so write them in the language your customers read. A template is yours to edit on the Templates page.
+
+## The staff app
+
+In Shop settings, pick **Language for staff**: English (the default), Turkish (Türkçe), or Automatic, which follows the language of each staff member's own browser, so people on one team can each read their own language. It is separate from Language for customers.
+
+Translated so far: the sign in page, first run setup, the header and the section names, Home, My account and the Language for staff setting itself. The other staff pages (checkups, templates, reports, shop settings, staff, export, API keys, webhooks and OpenRepairPOS) are still in English. We're working on it.
 
 ## What is translated
 
@@ -28,7 +34,7 @@ Still in English: the reason a browser gives when a test is not possible on a ph
 
 1. Copy `public/locales/en.js` to `public/locales/<code>.js`, where `<code>` is the language code, for example `de` or `es`.
 2. Change `OrcI18n.add('en', words)` at the end to your code, and translate every value. Keep each key as it is and keep every `{placeholder}` word in your sentence, in the place it belongs in your language.
-3. Add the code to `CUSTOMER_LANGUAGES` in `src/services.js`, add a `<script src="/locales/<code>.js"></script>` line to `public/test.html`, `public/report.html` and `public/share.html` after the other language files, and give the file a `lang.name` word with the language's own name (it shows in the Report language box), and add the name to the language list in `public/app.js`.
+3. Add the code to `CUSTOMER_LANGUAGES` in `src/services.js`, add a `<script src="/locales/<code>.js"></script>` line to `public/test.html`, `public/report.html` and `public/share.html` after the other language files, and give the file a `lang.name` word with the language's own name (it shows in the Report language box), add the name to the language list in `public/app.js` and the code to `STAFF_LANGUAGES` there, add the same script line to `public/index.html`, and add a `settings.staff_language.<code>` word to every language file.
 4. Run `npm test`. The tests check that the new file has every English key, no extra keys, the same placeholders, and no links, markup, long dashes or emojis.
 
 Keys ending in `_one` and `_other` are counted words: `_one` is used for 1 and `_other` for any other number, which goes in `{n}`.

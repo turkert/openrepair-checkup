@@ -114,6 +114,13 @@ const SETTINGS = Object.freeze({
     if (s !== 'auto' && !CUSTOMER_LANGUAGES.includes(s)) throw new AppError(`Pick a customer language: auto, ${CUSTOMER_LANGUAGES.join(', ')}`);
     return s;
   } },
+  // The words of the staff app. Same languages as for customers; auto follows each
+  // staff member's own browser, so a mixed team can each read their own language.
+  staff_language: { def: 'en', tidy: (v) => {
+    const s = String(v ?? '').trim().toLowerCase();
+    if (s !== 'auto' && !CUSTOMER_LANGUAGES.includes(s)) throw new AppError(`Pick a staff language: auto, ${CUSTOMER_LANGUAGES.join(', ')}`);
+    return s;
+  } },
 });
 const SETTING_KEYS = Object.freeze(Object.keys(SETTINGS));
 

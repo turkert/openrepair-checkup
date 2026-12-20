@@ -7,6 +7,17 @@
   const state = { status: null, user: null, page: 'home', notice: null };
   const rank = { tech: 1, manager: 2, admin: 3 };
   const can = (role) => state.user && rank[state.user.role] >= rank[role];
+  // Words for the staff app come from public/locales/ (keys staff.*, nav.*, role.* and the
+  // page keys), in the language the shop picks under Language for staff. Without the
+  // language files a word shows as its key. Server messages and the pages not moved yet
+  // are still English.
+  const t = (key, vars) => (window.OrcI18n ? window.OrcI18n.t(key, vars) : key);
+  const roleName = (role) => (rank[role] ? t(`role.${role}`) : role);
+  function useStaffLanguage() {
+    if (!window.OrcI18n || !state.status) return;
+    const code = window.OrcI18n.use(window.OrcI18n.pick(state.status.staff_language, navigator.languages || [navigator.language]));
+    document.documentElement.lang = code;
+  }
 
   async function api(method, path, body) {
     const res = await fetch('/api' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -14,7 +25,7 @@
     try { data = await res.json(); } catch { /* no body */ }
     if (!res.ok) {
       if (res.status === 401 && state.user) { state.user = null; render(); }
-      throw new Error((data && data.error) || 'The app did not answer. Try again.');
+      throw new Error((data && data.error) || t('staff.no_answer'));
     }
     return data;
   }
@@ -42,23 +53,23 @@
   function setupView() {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
     root.innerHTML = `<main>
-      <h1>Set up OpenRepair Checkup</h1>
-      <p>This copy is new. Create the owner account. You can add your staff afterwards.</p>
+      <h1>${esc(t('setup.title'))}</h1>
+      <p>${esc(t('setup.intro'))}</p>
       ${noticeHtml()}
       <form id="setup" autocomplete="on">
-        <label>Shop name <input name="shop_name" required maxlength="100" autocomplete="organization"></label>
-        <label>Your name <input name="name" required maxlength="100" autocomplete="name"></label>
-        <label>Email <input name="email" type="email" required autocomplete="username"></label>
-        <label>Password <small>At least 8 characters.</small><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
-        ${state.status.setup_code_required ? '<label>Setup code <small>The SETUP_CODE value you set when you installed the app.</small><input name="setup_code" required autocomplete="off"></label>' : ''}
+        <label>${esc(t('setup.shop_name'))} <input name="shop_name" required maxlength="100" autocomplete="organization"></label>
+        <label>${esc(t('setup.your_name'))} <input name="name" required maxlength="100" autocomplete="name"></label>
+        <label>${esc(t('staff.email'))} <input name="email" type="email" required autocomplete="username"></label>
+        <label>${esc(t('staff.password'))} <small>${esc(t('staff.password_hint'))}</small><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+        ${state.status.setup_code_required ? `<label>${esc(t('setup.code'))} <small>${esc(t('setup.code_hint', { name: 'SETUP_CODE' }))}</small><input name="setup_code" required autocomplete="off"></label>` : ''}
         <input type="hidden" name="timezone" value="${esc(zone)}">
-        <button type="submit">Create the account</button>
+        <button type="submit">${esc(t('setup.create'))}</button>
       </form>
     </main>`;
     onSubmit('#setup', async (data) => {
       state.user = await api('POST', '/setup', data);
       state.status = await api('GET', '/status');
-      notice('Your shop is set up.');
+      notice(t('setup.done'));
       render();
     });
   }
@@ -69,9 +80,9 @@
       <p class="muted">OpenRepair Checkup</p>
       ${noticeHtml()}
       <form id="login" autocomplete="on">
-        <label>Email <input name="email" type="email" required autocomplete="username"></label>
-        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
-        <button type="submit">Sign in</button>
+        <label>${esc(t('staff.email'))} <input name="email" type="email" required autocomplete="username"></label>
+        <label>${esc(t('staff.password'))} <input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">${esc(t('login.sign_in'))}</button>
       </form>
     </main>`;
     onSubmit('#login', async (data) => { state.user = await api('POST', '/login', data); state.page = checkupId ? 'checkups' : 'home'; render(); });
@@ -81,8 +92,8 @@
   const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['reports', 'Reports', 'manager'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['pos', 'OpenRepairPOS', 'admin'], ['account', 'My account', 'tech']];
 
   function shell(inner) {
-    root.innerHTML = `<a class="skip" href="#main">Skip to main content</a><header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(state.user.role)}) <button type="button" class="plain" id="signout">Sign out</button></span></header>
-      <nav aria-label="Sections">${PAGES.filter(([, , role]) => can(role)).map(([id, label]) => `<button type="button" data-page="${id}"${state.page === id ? ' aria-current="page"' : ''}>${label}</button>`).join('')}</nav>
+    root.innerHTML = `<a class="skip" href="#main">${esc(t('staff.skip'))}</a><header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(roleName(state.user.role))}) <button type="button" class="plain" id="signout">${esc(t('staff.sign_out'))}</button></span></header>
+      <nav aria-label="${esc(t('staff.sections'))}">${PAGES.filter(([, , role]) => can(role)).map(([id]) => `<button type="button" data-page="${id}"${state.page === id ? ' aria-current="page"' : ''}>${esc(t(`nav.${id}`))}</button>`).join('')}</nav>
       <main id="main" tabindex="-1">${noticeHtml()}${inner}</main>`;
     if (state.focusMain) {
       // After a change of section, start keyboard and screen reader users at its heading.
@@ -95,20 +106,17 @@
   }
 
   async function homeView() {
-    let health = 'Health check failed. The app did not answer.';
+    let health = t('home.health_no_answer');
     try {
       const h = await (await fetch('/health')).json();
       const bad = Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => `${k}: ${v}`);
-      health = h.ok ? `Health check passed. Version ${h.version}.` : `Health check failed. ${bad.join(', ')}`;
+      health = h.ok ? t('home.health_ok', { version: h.version }) : t('home.health_bad', { problems: bad.join(', ') });
     } catch { /* keep the failure text */ }
-    shell(`<h1>Home</h1>
+    const lines = ['home.today', 'home.share', 'home.manager', 'home.admin_links', 'home.admin_mcp'];
+    shell(`<h1>${esc(t('nav.home'))}</h1>
       <p id="health" role="status">${esc(health)}</p>
-      <p>What you can do today: run a checkup at drop-off with the checklist and the phone tests by QR code, add photos and damage marks, let the customer sign, run the same checkup again at pickup and print the before and after report. You can also edit your test templates, set your shop details, add staff accounts and create API keys.</p>
-      <p>You can also send the customer a private link to the report instead of paper.</p>
-      <p>A manager can see which tests fail most, by model and by technician, on the Reports page, export everything as JSON, CSV and a ZIP of the photos from the Export page, and the keep-photos rule in Shop settings removes old photos once a day.</p>
-      <p>An admin can add webhooks on the Webhooks page, so your other apps hear when a checkup starts, a test fails, a checkup is completed or the customer signs. On the OpenRepairPOS page an admin can link this app to OpenRepairPOS, so the results of a signed checkup go on the matching ticket.</p>
-      <p>An admin can also connect Claude, ChatGPT or another assistant through the MCP server with an API key, then ask it about checkups, start one or record results.</p>
-      <p><button type="button" class="primary" data-action="go-checkups">Start or find a checkup</button></p>`);
+      ${lines.map((k) => `<p>${esc(t(k))}</p>`).join('\n      ')}
+      <p><button type="button" class="primary" data-action="go-checkups">${esc(t('home.go_checkups'))}</button></p>`);
     root.querySelector('[data-action="go-checkups"]').addEventListener('click', () => { state.page = 'checkups'; render(); });
   }
 
@@ -125,7 +133,8 @@
         <label>Time zone <small>For example America/Chicago or Europe/London.</small><input name="timezone" value="${esc(s.timezone)}"${off}></label>
         <label>Public address <small>The address your customers reach this app at. It is used for QR codes and report links.</small><input name="public_url" value="${esc(s.public_url)}"${off}></label>
         <label>Text above the signature <textarea name="terms_text" maxlength="5000"${off}>${esc(s.terms_text)}</textarea></label>
-        <label>Language for customers <small>The words on the phone test pages. Test names and help text are your own template words, so write them in the same language. Automatic follows the language of the customer's phone, and English when we do not have it.</small><select name="customer_language"${off}>${CUSTOMER_LANGUAGES.map(([v, t]) => `<option value="${v}"${s.customer_language === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Language for customers <small>The words on the phone test pages. Test names and help text are your own template words, so write them in the same language. Automatic follows the language of the customer's phone, and English when we do not have it.</small><select name="customer_language"${off}>${CUSTOMER_LANGUAGES.map(([v, w]) => `<option value="${v}"${s.customer_language === v ? ' selected' : ''}>${w}</option>`).join('')}</select></label>
+        <label>${esc(t('settings.staff_language'))} <small>${esc(t('settings.staff_language_hint'))}</small><select name="staff_language"${off}>${STAFF_LANGUAGES.map((v) => `<option value="${v}"${s.staff_language === v ? ' selected' : ''}>${esc(t(`settings.staff_language.${v}`))}</option>`).join('')}</select></label>
         <label>Keep photos for <small>Months. 0 keeps them until you delete them.</small><input name="photo_retention_months" type="number" min="0" max="120" step="1" value="${esc(s.photo_retention_months)}"${off}></label>
         <h2>Reports and labels</h2>
         <p class="hint">Your logo, colour and footer appear on the intake report, the before and after report and the customer's copy behind a share link.</p>
@@ -145,6 +154,8 @@
       delete data.use_accent; delete data.accent_value;
       const saved = await api('PUT', '/settings', data);
       state.status.shop_name = saved.shop_name;
+      state.status.staff_language = saved.staff_language;
+      useStaffLanguage();
       notice('Saved.');
       render();
     });
@@ -153,6 +164,8 @@
 
   // The shop's logo for reports. PNG or JPEG; a large picture is made smaller here first.
   const LABEL_SIZES = [['62x29mm', '62 by 29 mm (Brother 62 mm tape)'], ['57x32mm', '57 by 32 mm (2.25 by 1.25 inch)'], ['89x36mm', '89 by 36 mm (large address label)'], ['60x40mm', '60 by 40 mm (thermal label)'], ['102x51mm', '102 by 51 mm (4 by 2 inch thermal label)']];
+  // Language for staff: every language we have, plus auto (each browser's own language).
+  const STAFF_LANGUAGES = ['en', 'tr', 'auto'];
   const CUSTOMER_LANGUAGES = [['en', 'English'], ['tr', 'Turkish (Türkçe)'], ['auto', 'Automatic (the customer\'s phone language)']];
   const LOGO_MAX = 150000;
   async function logoBlob(file) {
@@ -190,7 +203,7 @@
         const body = await logoBlob(file);
         const res = await fetch('/api/settings/logo', { method: 'PUT', headers: { 'Content-Type': body.type }, body });
         const data = await res.json().catch(() => null);
-        if (!res.ok) throw new Error((data && data.error) || 'The app did not answer. Try again.');
+        if (!res.ok) throw new Error((data && data.error) || t('staff.no_answer'));
         notice('Logo saved.'); render();
       } catch (err) { status.textContent = err.message; status.classList.add('bad'); }
     });
@@ -1280,15 +1293,15 @@
   }
 
   function accountView() {
-    shell(`<h1>My account</h1>
-      <p>${esc(state.user.name)}, ${esc(state.user.email)}, role ${esc(state.user.role)}.</p>
-      <h2>Change my password</h2>
+    shell(`<h1>${esc(t('nav.account'))}</h1>
+      <p>${esc(t('account.who', { name: state.user.name, email: state.user.email, role: roleName(state.user.role) }))}</p>
+      <h2>${esc(t('account.change_title'))}</h2>
       <form id="password">
-        <label>Current password <input name="current_password" type="password" required autocomplete="current-password"></label>
-        <label>New password <small>At least 8 characters.</small><input name="new_password" type="password" required minlength="8" autocomplete="new-password"></label>
-        <button type="submit">Change password</button>
+        <label>${esc(t('account.current'))} <input name="current_password" type="password" required autocomplete="current-password"></label>
+        <label>${esc(t('account.new'))} <small>${esc(t('staff.password_hint'))}</small><input name="new_password" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button type="submit">${esc(t('account.change'))}</button>
       </form>`);
-    onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice('Password changed. Other devices were signed out.'); render(); });
+    onSubmit('#password', async (data) => { await api('PUT', '/me/password', data); notice(t('account.changed')); render(); });
   }
 
   const VIEWS = { home: homeView, checkups: checkupsView, reports: reportsView, templates: templatesView, settings: settingsView, staff: staffView, export: exportView, keys: keysView, webhooks: webhooksView, pos: posView, account: accountView };
@@ -1296,6 +1309,7 @@
   async function render() {
     try {
       if (!state.status) state.status = await api('GET', '/status');
+      useStaffLanguage();
       if (state.status.setup_required) return setupView();
       if (!state.user) return loginView();
       const page = PAGES.find(([id, , role]) => id === state.page && can(role)) ? state.page : 'home';

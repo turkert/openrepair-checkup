@@ -34,7 +34,9 @@ const add = (method, path, access, fn, opts = {}) => {
 // ---- public (no login)
 add('GET', '/status', 'public', () => {
   const setup = A.needsSetup();
-  return { name: 'OpenRepair Checkup', version: S.version, setup_required: setup, setup_code_required: setup && !!process.env.SETUP_CODE, shop_name: S.getSettings().shop_name };
+  const settings = S.getSettings();
+  // staff_language is here so the sign in page is already in the shop's language.
+  return { name: 'OpenRepair Checkup', version: S.version, setup_required: setup, setup_code_required: setup && !!process.env.SETUP_CODE, shop_name: settings.shop_name, staff_language: settings.staff_language };
 });
 // The first person to open a new copy creates the admin account. Set SETUP_CODE in the
 // environment to make sure that person is you.

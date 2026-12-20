@@ -54,7 +54,9 @@ test('damage marks can be added without a pointer', () => {
 
 test('the staff app has a skip link and moves focus to the new section', () => {
   const app = read('public/app.js');
-  assert.match(app, /<a class="skip" href="#main">Skip to main content<\/a>/);
+  // The link's words come from the language files (translations part 4).
+  assert.match(app, /<a class="skip" href="#main">\$\{esc\(t\('staff\.skip'\)\)\}<\/a>/);
+  assert.equal(require('../public/locales/en.js')['staff.skip'], 'Skip to main content');
   assert.match(app, /<main id="main" tabindex="-1">/);
   assert.match(app, /state\.focusMain = true/);
   const css = read('public/app.css');
