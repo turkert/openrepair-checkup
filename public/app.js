@@ -740,19 +740,24 @@
   let checkupId = null;
   let historyKey = null; // the IMEI or serial whose device history is open
   let checkupFind = {}; // q, status, stage, signed, failed, from, to
-  const OUTCOME_LABEL = { pass: 'Pass', fail: 'Fail', not_tested: 'Not tested', not_supported: 'Not supported' };
+  const OUTCOME_LABEL = { pass: 'checkup.outcome.pass', fail: 'checkup.outcome.fail', not_tested: 'checkup.outcome.not_tested', not_supported: 'checkup.outcome.not_supported' };
   // An item may have the shop's own words for pass and fail (Working and Not working, say).
-  const wordFor = (o, item) => (item && item.pass_word && item.fail_word && (o === 'pass' || o === 'fail') ? item[`${o}_word`] : OUTCOME_LABEL[o]);
-  const outcomeText = (o, item) => (o ? wordFor(o, item) : 'No answer yet');
+  // Those are the shop's words and are never translated.
+  const wordFor = (o, item) => (item && item.pass_word && item.fail_word && (o === 'pass' || o === 'fail') ? item[`${o}_word`] : t(OUTCOME_LABEL[o]));
+  const outcomeText = (o, item) => (o ? wordFor(o, item) : t('checkup.no_answer_yet'));
+  // Each filter: its name, the key of its label, and its choices as [value, key].
   const FILTERS = [
-    ['status', 'State', [['', 'Any'], ['open', 'Open'], ['completed', 'Completed']]],
-    ['stage', 'Stage', [['', 'Any'], ['intake', 'Drop-off'], ['pickup', 'Pickup']]],
-    ['signed', 'Signed', [['', 'Any'], ['yes', 'Signed'], ['no', 'Not signed']]],
-    ['failed', 'Failed items', [['', 'Any'], ['yes', 'At least one'], ['no', 'None']]],
+    ['status', 'checkups.filter.status', [['', 'checkups.any'], ['open', 'checkups.status.open'], ['completed', 'checkups.status.completed']]],
+    ['stage', 'checkups.filter.stage', [['', 'checkups.any'], ['intake', 'checkups.stage.intake'], ['pickup', 'checkups.stage.pickup']]],
+    ['signed', 'checkups.filter.signed', [['', 'checkups.any'], ['yes', 'checkups.signed.yes'], ['no', 'checkups.signed.no']]],
+    ['failed', 'checkups.filter.failed', [['', 'checkups.any'], ['yes', 'checkups.failed.yes'], ['no', 'checkups.failed.no']]],
   ];
+  const tn = (key, n, vars) => t(`${key}_${n === 1 ? 'one' : 'other'}`, { n, ...(vars || {}) });
   // Times from the database are UTC without a zone mark; show them on the staff clock.
   const dbTime = (v) => shortTime(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(v)) ? `${String(v).replace(' ', 'T')}Z` : v);
   const openHistory = (k) => { stopPolling(); historyKey = k; checkupId = null; render(); };
+  // The state column of the list: "Pickup, Completed, signed".
+  const rowState = (c) => [c.stage === 'pickup' ? t('checkups.stage.pickup') : '', t(c.status === 'completed' ? 'checkups.status.completed' : 'checkups.status.open'), c.signed_at ? t('checkups.signed_word') : ''].filter(Boolean).join(', ');
 
   async function checkupsView() {
     if (historyKey) return historyView();
@@ -763,33 +768,33 @@
       api('GET', `/checkups${query ? `?${query}` : ''}`),
       api('GET', '/templates?active=1'),
     ]);
-    shell(`<h1>Checkups</h1>
+    shell(`<h1>${esc(t('nav.checkups'))}</h1>
       <form id="find-checkup" class="inline" role="search">
-        <label>Find <small>Model, IMEI or serial, ticket, customer name or phone, or checkup number.</small><input name="q" type="search" maxlength="60" value="${esc(checkupFind.q || '')}"></label>
-        <details${filtered ? ' open' : ''}><summary>More filters</summary>
-          ${FILTERS.map(([name, label, opts]) => `<label>${label} <select name="${name}">${opts.map(([v, t]) => `<option value="${v}"${(checkupFind[name] || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
-          <label>From <small>First day it was started.</small><input name="from" type="date" value="${esc(checkupFind.from || '')}"></label>
-          <label>To <small>Last day it was started.</small><input name="to" type="date" value="${esc(checkupFind.to || '')}"></label>
+        <label>${esc(t('checkups.find'))} <small>${esc(t('checkups.find_hint'))}</small><input name="q" type="search" maxlength="60" value="${esc(checkupFind.q || '')}"></label>
+        <details${filtered ? ' open' : ''}><summary>${esc(t('checkups.more_filters'))}</summary>
+          ${FILTERS.map(([name, label, opts]) => `<label>${esc(t(label))} <select name="${name}">${opts.map(([v, k]) => `<option value="${v}"${(checkupFind[name] || '') === v ? ' selected' : ''}>${esc(t(k))}</option>`).join('')}</select></label>`).join('')}
+          <label>${esc(t('checkups.from'))} <small>${esc(t('checkups.from_hint'))}</small><input name="from" type="date" value="${esc(checkupFind.from || '')}"></label>
+          <label>${esc(t('checkups.to'))} <small>${esc(t('checkups.to_hint'))}</small><input name="to" type="date" value="${esc(checkupFind.to || '')}"></label>
         </details>
-        <button type="submit">Search</button>
-        ${query ? '<button type="button" class="plain" data-action="clear-find">Clear</button>' : ''}
+        <button type="submit">${esc(t('checkups.search'))}</button>
+        ${query ? `<button type="button" class="plain" data-action="clear-find">${esc(t('checkups.clear'))}</button>` : ''}
       </form>
       <div class="table-wrap"><table>
-        <thead><tr><th>No.</th><th>Device</th><th>IMEI or serial</th><th>Customer</th><th>Failed</th><th>State</th><th>Open</th></tr></thead>
-        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}${c.visits > 1 ? ` <button type="button" class="plain" data-history="${esc(c.imei_serial)}">History (${esc(c.visits)})</button>` : ''}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${c.stage === 'pickup' ? 'Pickup, ' : ''}${c.status === 'completed' ? 'Completed' : 'Open'}${c.signed_at ? ', signed' : ''}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">Open</button></td></tr>`).join('') : `<tr><td colspan="7">${query ? 'Nothing found.' : 'No checkups yet.'}</td></tr>`}</tbody>
+        <thead><tr><th>${esc(t('checkups.col.no'))}</th><th>${esc(t('checkups.col.device'))}</th><th>${esc(t('checkups.col.imei'))}</th><th>${esc(t('checkups.col.customer'))}</th><th>${esc(t('checkups.col.failed'))}</th><th>${esc(t('checkups.col.state'))}</th><th>${esc(t('checkups.col.open'))}</th></tr></thead>
+        <tbody>${list.length ? list.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc([c.brand, c.model].filter(Boolean).join(' '))}</td><td class="key">${esc(c.imei_serial)}${c.visits > 1 ? ` <button type="button" class="plain" data-history="${esc(c.imei_serial)}">${esc(t('checkups.history_n', { n: c.visits }))}</button>` : ''}</td><td>${esc(c.customer_name)}</td><td>${esc(c.failed)}</td><td>${esc(rowState(c))}</td><td><button type="button" class="plain" data-open-checkup="${esc(c.id)}">${esc(t('checkups.open'))}</button></td></tr>`).join('') : `<tr><td colspan="7">${esc(t(query ? 'checkups.nothing_found' : 'checkups.none_yet'))}</td></tr>`}</tbody>
       </table></div>
-      <h2>Start a checkup</h2>
+      <h2>${esc(t('checkups.start_title'))}</h2>
       ${templates.length ? `<form id="start-checkup">
-        <label>Template <select name="template_id">${templates.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.device_type)})</option>`).join('')}</select></label>
-        <label>Brand <input name="brand" maxlength="60" autocomplete="off"></label>
-        <label>Model <input name="model" required maxlength="80" autocomplete="off"></label>
-        <label>IMEI or serial number <small>Type it or scan it with a barcode scanner.</small><input name="imei_serial" maxlength="40" autocomplete="off" inputmode="text"></label>
+        <label>${esc(t('checkups.template'))} <select name="template_id">${templates.map((tp) => `<option value="${esc(tp.id)}">${esc(`${tp.name} (${tp.device_type})`)}</option>`).join('')}</select></label>
+        <label>${esc(t('checkup.brand'))} <input name="brand" maxlength="60" autocomplete="off"></label>
+        <label>${esc(t('checkup.model'))} <input name="model" required maxlength="80" autocomplete="off"></label>
+        <label>${esc(t('checkup.imei'))} <small>${esc(t('checkups.imei_hint'))}</small><input name="imei_serial" maxlength="40" autocomplete="off" inputmode="text"></label>
         <p id="seen-before" class="hint" role="status"></p>
-        <label>Ticket number <small>Optional. Your ticket or job number for this repair.</small><input name="ticket_ref" maxlength="40" autocomplete="off"></label>
-        <label>Customer name <small>Optional.</small><input name="customer_name" maxlength="100" autocomplete="off"></label>
-        <label>Customer phone <small>Optional.</small><input name="customer_phone" type="tel" maxlength="40" autocomplete="off"></label>
-        <button type="submit">Start the checkup</button>
-      </form>` : '<p>There is no template in use. Switch one on under Templates first.</p>'}`);
+        <label>${esc(t('checkup.ticket'))} <small>${esc(t('checkups.ticket_hint'))}</small><input name="ticket_ref" maxlength="40" autocomplete="off"></label>
+        <label>${esc(t('checkup.customer_name'))} <small>${esc(t('checkups.optional'))}</small><input name="customer_name" maxlength="100" autocomplete="off"></label>
+        <label>${esc(t('checkup.customer_phone'))} <small>${esc(t('checkups.optional'))}</small><input name="customer_phone" type="tel" maxlength="40" autocomplete="off"></label>
+        <button type="submit">${esc(t('checkups.start'))}</button>
+      </form>` : `<p>${esc(t('checkups.no_template'))}</p>`}`);
     onSubmit('#find-checkup', async (data) => {
       checkupFind = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v));
       render();
@@ -799,7 +804,7 @@
     onSubmit('#start-checkup', async (data) => {
       const c = await api('POST', '/checkups', { ...data, template_id: Number(data.template_id), stage: 'intake' });
       checkupId = c.id;
-      notice(`Checkup ${c.id} started.`);
+      notice(t('checkups.started', { id: c.id }));
       render();
     });
     // Tells staff at drop-off when this shop has seen the device before.
@@ -812,7 +817,7 @@
       let h;
       try { h = await api('GET', `/devices/history?imei_serial=${encodeURIComponent(v)}`); } catch { return; }
       if (!h.count || serial.value.trim() !== v) return;
-      out.innerHTML = `Seen before: ${esc(h.count)} checkup${h.count === 1 ? '' : 's'} here, last on ${esc(dbTime(h.last_seen))}. <button type="button" class="plain" data-history="${esc(h.imei_serial)}">Device history</button>`;
+      out.innerHTML = `${esc(tn('checkups.seen_before', h.count, { date: dbTime(h.last_seen) }))} <button type="button" class="plain" data-history="${esc(h.imei_serial)}">${esc(t('checkups.device_history'))}</button>`;
       out.querySelector('[data-history]').addEventListener('click', () => openHistory(h.imei_serial));
     });
     for (const b of root.querySelectorAll('[data-open-checkup]')) b.addEventListener('click', () => { checkupId = Number(b.dataset.openCheckup); render(); });
@@ -915,23 +920,28 @@
   }
   // end of device history
 
-  const summaryText = (s) => `${s.pass} pass, ${s.fail} fail, ${s.not_tested} not tested, ${s.not_supported} not supported, ${s.no_answer} with no answer yet.`;
+  const summaryText = (s) => t('checkup.summary', { pass: s.pass, fail: s.fail, not_tested: s.not_tested, not_supported: s.not_supported, no_answer: s.no_answer });
+  // Who saved an answer: staff by name, or the customer's phone at the counter or at home.
+  const savedBy = (item) => (item.source === 'device' ? t(item.remote ? 'checkup.by_phone_home' : 'checkup.by_phone') : t('checkup.by_staff', { name: item.updated_by }));
 
   function resultItemHtml(item, open) {
     const off = open ? '' : ' disabled';
     const name = 'o-' + item.key; // escaped where it is used
     const choices = ['pass', 'fail', 'not_tested', 'not_supported'];
+    const saved = item.updated_by ? (item.source === 'device' && item.note
+      ? t('checkup.saved_line_note', { outcome: outcomeText(item.outcome, item), who: savedBy(item), note: item.note })
+      : t('checkup.saved_line', { outcome: outcomeText(item.outcome, item), who: savedBy(item) })) : '';
     return `<fieldset class="item result ${item.outcome ? `is-${item.outcome}` : 'is-none'}" data-key="${esc(item.key)}">
-      <legend>${esc(item.label)}${item.required ? '' : ' <small>(optional)</small>'}</legend>
-      ${item.kind === 'web' ? '<p class="hint">A phone test. It can run on the customer\'s phone from the QR code above, or you can test it by hand.</p>' : ''}
+      <legend>${esc(item.label)}${item.required ? '' : ` <small>${esc(t('checkup.optional_item'))}</small>`}</legend>
+      ${item.kind === 'web' ? `<p class="hint">${esc(t('checkup.web_hint'))}</p>` : ''}
       ${item.help ? `<p class="hint">${esc(item.help)}</p>` : ''}
-      <div class="choices" role="radiogroup" aria-label="Result for ${esc(item.label)}">
+      <div class="choices" role="radiogroup" aria-label="${esc(t('checkup.result_for', { label: item.label }))}">
         ${choices.map((o) => `<label class="choice"><input type="radio" name="${esc(name)}" value="${o}"${item.outcome === o ? ' checked' : ''}${off}> ${esc(wordFor(o, item))}</label>`).join('')}
       </div>
-      ${item.kind === 'value' ? `<label>Value${item.unit ? ` (${esc(item.unit)})` : ''} <input data-r="value" type="number" inputmode="decimal" min="0" step="any" value="${item.value === null ? '' : esc(item.value)}"${off}></label>` : ''}
-      <label>Note <input data-r="note" maxlength="1000" value="${esc(item.note)}"${off}></label>
+      ${item.kind === 'value' ? `<label>${esc(item.unit ? t('checkup.value_unit', { unit: item.unit }) : t('checkup.value'))} <input data-r="value" type="number" inputmode="decimal" min="0" step="any" value="${item.value === null ? '' : esc(item.value)}"${off}></label>` : ''}
+      <label>${esc(t('checkup.note'))} <input data-r="note" maxlength="1000" value="${esc(item.note)}"${off}></label>
       ${item.outcome === 'fail' && item.parts_link ? `<p>${window.OrcParts.findPartHtml(item.parts_link)}</p>` : ''}
-      <p class="saved" role="status">${item.updated_by ? `${esc(outcomeText(item.outcome, item))}. ${item.source === 'device' ? (item.remote ? 'Sent by the customer\'s phone at home, before drop-off' : 'Sent by the customer\'s phone') : `Saved by ${esc(item.updated_by)}`}${item.source === 'device' && item.note ? `: ${esc(item.note)}` : ''}.` : ''}</p>
+      <p class="saved" role="status">${esc(saved)}</p>
     </fieldset>`;
   }
 
@@ -941,40 +951,47 @@
     const open = c.status === 'open';
     const pickup = c.stage === 'pickup';
     const devOpen = open && !pickup; // a pickup checkup keeps the intake checkup's details
+    const dis = devOpen ? '' : ' disabled';
     const device = [c.brand, c.model].filter(Boolean).join(' ');
-    shell(`<p><button type="button" class="plain" data-action="back">Back to checkups</button></p>
-      <h1>Checkup ${esc(c.id)}: ${esc(device)}</h1>
-      ${pickup ? `<p class="row">Pickup checkup for drop-off checkup ${esc(c.intake_id)}. <button type="button" class="plain" data-open-pair="${esc(c.intake_id)}">Open checkup ${esc(c.intake_id)}</button></p>` : ''}
-      <p>${pickup ? 'Pickup' : 'Intake'}. Template ${esc(c.template.name)}, version ${esc(c.template.version)}. Started by ${esc(c.created_by)} on ${esc(c.created_at)}.${c.completed_at ? ` Completed on ${esc(c.completed_at)}.` : ''}${c.signed_at ? ` Signed on ${esc(c.signed_at)} and locked.` : ''}</p>
+    const about = [
+      t('checkup.about', { stage: t(pickup ? 'checkups.stage.pickup' : 'checkups.stage.intake'), template: c.template.name, version: c.template.version, name: c.created_by, date: c.created_at }),
+      c.completed_at ? t('checkup.completed_on', { date: c.completed_at }) : '',
+      c.signed_at ? t('checkup.signed_on', { date: c.signed_at }) : '',
+    ].filter(Boolean).join(' ');
+    const hours = [4, 24, 48, 72];
+    shell(`<p><button type="button" class="plain" data-action="back">${esc(t('checkup.back'))}</button></p>
+      <h1>${esc(t('checkup.title', { id: c.id, device }))}</h1>
+      ${pickup ? `<p class="row">${esc(t('checkup.pickup_for', { id: c.intake_id }))} <button type="button" class="plain" data-open-pair="${esc(c.intake_id)}">${esc(t('checkup.open_n', { id: c.intake_id }))}</button></p>` : ''}
+      <p>${esc(about)}</p>
       <p id="summary" class="msg" role="status">${esc(summaryText(c.summary))}</p>
       ${c.imei_serial ? '<p id="device-history" class="row"></p>' : ''}
-      <details${open && !c.model ? ' open' : ''}><summary>Device and customer</summary>
+      <details${open && !c.model ? ' open' : ''}><summary>${esc(t('checkup.device_customer'))}</summary>
         <form id="device-form">
-          ${pickup ? '<p class="hint">These come from the drop-off checkup and stay the same.</p>' : ''}
-          <label>Brand <input name="brand" maxlength="60" value="${esc(c.brand)}"${devOpen ? '' : ' disabled'}></label>
-          <label>Model <input name="model" required maxlength="80" value="${esc(c.model)}"${devOpen ? '' : ' disabled'}></label>
-          <label>IMEI or serial number <input name="imei_serial" maxlength="40" value="${esc(c.imei_serial)}"${devOpen ? '' : ' disabled'}></label>
-          <label>Ticket number <input name="ticket_ref" maxlength="40" value="${esc(c.ticket_ref)}"${devOpen ? '' : ' disabled'}></label>
-          <label>Customer name <input name="customer_name" maxlength="100" value="${esc(c.customer_name)}"${devOpen ? '' : ' disabled'}></label>
-          <label>Customer phone <input name="customer_phone" type="tel" maxlength="40" value="${esc(c.customer_phone)}"${devOpen ? '' : ' disabled'}></label>
-          ${devOpen ? '<button type="submit">Save details</button>' : ''}
+          ${pickup ? `<p class="hint">${esc(t('checkup.from_intake'))}</p>` : ''}
+          <label>${esc(t('checkup.brand'))} <input name="brand" maxlength="60" value="${esc(c.brand)}"${dis}></label>
+          <label>${esc(t('checkup.model'))} <input name="model" required maxlength="80" value="${esc(c.model)}"${dis}></label>
+          <label>${esc(t('checkup.imei'))} <input name="imei_serial" maxlength="40" value="${esc(c.imei_serial)}"${dis}></label>
+          <label>${esc(t('checkup.ticket'))} <input name="ticket_ref" maxlength="40" value="${esc(c.ticket_ref)}"${dis}></label>
+          <label>${esc(t('checkup.customer_name'))} <input name="customer_name" maxlength="100" value="${esc(c.customer_name)}"${dis}></label>
+          <label>${esc(t('checkup.customer_phone'))} <input name="customer_phone" type="tel" maxlength="40" value="${esc(c.customer_phone)}"${dis}></label>
+          ${devOpen ? `<button type="submit">${esc(t('checkup.save_details'))}</button>` : ''}
         </form>
       </details>
-      ${open && c.items.some((i) => i.kind === 'web') ? `<h2>Phone tests</h2>
-      <div id="phone-session"><p>Let the customer run the phone tests on their own phone: no app, no login. Results appear below as they arrive.</p>
-        <p class="row"><button type="button" class="primary" data-action="session">Show the QR code</button></p>
-        ${pickup ? '' : `<details class="remote-test"><summary>Self-test at home before drop-off</summary>
-          <p class="hint">Make a link the customer opens on the phone at home, before bringing it in. You send it yourself, for example by text message; this app sends nothing. Their answers are marked as run before drop-off on the report.</p>
-          <p class="row"><label>Link works for <select name="remote-hours"><option value="4">4 hours</option><option value="24" selected>24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option></select></label>
-          <button type="button" data-action="remote-session">Make the link</button></p>
+      ${open && c.items.some((i) => i.kind === 'web') ? `<h2>${esc(t('checkup.phone_tests'))}</h2>
+      <div id="phone-session"><p>${esc(t('checkup.phone_intro'))}</p>
+        <p class="row"><button type="button" class="primary" data-action="session">${esc(t('checkup.show_qr'))}</button></p>
+        ${pickup ? '' : `<details class="remote-test"><summary>${esc(t('checkup.remote_title'))}</summary>
+          <p class="hint">${esc(t('checkup.remote_hint'))}</p>
+          <p class="row"><label>${esc(t('checkup.remote_for'))} <select name="remote-hours">${hours.map((h) => `<option value="${h}"${h === 24 ? ' selected' : ''}>${esc(tn('checkup.hours', h))}</option>`).join('')}</select></label>
+          <button type="button" data-action="remote-session">${esc(t('checkup.make_link'))}</button></p>
         </details>`}</div>` : ''}
-      <h2>Checklist</h2>
+      <h2>${esc(t('checkup.checklist'))}</h2>
       <div id="items" class="results">${c.items.map((i) => resultItemHtml(i, open)).join('')}</div>
       ${pickup ? '<section id="compare" class="compare" aria-live="polite"></section>' : ''}
       <section id="condition" class="condition"></section>
-      <p class="row">${open ? '<button type="button" class="primary" data-action="complete">Complete the checkup</button>' : c.signed_at ? '' : '<button type="button" class="plain" data-action="reopen">Reopen to correct it</button>'}</p>
+      <p class="row">${open ? `<button type="button" class="primary" data-action="complete">${esc(t('checkup.complete'))}</button>` : c.signed_at ? '' : `<button type="button" class="plain" data-action="reopen">${esc(t('checkup.reopen'))}</button>`}</p>
       <section id="signature" class="signature"></section>
-      <p class="row"><a class="button-link" data-action="label" href="/label.html?id=${esc(c.id)}" target="_blank" rel="noopener">Print a label</a></p>
+      <p class="row"><a class="button-link" data-action="label" href="/label.html?id=${esc(c.id)}" target="_blank" rel="noopener">${esc(t('checkup.print_label'))}</a></p>
       ${reportBlockHtml(c, open, pickup)}
       ${open ? '' : '<section id="shares" class="shares"></section>'}
       ${open ? '' : '<section id="pos" class="shares"></section>'}
@@ -990,21 +1007,21 @@
       startPickup.disabled = true;
       try {
         const p = await api('POST', `/checkups/${c.id}/pickup`, {});
-        stopPolling(); checkupId = p.id; notice(`Pickup checkup ${p.id} started. It uses the same checklist as at drop-off.`);
+        stopPolling(); checkupId = p.id; notice(t('checkup.pickup_started', { id: p.id }));
       } catch (err) { notice(err.message, 'bad'); }
       render();
     });
 
     root.querySelector('[data-action="back"]').addEventListener('click', () => { stopPolling(); checkupId = null; render(); });
-    onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice('Saved.'); render(); });
+    onSubmit('#device-form', async (data) => { await api('PUT', `/checkups/${c.id}`, data); notice(t('checkup.saved')); render(); });
     const done = root.querySelector('[data-action="complete"]');
     if (done) done.addEventListener('click', async () => {
-      try { await api('POST', `/checkups/${c.id}/complete`, {}); notice('Checkup completed.'); } catch (err) { notice(err.message, 'bad'); }
+      try { await api('POST', `/checkups/${c.id}/complete`, {}); notice(t('checkup.completed')); } catch (err) { notice(err.message, 'bad'); }
       render();
     });
     const again = root.querySelector('[data-action="reopen"]');
     if (again) again.addEventListener('click', async () => {
-      try { await api('POST', `/checkups/${c.id}/reopen`, {}); notice('Checkup reopened.'); } catch (err) { notice(err.message, 'bad'); }
+      try { await api('POST', `/checkups/${c.id}/reopen`, {}); notice(t('checkup.reopened')); } catch (err) { notice(err.message, 'bad'); }
       render();
     });
     if (open) for (const fs of root.querySelectorAll('fieldset.result')) bindResult(c.id, fs);
@@ -1024,15 +1041,15 @@
     try { h = await api('GET', `/devices/history?imei_serial=${encodeURIComponent(c.imei_serial)}`); } catch { box.remove(); return; }
     if (checkupId !== c.id || !box.isConnected) return;
     const others = h.count - 1;
-    box.innerHTML = `${others > 0 ? `This device has ${esc(others)} other checkup${others === 1 ? '' : 's'} here.` : 'This is the first checkup of this device here.'} <button type="button" class="plain" data-history="${esc(h.imei_serial)}">Device history</button>`;
+    box.innerHTML = `${esc(others > 0 ? tn('checkup.others', others) : t('checkup.first_here'))} <button type="button" class="plain" data-history="${esc(h.imei_serial)}">${esc(t('checkups.device_history'))}</button>`;
     box.querySelector('[data-history]').addEventListener('click', () => openHistory(h.imei_serial));
   }
 
   function reportBlockHtml(c, open, pickup) {
-    if (open) return `<p class="hint">The ${pickup ? 'before and after report' : 'intake report'} opens here once the checkup is completed.</p>`;
-    const link = `<p class="row"><a class="button-link" data-action="report" href="/report.html?id=${esc(c.id)}" target="_blank" rel="noopener">Open the ${pickup ? 'before and after report' : 'intake report'}</a></p>`;
-    if (pickup) return `<h2>Before and after report</h2><p>Each item at drop-off and at pickup side by side, with your explanations and both signatures. It carries no parts links, so you can print it or save it as PDF for the customer.</p>${link}`;
-    return `<h2>Intake report</h2><p>Print it or save it as PDF for the customer. The parts list on it is for staff and is left out of the printed copy.</p>${link}`;
+    const kind = pickup ? 'pickup' : 'intake';
+    if (open) return `<p class="hint">${esc(t(`checkup.report.waits_${kind}`))}</p>`;
+    const link = `<p class="row"><a class="button-link" data-action="report" href="/report.html?id=${esc(c.id)}" target="_blank" rel="noopener">${esc(t(`checkup.report.open_${kind}`))}</a></p>`;
+    return `<h2>${esc(t(`checkup.report.title_${kind}`))}</h2><p>${esc(t(`checkup.report.text_${kind}`))}</p>${link}`;
   }
 
   // Private share links: the customer's copy of the report by link instead of on paper. The
@@ -1085,16 +1102,18 @@
   // On a completed intake checkup: start the pickup checkup once the customer has signed,
   // or open the one that exists.
   function pickupBlockHtml(c) {
-    if (c.pickup_id) return `<h2>Pickup</h2><p class="row">Pickup checkup ${esc(c.pickup_id)} belongs to this checkup. <button type="button" class="plain" data-open-pair="${esc(c.pickup_id)}">Open checkup ${esc(c.pickup_id)}</button></p>`;
-    if (!c.signed_at) return '<h2>Pickup</h2><p class="hint">The pickup checkup can start once the customer has signed this checkup.</p>';
-    return `<h2>Pickup</h2><p>When the customer collects the device, run the same checklist again. The report then shows both side by side.</p>
-      <p class="row"><button type="button" class="primary" data-action="start-pickup">Start the pickup checkup</button></p>`;
+    const title = `<h2>${esc(t('checkup.pickup_title'))}</h2>`;
+    if (c.pickup_id) return `${title}<p class="row">${esc(t('checkup.pickup_belongs', { id: c.pickup_id }))} <button type="button" class="plain" data-open-pair="${esc(c.pickup_id)}">${esc(t('checkup.open_n', { id: c.pickup_id }))}</button></p>`;
+    if (!c.signed_at) return `${title}<p class="hint">${esc(t('checkup.pickup_wait'))}</p>`;
+    return `${title}<p>${esc(t('checkup.pickup_text'))}</p>
+      <p class="row"><button type="button" class="primary" data-action="start-pickup">${esc(t('checkup.start_pickup'))}</button></p>`;
   }
 
   // The before and after comparison on a pickup checkup. A flagged item (passed at drop-off,
   // not now) needs a written explanation before the customer signs. Drawn again after
   // every answer, without touching the checklist.
-  const CHANGE_LABEL = { same: 'No change', better: 'Better', flagged: 'Passed at drop-off, not now', changed: 'Changed' };
+  const CHANGES = ['same', 'better', 'flagged', 'changed'];
+  const changeText = (v) => (CHANGES.includes(v) ? t(`compare.change.${v}`) : v);
   const answerLabel = (a, unit) => `${outcomeText(a.outcome, a)}${a.value === null || a.value === undefined ? '' : `, ${a.value}${unit ? ` ${unit}` : ''}`}`;
   async function drawCompare(id, locked) {
     const box = root.querySelector('#compare');
@@ -1103,25 +1122,24 @@
     try { cmp = await api('GET', `/checkups/${id}/compare`); } catch (err) { box.innerHTML = `<p class="msg bad" role="alert">${esc(err.message)}</p>`; return; }
     if (checkupId !== id) return;
     const open = cmp.unexplained.length;
-    box.innerHTML = `<h2>Before and after</h2>
-      <p class="msg ${open ? 'bad' : cmp.flagged.length ? '' : 'good'}" data-compare-msg>${open
-    ? `${open} ${open === 1 ? 'item passed' : 'items passed'} at drop-off and ${open === 1 ? 'does' : 'do'} not pass now. Write what happened for each one before the customer signs.`
-    : cmp.flagged.length ? 'Every flagged item has an explanation.' : 'Nothing that passed at drop-off fails now.'}</p>
+    const msg = open ? tn('compare.unexplained', open) : t(cmp.flagged.length ? 'compare.all_explained' : 'compare.nothing');
+    box.innerHTML = `<h2>${esc(t('compare.title'))}</h2>
+      <p class="msg ${open ? 'bad' : cmp.flagged.length ? '' : 'good'}" data-compare-msg>${esc(msg)}</p>
       <div class="table-wrap"><table class="compare-table">
-        <thead><tr><th>Item</th><th>At drop-off</th><th>Now</th><th>Change</th></tr></thead>
-        <tbody>${cmp.items.map((i) => `<tr class="is-${esc(i.change)}"><td>${esc(i.label)}</td><td>${esc(answerLabel(i.intake, i.unit))}</td><td>${esc(answerLabel(i.pickup, i.unit))}</td><td>${esc(CHANGE_LABEL[i.change] || i.change)}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>${esc(t('compare.item'))}</th><th>${esc(t('compare.at_dropoff'))}</th><th>${esc(t('compare.now'))}</th><th>${esc(t('compare.change'))}</th></tr></thead>
+        <tbody>${cmp.items.map((i) => `<tr class="is-${esc(i.change)}"><td>${esc(i.label)}</td><td>${esc(answerLabel(i.intake, i.unit))}</td><td>${esc(answerLabel(i.pickup, i.unit))}</td><td>${esc(changeText(i.change))}</td></tr>`).join('')}</tbody>
       </table></div>
       ${cmp.items.filter((i) => i.change === 'flagged').map((i) => `<form class="explain" data-explain="${esc(i.key)}">
-        <label>What happened to ${esc(i.label)}? <small>Shown on the report the customer signs.</small>
+        <label>${esc(t('compare.what_happened', { label: i.label }))} <small>${esc(t('compare.shown'))}</small>
           <textarea name="text" maxlength="1000" required${locked ? ' disabled' : ''}>${esc(i.explanation ? i.explanation.text : '')}</textarea></label>
-        ${locked ? '' : '<button type="submit">Save the explanation</button>'}
-        <p class="saved" role="status">${i.explanation ? `Saved by ${esc(i.explanation.written_by)}.` : 'No explanation yet.'}</p>
+        ${locked ? '' : `<button type="submit">${esc(t('compare.save'))}</button>`}
+        <p class="saved" role="status">${esc(i.explanation ? t('compare.saved_by', { name: i.explanation.written_by }) : t('compare.none'))}</p>
       </form>`).join('')}`;
     for (const f of box.querySelectorAll('form[data-explain]')) {
       f.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const st = f.querySelector('.saved');
-        st.textContent = 'Saving...';
+        st.textContent = t('checkup.saving');
         try { await api('PUT', `/checkups/${id}/explanations/${encodeURIComponent(f.dataset.explain)}`, { text: f.text.value }); drawCompare(id, locked); } catch (err) { st.textContent = err.message; st.classList.add('bad'); }
       });
     }
@@ -1266,12 +1284,12 @@
       if (valueEl) {
         body.value = valueEl.value === '' ? null : Number(valueEl.value);
         if (body.value !== null && !['pass', 'fail'].includes(body.outcome)) {
-          fs.querySelector('.saved').textContent = 'Choose pass or fail for this value, then it is saved.';
+          fs.querySelector('.saved').textContent = t('checkup.value_needs');
           return;
         }
       }
       const status = fs.querySelector('.saved');
-      status.textContent = 'Saving...';
+      status.textContent = t('checkup.saving');
       try {
         const c = await api('PUT', `/checkups/${id}/results/${encodeURIComponent(key)}`, body);
         const item = c.items.find((i) => i.key === key);

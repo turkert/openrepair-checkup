@@ -196,7 +196,7 @@ test('the staff screen loads the signature pad and keeps the rules', () => {
   for (const marker of ['pointerdown', 'pointermove', 'pointerup', 'id="sign-form"', 'id="note-form"', '/signature`', '/notes`', '/audit`', 'esc(s.terms_text)', 'esc(e.detail)']) assert.ok(src.includes(marker), marker);
   assert.doesNotMatch(src, /parts4cells|data-placement|style=|onclick=|localStorage|sessionStorage/i, 'no supplier links, inline styles or storage on the signature screen');
   const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
-  assert.ok(app.includes("c.signed_at ? '' : '<button type=\"button\" class=\"plain\" data-action=\"reopen\">"), 'a signed checkup shows no reopen button');
+  assert.ok(app.includes("c.signed_at ? '' : `<button type=\"button\" class=\"plain\" data-action=\"reopen\">"), 'a signed checkup shows no reopen button');
   assert.ok(app.includes('window.OrcSignature.mount('));
   const css = fs.readFileSync(path.join(ROOT, 'public/app.css'), 'utf8');
   assert.match(css, /canvas\.signature-pad \{[^}]*touch-action: none/);

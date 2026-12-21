@@ -363,8 +363,12 @@ test('the phone page and staff screen say when a test was run at home', () => {
   assert.match(page, /'phone\.intro_remote'/);
   assert.match(require('../public/locales/en.js')['phone.intro_remote'], /before you bring it in/);
   const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
-  assert.match(app, /this app sends nothing/);
-  assert.match(app, /at home, before drop-off/);
+  // The staff words moved to the language files in translations part 4b.
+  const en = require('../public/locales/en.js');
+  assert.match(app, /'checkup\.remote_hint'/);
+  assert.match(en['checkup.remote_hint'], /this app sends nothing/);
+  assert.match(app, /'checkup\.by_phone_home'/);
+  assert.match(en['checkup.by_phone_home'], /at home, before drop-off/);
   assert.doesNotMatch(app, /sms:|mailto:|wa\.me/, 'staff sends the link with their own app; we build no messaging links');
   const report = fs.readFileSync(path.join(ROOT, 'public', 'report.js'), 'utf8');
   assert.match(report, /'report\.source_remote'/);
