@@ -8,7 +8,7 @@ import os
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/turkert/openrepair-checkup'
 DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-checkup'
-REVIEWED = '2026-12-09'
+REVIEWED = '2026-12-22'
 BASE = 'https://repaircheckup.com'  # served by scripts/site-worker.js from this folder on main
 
 NAV = [('features/', 'Features'), ('what-it-can-test/', 'What it can test'), ('install/', 'Install'), ('disclosure/', "Why it's free")]
@@ -53,7 +53,7 @@ def page(path, title, desc, body, depth):
     <div><h3>Trust</h3><ul><li><a href="{up}disclosure/">Why it's free</a></li><li><a href="{REPO}/blob/main/docs/limits.md">Test limits in full</a></li><li><a href="{REPO}/blob/main/LICENSE">MIT license</a></li></ul></div>
   </div>
   <div class="legal">
-    <p>OpenRepair Checkup is MIT licensed software. First release 0.1.0; new features land on the main branch first. Site last reviewed {REVIEWED}. This website uses no cookies and no analytics.</p>
+    <p>OpenRepair Checkup is MIT licensed software. Current version 0.2.0. Site last reviewed {REVIEWED}. This website uses no cookies and no analytics.</p>
     <p>Not affiliated with Cloudflare, GitHub, Apple, Samsung, Google, Anthropic, OpenAI or any diagnostic software vendor. Claude is a trademark of Anthropic; ChatGPT is a trademark of OpenAI.</p>
   </div>
 </div></footer>
@@ -184,7 +184,7 @@ HOME = f'''
   <details class="faq"><summary>Who owns the data?</summary><p>You do. Everything is stored in your own Cloudflare account (or your own server). The app sends nothing to us and has no analytics. You can export everything at any time.</p></details>
   <details class="faq"><summary>Does it work with my repair POS?</summary><p>It links to OpenRepairPOS out of the box. For anything else, use webhooks, the REST API or the export.</p></details>
   <details class="faq"><summary>Why is there a parts link in it?</summary><p>When a test fails, the staff screen offers a "find this part" link to the Parts4Cells catalog. It is there to save your tech a search. It never appears on anything the customer sees, and buying is up to you. <a href="disclosure/">Why it's free</a>.</p></details>
-  <details class="faq"><summary>What are you working on next?</summary><p>The phone test page already speaks English and Turkish. The words inside every phone test and the reports, including the customer's copy, are translated too. The staff app has started too: sign in, setup, the section names, Home, My account and the Checkups page. Next: the other staff pages, and a lookup connector for your own IMEI service key. We're working on it.</p></details>
+  <details class="faq"><summary>Which languages does it speak?</summary><p>The phone test page and the reports, including the customer's copy, come in English and Turkish. In the staff app, sign in, setup, Home, My account and most of the Checkups page are in both languages. The other staff pages are in English only.</p></details>
 </div></section>
 
 <section><div class="wrap narrow" style="text-align:center">
@@ -199,7 +199,7 @@ FEATURES = f'''
 <div class="wrap narrow page">
 <p class="breadcrumb"><a href="../">Home</a> &gt; Features</p>
 <h1>Every check a repair counter needs. All of it free.</h1>
-<p class="lead">This page lists what works today. Anything not built yet says "we're working on it".</p>
+<p class="lead">This page lists what works today.</p>
 
 <h2 id="phone-tests">Phone tests by QR code</h2>
 <p>Show the QR code on the staff screen. The customer scans it with the phone camera and the tests open in the phone's browser. No app, no login, no cable. The link works once and ends after 30 minutes. Results appear on the staff screen as they arrive.</p>
@@ -255,15 +255,15 @@ FEATURES = f'''
   <li><strong>OpenRepairPOS:</strong> when the customer signs, the passed and failed items go on the matching ticket with one note. <a href="{REPO}/blob/main/docs/openrepairpos.md">How it works</a>.</li>
   <li><strong>Webhooks:</strong> signed messages to Zapier, Make, n8n or your own server when a checkup starts, a test fails, a checkup is completed or the customer signs, with a delivery log and retries. <a href="{REPO}/blob/main/docs/webhooks.md">Details</a>.</li>
   <li><strong>Claude, ChatGPT and other assistants</strong> through the built-in MCP server. <a href="{REPO}/blob/main/docs/mcp.md">How to connect</a>.</li>
-  <li><strong>REST API</strong> with API keys. A full API reference is on the way; we're working on it.</li>
+  <li><strong>REST API</strong> with API keys. There is no full API reference yet; the routes are in the source code.</li>
   <li><strong>Export</strong> everything as JSON, one row per item as CSV, and the photos as a ZIP.</li>
 </ul>
 
 <h2 id="parts">Find this part</h2>
 <p>When an item fails, the staff screen offers a "find this part" link for that model, and the intake report has a parts needed panel for staff. Both search the Parts4Cells catalog. They never appear on the customer's copy. <a href="../disclosure/">Why it's free</a>.</p>
 
-<h2 id="next">What we're working on</h2>
-<p>More phone tests, and the staff app in more languages. We're working on it.</p>
+<h2 id="not-in-it">What is not in it</h2>
+<p>There is no IMEI or blacklist lookup, and most staff settings pages are in English only. <a href="../what-it-can-test/">What a browser cannot test</a> is listed on its own page.</p>
 
 <p class="actions"><a class="btn btn-primary" href="../install/">Deploy free</a></p>
 </div>
@@ -408,7 +408,7 @@ DISCLOSURE = f'''
   <div>
     <p class="eyebrow">Straight talk</p>
     <h2>What you read here is what the code does</h2>
-    <p>Every feature on this site matches the code and the product docs on GitHub. Anything not built yet says "we're working on it". No made-up reviews, ratings or numbers. Check it yourself: the whole app is open to read, and the parts partner code sits in one short file, <a href="{REPO}/blob/main/src/parts.js">src/parts.js</a>.</p>
+    <p>Every feature on this site matches the code and the product docs on GitHub. What is not built or cannot be tested is said plainly. No made-up reviews, ratings or numbers. Check it yourself: the whole app is open to read, and the parts partner code sits in one short file, <a href="{REPO}/blob/main/src/parts.js">src/parts.js</a>.</p>
     <p class="note">OpenRepair Checkup is an independent project, not affiliated with any diagnostic software vendor.</p>
   </div>
   <div class="box">

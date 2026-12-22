@@ -92,7 +92,7 @@ Run the tests on both runtimes when you touch the database, the request handler 
 ## When you change behaviour
 
 - Add or update a test that fails without your change.
-- Update `docs/PRODUCT.md` if what the app does changes, and `docs/limits.md` if a device test changes. Do not describe planned features as available; say "we're working on it".
+- Update `docs/PRODUCT.md` if what the app does changes, and `docs/limits.md` if a device test changes. Do not describe planned features as available.
 - Add a line to `CHANGELOG.md`.
 - Keep commits small and focused; describe user-visible changes in plain English.
 

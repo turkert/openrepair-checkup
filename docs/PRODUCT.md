@@ -1,6 +1,6 @@
 # OpenRepair Checkup: product truth
 
-This file says what the app does and does not do. Keep it in sync with the code. Never describe a planned feature as available. Planned features are "we're working on it".
+This file says what the app does and does not do. Keep it in sync with the code. Never describe a planned feature as available.
 
 ## What it is
 
@@ -94,12 +94,12 @@ Staff screens link to the Parts4Cells catalog (a wholesale phone parts supplier)
 | Language for customers (Shop settings, `customer_language`): English (the default), Turkish, or Automatic, which follows the language the customer's phone asks for and falls back to English. It sets the words of the phone test page around the tests: the intro, the state of each test, the buttons, the connection and sending messages, the end messages and the link's end time, and the words inside every phone test (touch screen, display, loudspeaker, microphone, cameras, motion sensors, vibration, battery and charging, location, network). Test names and help text are the shop's own template words. Each language is one file in `public/locales/` with the same keys and placeholders as English, checked by `test/i18n.test.js`; a missing word falls back to English. How to add one: `docs/translations.md` | Works |
 | Reports in the customer's language: the intake report, the before and after report and the customer's copy behind a share link take every word of their own from the language files (headings, column names, results, changes, damage marks, photo names, the "What this check cannot prove" box, signature lines, history actions, the QR caption, dates shown the local way). The customer's copy follows Language for customers; the staff copy opens in it too and has a Report language box, not printed and not stored, to print one copy in another language. What the shop wrote stays as written: item names, notes, terms, footer, staff explanations and the names of what a phone test measured | Works |
 | Language for staff (Shop settings, `staff_language`): English (the default), Turkish, or Automatic, which follows each staff member's own browser language and falls back to English, so a mixed team can each read their own. It is separate from Language for customers. Translated so far: sign in, first run setup, the header, the section names, Home, My account, the Checkups page (list, filters, start form, checklist, before and after comparison, pickup) and the setting itself; the sign in page already uses it, because the public status tells the page the language (and nothing else new) | Works for these screens |
-| The other staff pages (device history, the share link, phone session and signature boxes on a checkup, templates, reports, settings, staff, export, API keys, webhooks, OpenRepairPOS) in other languages; error messages from the server | English only. We're working on it |
-| Everything in "Planned" below | We're working on it |
+| The other staff pages (device history, the share link, phone session and signature boxes on a checkup, templates, reports, settings, staff, export, API keys, webhooks, OpenRepairPOS) in other languages; error messages from the server | English only |
+| Everything in "Not built" below | Not in the app |
 
-## Planned
+## Not built
 
-In build order: translation of the other staff pages, then a performance and security review, and a lookup connector for the shop's own IMEI service key. We're working on it.
+Ideas for later, none of them in the app: translation of the other staff pages, a full API reference, and a lookup connector for the shop's own IMEI service key.
 
 ## What it does not do
 

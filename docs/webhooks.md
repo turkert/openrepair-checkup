@@ -37,7 +37,7 @@ Every message is a `POST` with a JSON body:
   "id": "evt_6f1c0d2a9b8e7f6a5b4c3d2e",
   "event": "test.failed",
   "created_at": "2026-12-02T10:15:00.000Z",
-  "app": { "name": "OpenRepair Checkup", "version": "0.1.0" },
+  "app": { "name": "OpenRepair Checkup", "version": "0.2.0" },
   "shop": { "name": "My Repair Shop" },
   "data": {
     "checkup": {

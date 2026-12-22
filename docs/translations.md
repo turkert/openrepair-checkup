@@ -16,7 +16,7 @@ Test names and help text come from your own templates, so write them in the lang
 
 In Shop settings, pick **Language for staff**: English (the default), Turkish (Türkçe), or Automatic, which follows the language of each staff member's own browser, so people on one team can each read their own language. It is separate from Language for customers.
 
-Translated so far: the sign in page, first run setup, the header and the section names, Home, My account, the Language for staff setting itself, and the Checkups page: the list and its filters, the start form, the checklist, the device and customer details, the phone test and home self-test boxes, the before and after comparison and the pickup and report boxes (keys `checkups.*`, `checkup.*` and `compare.*`). Template item names, help text and a shop's own words for pass and fail are never translated. Still in English: device history, the share link, phone session and signature boxes on a checkup, and the other staff pages (templates, reports, shop settings, staff, export, API keys, webhooks and OpenRepairPOS) are still in English. We're working on it.
+Translated so far: the sign in page, first run setup, the header and the section names, Home, My account, the Language for staff setting itself, and the Checkups page: the list and its filters, the start form, the checklist, the device and customer details, the phone test and home self-test boxes, the before and after comparison and the pickup and report boxes (keys `checkups.*`, `checkup.*` and `compare.*`). Template item names, help text and a shop's own words for pass and fail are never translated. Still in English: device history, the share link, phone session and signature boxes on a checkup, and the other staff pages (templates, reports, shop settings, staff, export, API keys, webhooks and OpenRepairPOS) are still in English.
 
 ## What is translated
 
@@ -28,7 +28,7 @@ The customer's copy behind a share link follows Language for customers. The staf
 
 What your shop wrote stays exactly as written: item names and help text from your templates, notes, the terms text, the report footer, staff explanations at pickup, and the names of what a phone test measured. The note each test sends to the shop stays in English too, because it is part of your record.
 
-Still in English: the reason a browser gives when a test is not possible on a phone, and error messages from the app. We're working on it.
+Still in English: the reason a browser gives when a test is not possible on a phone, and error messages from the app.
 
 ## Adding a language
 

@@ -1,6 +1,6 @@
 # OpenRepair Checkup
 
-**Website:** [repaircheckup.com](https://repaircheckup.com) · **Deploy:** one click to Cloudflare · **License:** MIT · **Status:** early development, first release 0.1.0
+**Website:** [repaircheckup.com](https://repaircheckup.com) · **Deploy:** one click to Cloudflare · **License:** MIT · **Status:** version 0.2.0, see the [changelog](CHANGELOG.md)
 
 **A free, open source device checkup for phone repair shops.** Test the phone when the customer drops it off, test it again at pickup, get a signature both times, and keep a before and after report with the ticket. It ends the "it worked before you touched it" argument.
 
@@ -12,7 +12,7 @@ Made for a single shop counter. OpenRepair Checkup is an independent open source
 
 ## Status
 
-This project is at the start. The table shows what works today. Everything else is marked "we're working on it" and is not in the app yet.
+The table shows what works today, with its limits in the same row. Anything that is not in the table is not in the app.
 
 | Area | Today |
 |---|---|
@@ -44,12 +44,12 @@ This project is at the start. The table shows what works today. Everything else 
 | Printable label for the device or its bag: checkup number, ticket, device, customer name and a QR code, on 62 mm Brother tape, 2.25 by 1.25 inch, large address, 60 by 40 mm or 4 by 2 inch thermal labels | Works |
 | "Find this part" on every failed item of a checkup | Works |
 | A "What this check cannot prove" box on every report, printed with it: what staff checked by hand, what was not checked this time, and what no browser check can prove, such as original parts, battery health, blacklist status and account locks | Works |
-| Phone test page in English or Turkish, or in the language of the customer's phone when we have it (Shop settings, Language for customers). Test names and help text are your own template words. The words inside every phone test are translated too, and so are the reports and the customer's copy behind a share link; the staff copy of a report has a Report language box to print one copy in another language. The staff app has its own Language for staff setting (English, Turkish, or each browser's language): sign in, first run setup, the section names, Home, My account and the Checkups page (the list, the start form, the checklist, the before and after comparison and pickup) are translated so far, and the other staff pages are still in English; we're working on it. To add a language, see [docs/translations.md](docs/translations.md) | Works for the phone test page and the reports |
+| Phone test page in English or Turkish, or in the language of the customer's phone when we have it (Shop settings, Language for customers). Test names and help text are your own template words. The words inside every phone test are translated too, and so are the reports and the customer's copy behind a share link; the staff copy of a report has a Report language box to print one copy in another language. The staff app has its own Language for staff setting (English, Turkish, or each browser's language): sign in, first run setup, the section names, Home, My account and the Checkups page (the list, the start form, the checklist, the before and after comparison and pickup) are translated. The other staff pages are in English only. To add a language, see [docs/translations.md](docs/translations.md) | Works for the phone test page and the reports. The staff app is partly translated |
 | Parts needed panel on the intake report, for staff on screen. It is left out of the printed copy | Works |
 | Data export for managers: everything as JSON, one row per checklist item as CSV, and the photos as a ZIP with their SHA-256 values, for all dates or a date range. Parts links are not part of the export | Works |
 | Keep-photos rule: set how many months to keep photos and the app removes older photo files once a day. The record of each photo stays, so signed checkups still check | Works |
 | Webhooks: signed messages to your other apps (Zapier, Make, n8n or your own server) when a checkup starts, a test fails, a checkup is completed or reopened, or the customer signs. Pick the events, send a test, see every attempt in the delivery log and send a message again. Failed sends are tried again for about 10 hours. See [docs/webhooks.md](docs/webhooks.md) | Works |
-| REST API for your own programs, with API keys | Works. A full API reference is on the way; we're working on it |
+| REST API for your own programs, with API keys | Works. There is no full API reference yet; the routes are listed in [src/api.js](src/api.js) |
 | MCP server for Claude, ChatGPT and other assistants: connect with an API key, then ask about checkups, start a drop-off checkup, record results, complete it, make the phone test link, start the pickup or add a note. It cannot sign for the customer, change a signed checkup, delete anything or change settings, and its answers leave out the customer's phone number. See [docs/mcp.md](docs/mcp.md) | Works |
 | Link to OpenRepairPOS tickets: when the customer signs, the passed and failed items go on the ticket's pre-repair or post-repair check with one note that sums up the result. Staff can also send a completed checkup by hand. See [docs/openrepairpos.md](docs/openrepairpos.md) | Works |
 
@@ -123,6 +123,8 @@ docs/PRODUCT.md      what the app does and does not do
 docs/limits.md       what a browser cannot test
 docs/webhooks.md     webhook events, message format and signature check
 docs/openrepairpos.md linking OpenRepairPOS and what goes on the ticket
+docs/mcp.md          connecting an assistant
+docs/translations.md adding a language
 ```
 
 No framework and no build step on purpose: open a file in `public/`, change something, refresh.
