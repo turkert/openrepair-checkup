@@ -16,7 +16,7 @@ Independent phone, tablet and computer repair shops. It is not built for wholesa
 2. **The shop hosts it.** One click deploy to the shop's own free Cloudflare account. The project runs no server for shops.
 3. **Zero data collection.** No telemetry, no analytics, no phone-home. The only outbound calls are to services the shop set up itself.
 4. **The shop owns its data** and can export all of it.
-5. **The shop controls everything except the parts supplier:** test templates, every setting, connectors. Webhooks, the OpenRepairPOS link and the MCP server are the connectors today; none has a supplier connector type, and no tool or field takes a parts link.
+5. **The shop sets up its own copy:** test templates, shop settings, staff and connectors. Webhooks, the OpenRepairPOS link and the MCP server are the connectors today.
 6. **Honest about limits.** `docs/limits.md` lists what a browser cannot test. The app never records a pass for something it did not test.
 
 ## Parts links
@@ -44,7 +44,7 @@ Staff screens link to the Parts4Cells catalog (a wholesale phone parts supplier)
 | First run setup: the first visitor creates the admin account. An optional `SETUP_CODE` variable restricts that to whoever knows the code | Works |
 | Staff logins with three roles. A tech runs checkups, a manager also sees the staff list, an admin also changes settings, staff and API keys | Works |
 | Sign in protection: hashed passwords, signed HttpOnly session cookie, sign out everywhere on password or role change, slowed down after 10 wrong passwords, cross-site writes blocked | Works |
-| Shop settings (name, phone, email, address, time zone, public address, text above the signature, photo retention). A fixed list: unknown keys are refused, and there is no setting for the parts supplier | Works |
+| Shop settings (name, phone, email, address, time zone, public address, text above the signature, photo retention). A fixed list: unknown keys are refused | Works |
 | API keys (`orc_...`), shown once and stored hashed. A key acts as a manager through `Authorization: Bearer` | Works |
 | Test templates: a default phone template; add, reorder, change, remove, copy and switch off; every items change kept as a version, old versions readable. Items are a phone test, a check by hand or a number read off the device, with an optional part category from the fixed list. Items cannot hold a link | Works |
 | Own words for pass and fail: a check by hand can show the shop's words in place of Pass and Fail, for example Working and Not working, or Yes and No (item fields `pass_word` and `fail_word`, both or neither, at most 30 characters each, text only, not the same word twice; refused on phone tests and number items). Results are still stored as pass and fail, so statistics, the comparison, webhooks, exports and "find this part" work the same. The words show on the staff checklist, the before and after comparison, both reports and the customer's copy, as written and never translated, and the customer signs for them. They travel with template copies and template files. The default and starter templates have none | Works |

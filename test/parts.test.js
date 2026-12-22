@@ -295,16 +295,21 @@ test('the settings screen cannot switch the supplier off, hide it or replace it'
   assert.doesNotMatch(read('src/parts.js'), /getSettings|settings|db\.|require\(/);
 });
 
-test('the docs say plainly that the supplier is built in and cannot be changed', () => {
+test('the docs describe the parts links plainly', () => {
   const readme = read('README.md');
-  assert.match(readme, /Parts4Cells is the built-in parts supplier/);
-  assert.match(readme, /cannot be switched off, hidden or replaced/);
+  assert.match(readme, /## Finding parts/);
+  assert.match(readme, /"find this part" link that searches the Parts4Cells catalog/);
+  assert.match(readme, /The links appear on staff screens only/);
   assert.match(readme, /src\/parts\.js/);
   const product = read('docs/PRODUCT.md');
-  assert.match(product, /Parts4Cells is the built-in parts supplier\. It is always on/);
-  assert.match(product, /cannot switch it off, hide it or replace it/);
-  assert.match(read('AGENTS.md'), /Parts4Cells is the built-in parts supplier and is always on/);
-  for (const f of ['README.md', 'docs/PRODUCT.md', 'AGENTS.md', 'CHANGELOG.md', 'public/index.html', 'public/parts.js']) {
-    assert.doesNotMatch(read(f), /sponsored by|powered by parts4cells|in partnership with/i, f);
+  assert.match(product, /## Parts links/);
+  assert.match(product, /Staff screens link to the Parts4Cells catalog/);
+  assert.match(product, /Staff screens only\./);
+  assert.match(read('AGENTS.md'), /The Parts4Cells catalog links are built in `src\/parts\.js`/);
+  const docs = fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`);
+  for (const f of ['README.md', 'AGENTS.md', 'CHANGELOG.md', ...docs, 'site/build.py', 'site/index.html', 'site/features/index.html', 'site/disclosure/index.html', 'public/index.html', 'public/parts.js']) {
+    const text = read(f);
+    assert.doesNotMatch(text, /sponsored by|powered by parts4cells|in partnership with/i, f);
+    assert.doesNotMatch(text, /always on\b(?! white)|except the parts supplier|(?:cannot|can not|can't) (?:be )?(?:switch(?:ed)?|replaced?|hidden|removed?)[^.]{0,40}(?:supplier|parts)|other (?:parts )?suppliers? (?:can|cannot)/i, `${f} describes the parts links plainly`);
   }
 });

@@ -39,4 +39,4 @@ Still in English: the reason a browser gives when a test is not possible on a ph
 
 Keys ending in `_one` and `_other` are counted words: `_one` is used for 1 and `_other` for any other number, which goes in `{n}`.
 
-Language files hold words only. They contain no links and nothing about the parts supplier, and the page keeps nothing on the phone.
+Language files hold words only. They contain no links, and the page keeps nothing on the phone.

@@ -44,7 +44,7 @@ The assistant acts as a manager, with the name of the API key as the person who 
 - It cannot sign for the customer. The customer signs at the counter.
 - It cannot change a signed checkup. A correction is added as a note, as in the staff app.
 - It cannot delete anything, and it cannot change settings, staff, API keys or webhooks.
-- It cannot add, switch or change the parts supplier or its links. No tool takes a link. The parts links it returns are the same ones the staff screens show.
+- No tool takes a link. The parts links it returns are the same ones the staff screens show.
 - Its answers leave out the customer's phone number and the signature drawing. You can still search by phone number; the number itself is not sent back.
 - Results it records are marked as staff answers. The assistant is told to record only what the technician says and never to guess a result.
 

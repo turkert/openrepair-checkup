@@ -57,7 +57,7 @@ Every message is a `POST` with a JSON body:
 
 - `data.item` is only in `test.failed`.
 - Messages never hold the customer's name or phone number, photos or the signature. Use the REST API with an API key and the `api` paths when your app needs more.
-- `parts_link` on failed items is the same staff "find this part" link the checkup screen shows. It is built by the app and cannot be changed by a webhook.
+- `parts_link` on failed items is the same staff "find this part" link the checkup screen shows. It is built by the app.
 - `id` is the same when a message is sent again, so your app can skip repeats.
 
 Headers:
