@@ -1,0 +1,7 @@
+# Security headers for the files Cloudflare serves directly from public/. Keep them the same
+# as SECURITY_HEADERS in src/app.js; test/app.test.js checks that.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'

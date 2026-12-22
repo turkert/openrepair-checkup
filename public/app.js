@@ -91,10 +91,23 @@
   // ---- signed in
   const PAGES = [['home', 'Home', 'tech'], ['checkups', 'Checkups', 'tech'], ['reports', 'Reports', 'manager'], ['templates', 'Templates', 'tech'], ['settings', 'Shop settings', 'tech'], ['staff', 'Staff', 'manager'], ['export', 'Export', 'manager'], ['keys', 'API keys', 'admin'], ['webhooks', 'Webhooks', 'admin'], ['pos', 'OpenRepairPOS', 'admin'], ['account', 'My account', 'tech']];
 
+  // A wide table scrolls sideways on a phone. One with no button in it gets a tab stop, so
+  // it can be scrolled from the keyboard too.
+  function scrollTables() {
+    for (const w of root.querySelectorAll('.table-wrap')) {
+      if (w.querySelector('a, button, input, select')) continue;
+      const title = [...root.querySelectorAll('main h1, main h2')].filter((el) => el.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+      w.tabIndex = 0;
+      w.setAttribute('role', 'group');
+      w.setAttribute('aria-label', title ? title.textContent : t(`nav.${state.page}`));
+    }
+  }
+
   function shell(inner) {
     root.innerHTML = `<a class="skip" href="#main">${esc(t('staff.skip'))}</a><header class="top"><strong>${esc(state.status.shop_name)}</strong><span>${esc(state.user.name)} (${esc(roleName(state.user.role))}) <button type="button" class="plain" id="signout">${esc(t('staff.sign_out'))}</button></span></header>
       <nav aria-label="${esc(t('staff.sections'))}">${PAGES.filter(([, , role]) => can(role)).map(([id]) => `<button type="button" data-page="${id}"${state.page === id ? ' aria-current="page"' : ''}>${esc(t(`nav.${id}`))}</button>`).join('')}</nav>
       <main id="main" tabindex="-1">${noticeHtml()}${inner}</main>`;
+    scrollTables();
     if (state.focusMain) {
       // After a change of section, start keyboard and screen reader users at its heading.
       state.focusMain = false;
@@ -1135,6 +1148,7 @@
         ${locked ? '' : `<button type="submit">${esc(t('compare.save'))}</button>`}
         <p class="saved" role="status">${esc(i.explanation ? t('compare.saved_by', { name: i.explanation.written_by }) : t('compare.none'))}</p>
       </form>`).join('')}`;
+    scrollTables();
     for (const f of box.querySelectorAll('form[data-explain]')) {
       f.addEventListener('submit', async (ev) => {
         ev.preventDefault();

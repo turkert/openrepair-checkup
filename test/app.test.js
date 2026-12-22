@@ -122,3 +122,15 @@ test('the Deploy to Cloudflare button points at this repository and its config i
   assert.equal(pkg.scripts.deploy, 'wrangler deploy');
   assert.ok(pkg.devDependencies.wrangler);
 });
+
+test('files Cloudflare serves directly get the same security headers as the app', async () => {
+  const lines = fs.readFileSync(path.join(ROOT, 'public', '_headers'), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+  assert.equal(lines.shift(), '/*');
+  const listed = Object.fromEntries(lines.map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()]; }));
+  assert.deepEqual(Object.keys(listed).sort(), ['content-security-policy', 'referrer-policy', 'x-content-type-options', 'x-frame-options']);
+  for (const p of ['/', '/index.html', '/report.html', '/label.html', '/app.js']) {
+    const res = await fetch(base + p);
+    assert.equal(res.status, 200, p);
+    for (const [k, v] of Object.entries(listed)) assert.equal(res.headers.get(k), v, `${p} ${k}`);
+  }
+});

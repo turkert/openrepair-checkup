@@ -180,3 +180,12 @@ test('a light shop colour never colours report headings', () => {
   assert.match(css, /@media screen and \(prefers-color-scheme: dark\) \{ \.report-page h1, \.report-page h2 \{ color: inherit; \} \}/);
   assert.doesNotMatch(css, /color: var\(--brand[,)]/, 'the plain brand colour is never used for text');
 });
+
+test('a wide table with no button in it can be scrolled from the keyboard', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(src, /querySelectorAll\('\.table-wrap'\)/);
+  assert.match(src, /w\.tabIndex = 0;/);
+  // Once for each page, and again for the comparison table, which is drawn later.
+  assert.equal(src.match(/ scrollTables\(\);/g).length, 2);
+  assert.match(src, /w\.setAttribute\('aria-label'/);
+});
